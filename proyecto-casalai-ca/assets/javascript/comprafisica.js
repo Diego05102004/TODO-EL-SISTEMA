@@ -1855,10 +1855,13 @@ function validarMontosYPagos() {
         const cuenta = $bloque.find('.cuenta-pago').val();
         const montoInput = $bloque.find('input[name$="[monto]"]');
         const montoTexto = montoInput.val();
-        const monto = parsearNumeroFormateado(montoTexto) || 0;
-            const referenciaInput = $bloque.find('input[name$="[referencia]"]');
-    // CORREGIDO: asegurar que referenciaInput exista antes de usar .val() y .trim()
-    const referencia = referenciaInput.length ? (referenciaInput.val() || '').trim() : '';
+        const montoEnBs = parsearNumeroFormateado(montoTexto) || 0;
+        const montoIngresadoInput = $bloque.find('.monto-input, .monto-input-dolar').first();
+        const montoIngresado = montoIngresadoInput.length
+            ? parsearNumeroFormateado(montoIngresadoInput.val())
+            : 0;
+        const referenciaInput = $bloque.find('input[name$="[referencia]"]');
+        const referencia = referenciaInput.length ? (referenciaInput.val() || '').trim() : '';
 
 
         // Si no hay método de pago seleccionado, saltar este bloque
@@ -1877,10 +1880,10 @@ function validarMontosYPagos() {
         }
         
         // Validar monto
-        if (monto <= 0) {
+        if (montoIngresado <= 0) {
             errorEncontrado = true;
-            mensajeError = `En el pago ${index + 1}: El monto debe ser mayor que 0.`;
-            montoInput.focus();
+            mensajeError = `En el pago ${index + 1}: El monto ingresado debe ser mayor que 0.`;
+            montoIngresadoInput.focus();
             return false;
         }
 
@@ -1903,7 +1906,7 @@ function validarMontosYPagos() {
         }
 
         // Si llegamos aquí, el pago es válido
-        totalPagado += monto;
+        totalPagado += montoEnBs;
         pagosValidos++;
     });
 
@@ -1938,8 +1941,7 @@ function validarPagos() {
 
     $(".bloque-pago").each(function (idx) {
         const tipo = $(this).find(".tipo-pago").val();
-        const monto = $(this).find('input[name^="pagos"][name$="[monto]"]').val();
-        const montoIngresado = $(this).find('.monto-input, .monto-input-dolar').not('[type="hidden"]').first();
+        const montoIngresado = $(this).find('.monto-input, .monto-input-dolar').first();
         const cuenta = $(this).find(".cuenta-pago").val();
         const referencia = $(this).find('input[name^="pagos"][name$="[referencia]"]').val();
         const comprobante = $(this).find('input[type="file"].comprobante-pago')[0];
@@ -1958,8 +1960,14 @@ function validarPagos() {
         if (!montoIngresado.length || !formatoMonto.test(montoIngresado.val().trim())) {
             esValido = false;
             mensajeError = admiteDecimales
-                ? `El monto del pago #${idx + 1} debe ser positivo y tener como máximo dos decimales.`
+                ? `El monto ingresado en el pago #${idx + 1} debe ser positivo y tener como máximo dos decimales.`
                 : `El monto del pago #${idx + 1} debe ser un número entero positivo.`;
+            montoIngresado.trigger('focus');
+            return false;
+        }
+        if (parsearNumeroFormateado(montoIngresado.val()) <= 0) {
+            esValido = false;
+            mensajeError = `El monto ingresado en el pago #${idx + 1} debe ser mayor que 0.`;
             montoIngresado.trigger('focus');
             return false;
         }
@@ -1987,12 +1995,6 @@ function validarPagos() {
             }
         }
 
-        // Validar monto
-        if (!monto || parsearNumeroFormateado(monto) <= 0) {
-            esValido = false;
-            mensajeError = `El monto del pago #${idx + 1} debe ser mayor que 0.`;
-            return false;
-        }
         // Para efectivo y efectivo en $, no se valida comprobante ni referencia ni cuenta
     });
 
@@ -2117,12 +2119,6 @@ $(document).on('input', '.monto-input-dolar', function () {
 
     // Recalcular
     calcularCambio();
-});
-
-// Al salir del input en dólares, sí formatear visualmente
-$(document).on('blur', '.monto-input-dolar', function () {
-    const montoDolar = parsearNumeroFormateado($(this).val());
-    $(this).val(formatearNumero(montoDolar));
 });
 
 // ...

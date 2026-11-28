@@ -415,6 +415,64 @@ class Comprafisica extends BD{
         return $this->r_compraFisica($datos, $idUsuarioAuditor);
     }
 
+    private function prepararCuentasDePago(array $pagos, PDO $pdo) {
+        $consultaCuenta = $pdo->prepare(
+            "SELECT metodos, estado FROM tbl_cuentas WHERE id_cuenta = :id_cuenta"
+        );
+
+        foreach ($pagos as $indice => &$pago) {
+            if (!is_array($pago)) {
+                throw new \InvalidArgumentException('El pago en la posición ' . ($indice + 1) . ' no es válido.');
+            }
+
+            $tipo = trim((string) ($pago['tipo'] ?? ''));
+            if ($tipo === 'Efectivo') {
+                $idCuenta = 0;
+                $metodoCuenta = 'Efectivo';
+            } elseif ($tipo === 'Efectivo en $' || $tipo === 'Efectivo $') {
+                $idCuenta = 1;
+                $metodoCuenta = 'Efectivo $';
+            } else {
+                if (!in_array($tipo, ['Pago Movil', 'Transferencia', 'Zelle'], true)) {
+                    throw new \InvalidArgumentException(
+                        'El método de pago "' . $tipo . '" no tiene una cuenta asociada válida.'
+                    );
+                }
+
+                $cuentaRecibida = (string) ($pago['cuenta'] ?? '');
+                if (!preg_match('/^\d+$/D', $cuentaRecibida) || (int) $cuentaRecibida <= 0) {
+                    throw new \InvalidArgumentException(
+                        'Debe seleccionar una cuenta válida para el pago ' . $tipo . '.'
+                    );
+                }
+                $idCuenta = (int) $cuentaRecibida;
+                $metodoCuenta = $tipo;
+            }
+
+            $consultaCuenta->execute([':id_cuenta' => $idCuenta]);
+            $cuenta = $consultaCuenta->fetch(PDO::FETCH_ASSOC);
+            $consultaCuenta->closeCursor();
+
+            if (!$cuenta || $cuenta['estado'] !== 'habilitado') {
+                throw new \InvalidArgumentException(
+                    'La cuenta seleccionada para el pago ' . $tipo . ' no existe o está inhabilitada.'
+                );
+            }
+
+            $metodosPermitidos = array_map('trim', explode(',', (string) $cuenta['metodos']));
+            if (!in_array($metodoCuenta, $metodosPermitidos, true)) {
+                throw new \InvalidArgumentException(
+                    'La cuenta seleccionada no está habilitada para el método ' . $tipo . '.'
+                );
+            }
+
+            $pago['cuenta'] = $idCuenta;
+        }
+        unset($pago);
+
+        return $pagos;
+    }
+
     private function r_compraFisica($datos, $idUsuarioAuditor) {
         return $this->ejecutarConConexionSegura(function($pdo) use ($datos, $idUsuarioAuditor){
             try{
@@ -436,7 +494,7 @@ class Comprafisica extends BD{
                 // La referencia se cifra antes de persistirla en tbl_detalles_pago
                 $pagosJson = null;
                 if (!empty($datos['pagos']) && is_array($datos['pagos'])) {
-                    $pagosCifrados = $datos['pagos'];
+                    $pagosCifrados = $this->prepararCuentasDePago($datos['pagos'], $pdo);
                     foreach ($pagosCifrados as &$pagoCifrado) {
                         if (is_array($pagoCifrado) && array_key_exists('referencia', $pagoCifrado)) {
                             $pagoCifrado['referencia'] = $this->encryption->encrypt(
@@ -488,6 +546,12 @@ class Comprafisica extends BD{
                     throw new RuntimeException('El procedimiento no devolvió el identificador de la factura.');
                 }
 
+                // Mantener el estado requerido aunque la base tenga una versión anterior del procedimiento.
+                $stmtEstatusPagos = $pdo->prepare(
+                    "UPDATE tbl_detalles_pago SET estatus = 'Pago Procesado' WHERE id_factura = :id_factura"
+                );
+                $stmtEstatusPagos->execute([':id_factura' => $idFactura]);
+
                 $stmtProductos = $pdo->prepare("
                     SELECT
                         p.id_producto,
@@ -511,7 +575,7 @@ class Comprafisica extends BD{
                 $stmtPagos = $pdo->prepare("
                     SELECT
                         dp.id_detalles,
-                        dp.id_cuenta AS cuenta,
+                        c.nombre_banco AS cuenta,
                         dp.referencia,
                         dp.fecha,
                         dp.tipo,
@@ -520,6 +584,7 @@ class Comprafisica extends BD{
                         COALESCE(dp.estatus, '') AS estatus,
                         COALESCE(dp.observaciones, '') AS observaciones
                     FROM tbl_detalles_pago dp
+                    LEFT JOIN tbl_cuentas c ON c.id_cuenta = dp.id_cuenta
                     WHERE dp.id_factura = :id_factura
                 ");
                 $stmtPagos->execute([':id_factura' => $idFactura]);
@@ -527,6 +592,9 @@ class Comprafisica extends BD{
 
                 // Descifrar referencias antes de devolverlas al frontend
                 foreach ($pagos as &$pago) {
+                    if (isset($pago['cuenta']) && $pago['cuenta'] !== '') {
+                        $pago['cuenta'] = $this->encryption->decrypt($pago['cuenta']);
+                    }
                     if (isset($pago['referencia']) && is_string($pago['referencia']) && $pago['referencia'] !== '') {
                         try {
                             $pago['referencia'] = $this->encryption->decrypt($pago['referencia']);
@@ -804,21 +872,36 @@ class Comprafisica extends BD{
                 $productosPorDespacho[$idDespacho][] = $producto;
             }
 
-            $stmtFacturas = $pdo->prepare("SELECT id_despacho, descripcion
-                FROM tbl_ingresos_egresos
-                WHERE id_despacho IN ($placeholders)
-                    AND tipo = 'ingreso'
-                    AND estado = 1
-                    AND descripcion LIKE 'Venta presencial #%'
-                ORDER BY id_finanzas DESC");
-            $stmtFacturas->execute($idsDespachos);
+            $stmtPagos = $pdo->prepare("SELECT
+                    dp.id_factura,
+                    dp.id_detalles AS id_detalles,
+                    c.nombre_banco AS cuenta,
+                    dp.referencia,
+                    dp.fecha,
+                    dp.tipo,
+                    dp.monto,
+                    COALESCE(dp.comprobante, '') AS comprobante,
+                    COALESCE(dp.estatus, '') AS estatus,
+                    COALESCE(dp.observaciones, '') AS observaciones
+                FROM tbl_detalles_pago dp
+                LEFT JOIN tbl_cuentas c ON c.id_cuenta = dp.id_cuenta
+                WHERE dp.id_factura IN ($placeholders)
+                ORDER BY dp.id_factura, dp.id_detalles");
+            $stmtPagos->execute($idsFacturas);
 
-            $facturasPorDespacho = [];
-            foreach ($stmtFacturas->fetchAll(PDO::FETCH_ASSOC) as $registro) {
-                $idDespacho = (int)$registro['id_despacho'];
-                if (!isset($facturasPorDespacho[$idDespacho]) &&
-                    preg_match('/^Venta presencial #(\d+)\s+-/', (string)$registro['descripcion'], $coincidencias)) {
-                    $facturasPorDespacho[$idDespacho] = (int)$coincidencias[1];
+            $pagosPorFactura = [];
+            foreach ($stmtPagos->fetchAll(PDO::FETCH_ASSOC) as $pago) {
+                $idFactura = (int)$pago['id_factura'];
+                unset($pago['id_factura']);
+                if (!empty($pago['cuenta'])) {
+                    $pago['cuenta'] = $this->encryption->decrypt($pago['cuenta']);
+                }
+                if (!empty($pago['referencia'])) {
+                    try {
+                        $pago['referencia'] = $this->encryption->decrypt($pago['referencia']);
+                    } catch (\Throwable $e) {
+                        error_log('[COMPRFISICA] No se pudo descifrar una referencia de pago: ' . $e->getMessage());
+                    }
                 }
             }
 
