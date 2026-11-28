@@ -25,7 +25,7 @@ if (!Auth::validateToken() && isset($_SESSION['id_usuario']) && isset($_SESSION[
 
 // Variables para los componentes reutilizables
 $pagina_actual = 'recepcion';
-$titulo_pagina = 'Gestionar de Recepción';
+$titulo_pagina = 'Gestionar Recepción';
 
 // Iniciar el buffer de contenido
 ob_start();
@@ -43,7 +43,7 @@ ob_start();
 <!-- Recepciones Section -->
 <div class="table-section">
     <div class="section-header">
-        <h2>Lista de Recepciones</h2>
+        <h2>Listar Recepciones</h2>
         <div class="section-actions">
             <button class="btn-table-superior btn-ayuda" title="Visualizar Ayuda">
                 <img src="assets/img/info-ayuda.svg">
@@ -101,7 +101,7 @@ ob_start();
                                 onclick="viewRecepcion(this)">
                                 <img src="assets/img/eye.svg">
                             </button>
-                            <?php if (isset($_SESSION['nombre_rol']) && $_SESSION['nombre_rol'] === 'Administrador'): ?>
+                            <?php if (isset($_SESSION['nombre_rol']) && $_SESSION['nombre_rol'] === 'SuperUsuario'): ?>
                                 <button class="btn-action btn-anular" 
                                     title="Anular Recepción"
                                     onclick="anularRecepcion('<?php echo htmlspecialchars($recepcion['correlativo'] ?? ''); ?>')">
@@ -128,7 +128,7 @@ ob_start();
                     <h2 id="modalTitle">Incluir Recepción</h2>
                     <p>Complete los datos para incluir una nueva recepción de productos</p>
                 </div>
-                <button type="button" class="btn-ayuda-modal btn-ayuda" title="Ayuda para Incluir Recepción" data-contexto="registrar">
+                <button type="button" class="btn-help blue" title="Ayuda para Incluir Recepción" data-contexto="registrar">
                     <img src="assets/img/info-ayuda.svg">
                 </button>
             </div>
@@ -386,12 +386,6 @@ ob_start();
                             </tfoot>
                         </table>
                     </div>
-
-                    <div class="modal-footer">
-                        <button type="button" class="btn-confirmar btn-cancel" onclick="closeModal()">
-                            <i class="fas fa-times"></i> Cerrar
-                        </button>
-                    </div>
                 </div>
             </div>
         </div>
@@ -410,8 +404,10 @@ ob_start();
                     <h2>Anular Recepción</h2>
                     <p>Confirmación de anulación de recepción</p>
                 </div>
+                <button type="button" class="btn-help red" title="Ayuda para anular recepciones" data-contexto="anular">
+                    <img src="assets/img/info-ayuda.svg" alt="Ayuda">
+                </button>
             </div>
-            <span class="close-modal" onclick="closeAnularModal()">&times;</span>
         </div>
         <div class="modal-body">
             <div class="content-eliminacion">

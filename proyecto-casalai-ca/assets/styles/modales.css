@@ -51,6 +51,7 @@
     flex: 1 auto;
     flex-direction: column;
     min-height: 0;
+    justify-content: safe center;
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -78,7 +79,7 @@
 
 .modal-header-content {
     display: flex;
-    gap: 150px;
+    gap: 125px;
     z-index: 990;
 }
 
@@ -107,6 +108,39 @@
     font-size: 0.9rem;
     color: rgba(255, 255, 255, 0.8);
     margin: 0;
+}
+
+.btn-help {
+    color: white;
+    border: none;
+    padding: 1px 12px;
+    border-radius: 16px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    align-items: center;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.btn-help img {
+    width:1.8em;
+    height:1.8em;
+    filter:brightness(0) invert(1);
+}
+
+.btn-help.blue {
+    background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);
+}
+.btn-help.blue:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(121, 141, 250, 0.836);
+}
+
+.btn-help.red {
+    background: linear-gradient(135deg, #f56565 0%, #e53e3e 100%);
+}
+.btn-help.red:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(255, 132, 132, 0.733);
 }
 
 @media (max-width: 576px) {

@@ -15,7 +15,7 @@
     const fieldRules = {
         nombre_usuario: {
             pattern: /^[a-zA-Z0-9_]{4,20}$/,
-            message: 'El usuario debe tener entre 4 y 20 caracteres: letras, números o guion bajo.',
+            message: 'El usuario debe tener entre 4 y 20 caracteres.',
             keypress: /^[a-zA-Z0-9_]$/
         },
         nombre: {
@@ -40,7 +40,7 @@
         },
         correo_usuario: {
             pattern: /^[A-Za-z0-9._%+\-ÁÉÍÓÚáéíóúñÑ]+@(gmail\.com|outlook\.com|yahoo\.com|icloud\.com)$/i,
-            message: 'Use un correo de Gmail, Outlook, Yahoo o iCloud.',
+            message: 'Ingrese un correo activo (gmail, outlook, yahoo o iCloud).',
             keypress: /^[A-Za-z0-9._%+\-@ÁÉÍÓÚáéíóúñÑ]$/
         }
     };
@@ -123,13 +123,13 @@
         } else if (fieldRules[field.name] && !fieldRules[field.name].pattern.test(value)) {
             message = fieldRules[field.name].message;
         } else if (field.id === 'clave_usuario') {
-            const passwordIsValid = value.length >= 8 && value.length <= 15 &&
+            const passwordIsValid = value.length >= 6 && value.length <= 15 &&
                 passwordPattern.uppercase.test(value) &&
                 passwordPattern.lowercase.test(value) &&
                 passwordPattern.number.test(value) &&
                 passwordPattern.special.test(value);
             if (!passwordIsValid) {
-                message = 'Use 8-15 caracteres, con mayúscula, minúscula, número y símbolo.';
+                message = 'Use 6-15 caracteres, con mayúscula, minúscula, número y símbolo.';
             }
         } else if (field.id === 'clave_confirmar' && value !== byId('clave_usuario').value) {
             message = 'Las contraseñas no coinciden.';
@@ -211,6 +211,16 @@
             .replace(/[^a-z0-9_-]/g, '');
     }
 
+    function formatStatus(status) {
+        return String(status || 'habilitado').toLowerCase() === 'habilitado'
+            ? 'Habilitado'
+            : 'Inhabilitado';
+    }
+
+    function escapeRegex(value) {
+        return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
     function getUserCells(user) {
         const id = Number(user.id_usuario);
         const username = escapeHtml(user.username);
@@ -227,15 +237,15 @@
             : 'data-user-action="status" title="Click para cambiar estado"';
         const actions = isSuperUser
             ? '<span style="color:#999;font-size:.9rem">NO DISPONIBLE</span>'
-            : '<button type="button" class="btn-action btn-detallar" data-user-action="details" title="Detallar Usuario"><img src="assets/img/eye.svg" alt=""></button>' +
-                '<button type="button" class="btn-action btn-modificar" data-user-action="edit" title="Modificar Usuario"><img src="assets/img/pencil.svg" alt=""></button>' +
-                '<button type="button" class="btn-action btn-eliminar" data-user-action="delete" title="Eliminar Usuario"><img src="assets/img/circle-x.svg" alt=""></button>';
+            : '<button type="button" class="btn-action btn-detallar" data-user-action="details" title="Detallar Usuarios"><img src="assets/img/eye.svg" alt=""></button>' +
+                '<button type="button" class="btn-action btn-modificar" data-user-action="edit" title="Modificar Usuarios"><img src="assets/img/pencil.svg" alt=""></button>' +
+                '<button type="button" class="btn-action btn-eliminar" data-user-action="delete" title="Eliminar Usuarios"><img src="assets/img/circle-x.svg" alt=""></button>';
 
         return [
             '<span class="campo-texto">' + username + '</span>',
             '<span class="campo-texto">' + fullName + '</span>',
             '<span class="role-badge ' + roleClass(user.nombre_rol) + '">' + role + '</span>',
-            '<span class="status ' + statusClass + '" ' + statusButton + '>' + escapeHtml(status) + '</span>',
+            '<span class="status ' + statusClass + '" ' + statusButton + '>' + formatStatus(status) + '</span>',
             '<div class="action-buttons" data-user-id="' + safeId + '">' + actions + '</div>'
         ];
     }
@@ -249,9 +259,21 @@
             if (row.querySelector('.status')?.textContent.trim().toLowerCase() === 'habilitado') active += 1;
             else if (row.querySelector('.status')) inactive += 1;
         });
-        if (byId('totalUsersCount')) byId('totalUsersCount').textContent = String(active + inactive);
+        const total = active + inactive;
+        const activePercentage = total ? Math.round((active / total) * 100) : 0;
+        const inactivePercentage = total ? Math.round((inactive / total) * 100) : 0;
+
+        if (byId('totalUsersCount')) byId('totalUsersCount').textContent = String(total);
         if (byId('activeUsersCount')) byId('activeUsersCount').textContent = String(active);
         if (byId('inactiveUsersCount')) byId('inactiveUsersCount').textContent = String(inactive);
+        if (byId('activeUsersPercentage')) byId('activeUsersPercentage').textContent = activePercentage + '%';
+        if (byId('inactiveUsersPercentage')) byId('inactiveUsersPercentage').textContent = inactivePercentage + '%';
+        if (byId('activeUsersCircle')) {
+            byId('activeUsersCircle').setAttribute('stroke-dasharray', activePercentage + ', 100');
+        }
+        if (byId('inactiveUsersCircle')) {
+            byId('inactiveUsersCircle').setAttribute('stroke-dasharray', inactivePercentage + ', 100');
+        }
     }
 
     function saveUserRow(user) {
@@ -297,7 +319,7 @@
         const row = table ? table.row(selector).node() : userTable.querySelector(selector);
         const badge = row && row.querySelector('.status');
         if (!badge) return;
-        badge.textContent = status;
+        badge.textContent = formatStatus(status);
         badge.classList.toggle('active', status === 'habilitado');
         badge.classList.toggle('inactive', status !== 'habilitado');
         if (table) {
@@ -311,20 +333,17 @@
         const table = getDataTable();
         if (!table) return;
         const roleValue = byId('roleFilter')?.value || '';
-        const roleNames = {
-            admin: 'administrador',
-            gerente: 'gerente',
-            vendedor: 'vendedor',
-            almacen: 'almacenista'
-        };
         const statusValue = byId('filtro-estatus')?.value || '';
-        const roleName = roleNames[roleValue] || '';
-        table.column(2).search(roleName, false, false);
+        const rolePattern = roleValue
+            ? '^\\s*' + escapeRegex(roleValue) + '\\s*$'
+            : '';
+        table.column(2).search(rolePattern, true, false, true);
         table.column(3).search(
-            statusValue === 'active' ? '^habilitado$' :
-                statusValue === 'inactive' ? '^inhabilitado$' : '',
+            statusValue === 'active' ? '^\\s*Habilitado\\s*$' :
+                statusValue === 'inactive' ? '^\\s*Inhabilitado\\s*$' : '',
             statusValue !== '',
-            false
+            false,
+            true
         );
         table.draw();
     }
@@ -418,6 +437,8 @@
         if (type === 'editar') {
             try {
                 const user = await fetchUser(userId);
+                const rolePlaceholder = byId('rango').querySelector('[data-role-placeholder]');
+                if (rolePlaceholder) rolePlaceholder.hidden = true;
                 byId('userId').value = user.id_usuario;
                 byId('nombre_usuario').value = user.username || '';
                 byId('nombre').value = user.nombres || '';
@@ -428,7 +449,7 @@
                 byId('rango').value = user.id_rol || '';
                 byId('passwordGroup').hidden = true;
                 byId('confirmPasswordGroup').hidden = true;
-                if (title) title.textContent = 'Modificar Usuario';
+                if (title) title.textContent = 'Modificar Usuarios';
                 if (subtitle) subtitle.textContent = 'Actualice los datos del usuario seleccionado';
                 if (helpButton) {
                     helpButton.dataset.contexto = 'modificar';
@@ -439,9 +460,11 @@
                 return;
             }
         } else {
+            const rolePlaceholder = byId('rango').querySelector('[data-role-placeholder]');
+            if (rolePlaceholder) rolePlaceholder.hidden = false;
             byId('passwordGroup').hidden = false;
             byId('confirmPasswordGroup').hidden = false;
-            if (title) title.textContent = 'Registrar Usuario';
+            if (title) title.textContent = 'Incluir Usuarios';
             if (subtitle) subtitle.textContent = 'Complete los datos para incluir un nuevo usuario';
             if (helpButton) {
                 helpButton.dataset.contexto = 'registrar';
@@ -511,7 +534,7 @@
             if (!response.ok || !result || result.status !== 'success') {
                 if (result && result.errors) showServerFieldErrors(result.errors);
                 const errors = result && result.errors ? Object.values(result.errors).join('\n') : '';
-                throw new Error(errors || (result && result.message) || 'No se pudo guardar el usuario.');
+                throw new Error(errors || (result && result.message) || 'No se pudo incluir el usuario.');
             }
             saveUserRow(result.usuario);
             closeModal('userModal');
@@ -519,11 +542,11 @@
             await window.Swal.fire({
                 icon: 'success',
                 title: editing ? 'Usuario modificado' : 'Usuario registrado',
-                text: result.message || 'La operación se completó correctamente.',
+                text: result.message || 'El usuario fue modificado correctamente.',
                 confirmButtonText: 'Entendido'
             });
         } catch (error) {
-            await showError('No se pudo guardar el usuario', error);
+            await showError('No se pudo incluir el usuario', error);
         } finally {
             if (button) button.disabled = false;
         }
@@ -580,9 +603,10 @@
             closeModal('userStatusModal');
             await window.Swal.fire({
                 icon: 'success',
-                title: 'Estatus actualizado',
-                text: 'El estatus del usuario se actualizó correctamente.',
-                confirmButtonText: 'Entendido'
+                title: 'Estado actualizado',
+                text: 'El estado del usuario se actualizó correctamente.',
+                timer: 2000,
+                showConfirmButton: false
             });
         } catch (error) {
             await showError('No se pudo cambiar el estatus', error);
@@ -591,13 +615,18 @@
         }
     }
 
+    function goToHelpContext(context) {
+        const cardContext = context === 'estado' ? 'estatus' : context;
+        const slide = helpModalInstance.getSlideIndex(cardContext);
+        if (slide > 0) helpModalInstance.goToSlide(slide);
+    }
+
     function loadHelpModal(context) {
-        const slides = { registrar: 1, modificar: 2, eliminar: 3, estatus: 4, reporte: 5 };
         if (helpModalInstance) {
             helpModalInstance.openModal();
-            if (context && slides[context] !== undefined) {
+            if (context) {
                 window.setTimeout(function () {
-                    helpModalInstance.goToSlide(slides[context]);
+                    goToHelpContext(context);
                 }, 300);
             }
             return Promise.resolve();
@@ -640,9 +669,9 @@
                 }
                 helpModalInstance = window.inicializarModalAyudaUsuario();
                 helpModalInstance.openModal();
-                if (context && slides[context] !== undefined) {
+                if (context) {
                     window.setTimeout(function () {
-                        helpModalInstance.goToSlide(slides[context]);
+                        goToHelpContext(context);
                     }, 300);
                 }
             })
@@ -732,7 +761,7 @@
         byId('filtro-estatus')?.addEventListener('change', applyUserFilters);
 
         document.addEventListener('click', function (event) {
-            const helpButton = event.target.closest('.btn-ayuda, .btn-ayuda-modal, .btn-ayuda-usuario, [data-ayuda="usuario"]');
+            const helpButton = event.target.closest('.btn-ayuda, .btn-help, .btn-ayuda-usuario, [data-ayuda="usuario"]');
             if (helpButton && !helpButton.closest('#modalAyuda')) {
                 event.preventDefault();
                 loadHelpModal(helpButton.dataset.contexto || '');
@@ -769,18 +798,11 @@
         window.filterByStatus = applyUserFilters;
     }
 
-    function closeViewModal() {
-        const modal = document.getElementById('userDetailsModal');
-        if (!modal) return;
-        modal.style.animation = 'fadeOut 0.3s ease';
-        setTimeout(() => { modal.style.display = 'none'; }, 300);
-    }
-
     function initialize() {
         initializeValidation();
         initializeEvents();
         exposePublicFunctions();
-        closeViewModal();
+        closeModal('userDetailsModal');
         updateSummaryCards();
         applyUserFilters();
     }

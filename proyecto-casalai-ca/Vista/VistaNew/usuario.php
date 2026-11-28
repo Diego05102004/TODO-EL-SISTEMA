@@ -25,7 +25,7 @@ if (!Auth::validateToken() && isset($_SESSION['id_usuario']) && isset($_SESSION[
 
 // Variables para los componentes reutilizables
 $pagina_actual = 'usuario';
-$titulo_pagina = 'Gestión de Usuarios';
+$titulo_pagina = 'Gestionar Usuarios';
 
 // Iniciar el buffer de contenido
 ob_start();
@@ -48,6 +48,16 @@ $totalInhabilitados = is_array($usuariosDeshabilitados ?? null) ? count($usuario
 $porcentaje_activos = $total_usuarios > 0 ? round(($usuarios_activos / $total_usuarios) * 100) : 0;
 $porcentaje_inactivos = $total_usuarios > 0 ? round(($usuarios_inactivos / $total_usuarios) * 100) : 0;
 $porcentaje_admin = $total_usuarios > 0 ? round(($administradores / $total_usuarios) * 100) : 0;
+
+$rolesUsuarios = [];
+foreach ($usuarios ?? [] as $usuario) {
+    $nombreRol = trim((string)($usuario['nombre_rol'] ?? ''));
+    if ($nombreRol !== '') {
+        $rolesUsuarios[] = $nombreRol;
+    }
+}
+$rolesUsuarios = array_values(array_unique($rolesUsuarios, SORT_FLAG_CASE | SORT_STRING));
+sort($rolesUsuarios, SORT_NATURAL | SORT_FLAG_CASE);
 ?>
 
 <script src="assets/public/js/jquery-3.7.1.min.js"></script>
@@ -76,9 +86,9 @@ $porcentaje_admin = $total_usuarios > 0 ? round(($administradores / $total_usuar
                 <div class="progress-circle">
                     <svg viewBox="0 0 36 36" class="circular-chart">
                         <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                        <path class="circle" stroke-dasharray="<?php echo $porcentaje_activos; ?>, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        <path id="activeUsersCircle" class="circle" stroke-dasharray="<?php echo $porcentaje_activos; ?>, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
                     </svg>
-                    <span class="percentage"><?php echo $porcentaje_activos; ?>%</span>
+                    <span class="percentage" id="activeUsersPercentage"><?php echo $porcentaje_activos; ?>%</span>
                 </div>
             </div>
         </div>
@@ -93,9 +103,9 @@ $porcentaje_admin = $total_usuarios > 0 ? round(($administradores / $total_usuar
                 <div class="progress-circle">
                     <svg viewBox="0 0 36 36" class="circular-chart">
                         <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                        <path class="circle" stroke-dasharray="<?php echo $porcentaje_inactivos; ?>, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        <path id="inactiveUsersCircle" class="circle" stroke-dasharray="<?php echo $porcentaje_inactivos; ?>, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
                     </svg>
-                    <span class="percentage"><?php echo $porcentaje_inactivos; ?>%</span>
+                    <span class="percentage" id="inactiveUsersPercentage"><?php echo $porcentaje_inactivos; ?>%</span>
                 </div>
             </div>
         </div>
@@ -105,22 +115,23 @@ $porcentaje_admin = $total_usuarios > 0 ? round(($administradores / $total_usuar
 <!-- Usuarios Section -->
 <div class="table-section">
     <div class="section-header">
-        <h2>Lista de Usuarios</h2>
+        <h2>Listar Usuarios</h2>
         <div class="filters-section">
             <div class="filter-options">
                 <select id="roleFilter" class="select-filter" onchange="filterByRole()">
                     <option value="">Todos los roles</option>
-                    <option value="admin">Administrador</option>
-                    <option value="gerente">Gerente</option>
-                    <option value="vendedor">Vendedor</option>
-                    <option value="almacen">Almacenista</option>
+                    <?php foreach ($rolesUsuarios as $nombreRol): ?>
+                        <option value="<?php echo htmlspecialchars($nombreRol, ENT_QUOTES, 'UTF-8'); ?>">
+                            <?php echo htmlspecialchars($nombreRol, ENT_QUOTES, 'UTF-8'); ?>
+                        </option>
+                    <?php endforeach; ?>
                 </select>
             </div>
             <div class="filter-options">
                 <select id="filtro-estatus" class="select-filter">
                     <option value="">Todos los estados</option>
-                    <option value="active">Habilitados</option>
-                    <option value="inactive">Inhabilitados</option>
+                    <option value="active">Habilitado</option>
+                    <option value="inactive">Inhabilitado</option>
                 </select>
             </div>
         </div>
@@ -168,12 +179,12 @@ $porcentaje_admin = $total_usuarios > 0 ? round(($administradores / $total_usuar
                         <span class="status <?php echo (strtolower($usuario['estatus'] ?? '') === 'habilitado') ? 'active' : 'inactive'; ?>"
                                 <?php if (strtolower($usuario['nombre_rol'] ?? '') !== 'superusuario'): ?>
                                 data-user-action="status"
-                                title="Click para cambiar estado"
+                                title="Cambiar Estado"
                                 <?php endif; ?>
                                 <?php if (strtolower($usuario['nombre_rol'] ?? '') === 'superusuario'): ?>
                                 style="cursor: not-allowed; opacity: 0.6;"
                                 <?php endif; ?>>
-                            <?php echo htmlspecialchars($usuario['estatus'] ?? '', ENT_QUOTES, 'UTF-8'); ?>
+                            <?php echo htmlspecialchars(ucfirst(strtolower($usuario['estatus'] ?? '')), ENT_QUOTES, 'UTF-8'); ?>
                         </span>
                     </td>
                     <td class="action-buttons">
@@ -216,7 +227,7 @@ $porcentaje_admin = $total_usuarios > 0 ? round(($administradores / $total_usuar
                     <h2 id="modalTitle">Incluir Usuarios</h2>
                     <p>Complete los datos para incluir un nuevo usuario</p>
                 </div>
-                <button type="button" class="btn-ayuda-modal btn-ayuda" title="Ayuda para Incluir Usuarios" data-contexto="registrar">
+                <button type="button" class="btn-help blue" title="Ayuda para Incluir Usuarios" data-contexto="registrar">
                     <img src="assets/img/info-ayuda.svg">
                 </button>
             </div>
@@ -226,9 +237,9 @@ $porcentaje_admin = $total_usuarios > 0 ? round(($administradores / $total_usuar
             <form id="userForm" enctype="multipart/form-data" novalidate>
                 <div class="form-section">
                     <div class="section-title">
-                            <i class="fas fa-info-circle"></i>
-                            <h3>Información</h3>
-                        </div>
+                        <i class="fas fa-info-circle"></i>
+                        <h3>Información</h3>
+                    </div>
                     <input type="hidden" id="userId" name="id_usuario">
 
                     <div class="form-row">
@@ -247,7 +258,7 @@ $porcentaje_admin = $total_usuarios > 0 ? round(($administradores / $total_usuar
                         <div class="form-group">
                             <label for="apellido_usuario">Apellido(s)*</label>
                             <input type="text" class="input-textnum" id="apellido_usuario" name="apellido_usuario" placeholder="Ingrese su apellido" maxlength="50">
-                            <span class="span-value" id="sapellido"></span>
+                            <span class="span-value" id="sapellido_usuario"></span>
                         </div>
                     </div>
 
@@ -275,7 +286,7 @@ $porcentaje_admin = $total_usuarios > 0 ? round(($administradores / $total_usuar
                         <div class="form-group">
                             <label for="rango">Rol del Usuario*</label>
                             <select id="rango" name="rango" class="input-select">
-                                <option value="">Seleccione el rol</option>
+                                <option value="" data-role-placeholder>Seleccione el rol</option>
                                 <?php
                                 if (!empty($selecionarRol)) {
                                     foreach ($selecionarRol as $rol) {
@@ -334,10 +345,10 @@ $porcentaje_admin = $total_usuarios > 0 ? round(($administradores / $total_usuar
                     <i class="fas fa-eye"></i>
                 </div>
                 <div class="modal-title-content">
-                    <h2>Detallar Usuario</h2>
+                    <h2>Detallar Usuarios</h2>
                     <p>Información completa del usuario seleccionado</p>
                 </div>
-                <span class="close-modal" onclick="closeViewModal()">&times;</span>
+                <span class="close-modal" onclick="closeModal('userDetailsModal')">&times;</span>
             </div>
         </div>
 
@@ -396,10 +407,10 @@ $porcentaje_admin = $total_usuarios > 0 ? round(($administradores / $total_usuar
                     <i class="fas fa-exclamation-triangle"></i>
                 </div>
                 <div class="modal-title-content">
-                    <h2>Eliminar Usuario</h2>
+                    <h2>Eliminar Usuarios</h2>
                     <p>Confirmación de eliminación permanente</p>
                 </div>
-                <button type="button" class="btn-ayuda-modal btn-ayuda" title="Ayuda para eliminar usuarios" data-contexto="eliminar">
+                <button type="button" class="btn-help red" title="Ayuda para Eliminar Usuarios" data-contexto="eliminar">
                     <img src="assets/img/info-ayuda.svg" alt="Ayuda">
                 </button>
             </div>
@@ -421,7 +432,7 @@ $porcentaje_admin = $total_usuarios > 0 ? round(($administradores / $total_usuar
                 </div>
 
                 <div class="modal-footer-content">
-                    <button type="button" class="btn-confirmar btn-cancel" onclick="closeModal()">
+                    <button type="button" class="btn-confirmar btn-cancel" onclick="closeModal('deleteUserModal')">
                         <i class="fas fa-times"></i> Cerrar
                     </button>
                     <button type="button" class="btn-confirmar btn-danger" id="confirmDeleteUser">
@@ -441,10 +452,10 @@ $porcentaje_admin = $total_usuarios > 0 ? round(($administradores / $total_usuar
                     <i class="fas fa-user-shield"></i>
                 </div>
                 <div class="modal-title-content">
-                    <h2>Cambiar Estatus</h2>
-                    <p>Confirmación de cambio de estatus</p>
+                    <h2>Inhabilitar/Habilitar Usuarios</h2>
+                    <p>Confirmación de cambio de estado</p>
                 </div>
-                <button type="button" class="btn-ayuda-modal btn-ayuda" title="Ayuda para cambiar el estatus" data-contexto="estatus">
+                <button type="button" class="btn-help blue" title="Ayuda para cambiar el estado" data-contexto="estado">
                     <img src="assets/img/info-ayuda.svg" alt="Ayuda">
                 </button>
             </div>
@@ -455,8 +466,8 @@ $porcentaje_admin = $total_usuarios > 0 ? round(($administradores / $total_usuar
                 <div class="status-icon">
                     <i class="fas fa-question-circle"></i>
                 </div>
-                <h3>¿Desea cambiar el estatus de este usuario?</h3>
-                <p>El cambio de estatus afectará el acceso del usuario al sistema.</p>
+                <h3>¿Desea cambiar el estado de este usuario?</h3>
+                <p>El cambio de estado afectará el acceso del usuario al sistema.</p>
 
                 <div class="info-status">
                     <div class="info-row">
@@ -464,13 +475,13 @@ $porcentaje_admin = $total_usuarios > 0 ? round(($administradores / $total_usuar
                         <span id="statusUserName"></span>
                     </div>
                     <div class="info-row">
-                        <label>Nuevo estatus:</label>
+                        <label>Nuevo estado:</label>
                         <span id="statusUserNext"></span>
                     </div>
                 </div>
 
                 <div class="modal-footer-content">
-                    <button type="button" class="btn-confirmar btn-cancel" onclick="closeModal()">
+                    <button type="button" class="btn-confirmar btn-cancel" onclick="closeModal('userStatusModal')">
                         <i class="fas fa-times"></i> Cerrar
                     </button>
                     <button type="button" class="btn-confirmar btn-cambiar" id="confirmUserStatus">
