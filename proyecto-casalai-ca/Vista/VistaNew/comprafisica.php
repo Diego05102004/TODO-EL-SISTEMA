@@ -1,3 +1,4 @@
+
 <?php 
 
 
@@ -186,7 +187,247 @@ if (window.jQuery && window.bootstrap && !jQuery.fn.modal) {
             border-radius: .375rem;
             font-size: 1rem;
         }
+        #registrarCompraFisicaModal .form-select {
+            display: block;
+            width: 100%;
+            min-height: 42px;
+            padding: .375rem 2.25rem .375rem .75rem;
+            border: 1px solid #ced4da;
+            border-radius: .375rem;
+            background-color: #fff;
+            color: #495057;
+            font-size: 1rem;
+            line-height: 1.5;
+            cursor: pointer;
+        }
+        #registrarCompraFisicaModal .form-select:focus {
+            border-color: #86b7fe;
+            outline: 0;
+            box-shadow: 0 0 0 .2rem rgba(13, 110, 253, .2);
+        }
+        #registrarCompraFisicaModal #agregarPago {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 42px;
+            margin: 0 !important;
+            padding: 8px 16px;
+            border: 1px solid #0d6efd;
+            border-radius: 6px;
+            background: #0d6efd;
+            color: #fff;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color .15s ease, border-color .15s ease;
+        }
+        #registrarCompraFisicaModal #agregarPago:hover {
+            border-color: #0a58ca;
+            background: #0b5ed7;
+        }
+        #registrarCompraFisicaModal .bloque-pago {
+            position: relative;
+            margin-bottom: 16px;
+            padding: 20px;
+            border: 1px solid #d7deea;
+            border-radius: 12px;
+            background: #f8fafc;
+        }
+        #registrarCompraFisicaModal .btn-quitar-pago {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 34px;
+            padding: 6px 12px;
+            border: 1px solid #dc3545;
+            border-radius: 6px;
+            background: #dc3545;
+            color: #fff;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color .15s ease, border-color .15s ease;
+        }
+        #registrarCompraFisicaModal .btn-quitar-pago:hover {
+            border-color: #b02a37;
+            background: #bb2d3b;
+        }
+        #registrarCompraFisicaModal .btn-quitar-pago:focus-visible {
+            outline: 3px solid rgba(220, 53, 69, .3);
+            outline-offset: 2px;
+        }
+        #registrarCompraFisicaModal .btn-quitar-pago[hidden] { display: none; }
+        #registrarCompraFisicaModal .modal-footer .boton-form,
+        #registrarCompraFisicaModal .modal-footer .boton-reset {
+            width: 120px;
+            height: 42px;
+            margin: 0;
+            padding: 0 16px;
+            font-size: 15px;
+            line-height: 1;
+        }
         .modal-detalles .table-responsive { overflow-x: auto; }
+        #modalDetallesVenta.modal-container { z-index: 2005; }
+        #modalDetallesVenta .modal-detalles-venta {
+            width: 1100px;
+            max-width: 96%;
+            height: 88vh;
+            max-height: 92vh;
+            margin: 6vh auto;
+        }
+        #modalDetallesVenta .background-blue {
+            position: relative;
+            justify-content: flex-start;
+            padding: 18px 24px;
+        }
+        #modalDetallesVenta .modal-header-content {
+            width: 100%;
+            align-items: center;
+            gap: 18px;
+        }
+        #modalDetallesVenta .modal-icon {
+            flex: 0 0 50px;
+            padding: 0;
+            background: rgba(255, 255, 255, .18);
+        }
+        #modalDetallesVenta .modal-title-content { flex: 1; }
+        #modalDetallesVenta .close-modal {
+            position: absolute;
+            top: 16px;
+            right: 20px;
+            font-size: 30px;
+            line-height: 1;
+            color: #fff;
+            cursor: pointer;
+        }
+        #modalDetallesVenta .body-data {
+            gap: 14px;
+            padding: 20px;
+        }
+        #modalDetallesVenta .detalle-section {
+            margin-bottom: 0;
+            text-align: left;
+        }
+        #modalDetallesVenta .section-title h3 { flex: 1; }
+        #modalDetallesVenta .detalle-count {
+            color: #4a5568;
+            font-size: .85rem;
+            font-weight: 600;
+        }
+        #modalDetallesVenta .detallado-row { text-align: left; }
+        #modalDetallesVenta .detalle-item {
+            padding: 10px 12px;
+            border-radius: 8px;
+            background: #fff;
+        }
+        #modalDetallesVenta .title-data { text-align: left; }
+        #modalDetallesVenta .detalle-table {
+            width: 100%;
+            overflow-x: auto;
+            border-radius: 8px;
+            background: #fff;
+        }
+        #modalDetallesVenta .detalle-table table {
+            min-width: 720px;
+            margin: 0;
+        }
+        #modalDetallesVenta .detalle-table th {
+            padding: 12px 10px;
+            background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);
+            color: #fff;
+            font-size: .85rem;
+            white-space: nowrap;
+        }
+        #modalDetallesVenta .detalle-table td {
+            padding: 10px;
+            text-align: center;
+            white-space: normal;
+        }
+        #modalDetallesVenta .detalle-empty {
+            padding: 18px;
+            color: #718096;
+            text-align: center;
+        }
+        #modalDetallesVenta .comprobante-preview {
+            padding: 0;
+            border: 0;
+            background: transparent;
+            cursor: zoom-in;
+        }
+        #modalDetallesVenta .comprobante-preview img {
+            width: 56px;
+            height: 56px;
+            border-radius: 8px;
+            object-fit: cover;
+        }
+        #modalComprobanteVenta {
+            position: fixed;
+            inset: 0;
+            z-index: 2010;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            background: rgba(15, 23, 42, .82);
+        }
+        #modalComprobanteVenta.mostrar { display: flex; }
+        #modalComprobanteVenta .comprobante-modal-contenido {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            width: min(100%, 1000px);
+            max-height: 92vh;
+            overflow: hidden;
+            border-radius: 14px;
+            background: #fff;
+            box-shadow: 0 16px 48px rgba(0, 0, 0, .35);
+        }
+        #modalComprobanteVenta .comprobante-modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 20px;
+            color: #fff;
+            background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);
+        }
+        #modalComprobanteVenta .comprobante-modal-header h3 {
+            margin: 0;
+            font-size: 1.1rem;
+        }
+        #modalComprobanteVenta .comprobante-modal-cerrar {
+            padding: 0 4px;
+            border: 0;
+            color: #fff;
+            background: transparent;
+            font-size: 30px;
+            line-height: 1;
+            cursor: pointer;
+        }
+        #imagenComprobanteVenta {
+            display: block;
+            max-width: 100%;
+            max-height: calc(92vh - 60px);
+            margin: auto;
+            object-fit: contain;
+        }
+        @media (max-width: 576px) {
+            #modalDetallesVenta .modal-detalles-venta {
+                width: 100%;
+                max-width: 100%;
+                height: 92vh;
+                max-height: 92vh;
+                margin: 4vh auto;
+            }
+            #modalDetallesVenta .body-data { padding: 12px; }
+            #modalDetallesVenta .detallado-row { grid-template-columns: 1fr; }
+            #modalDetallesVenta .background-blue { padding: 16px; }
+            #modalComprobanteVenta { padding: 12px; }
+        }
         .comprafisica-section { margin-top: 0; }
         .comprafisica-section .section-header {
             display: flex;
@@ -493,8 +734,8 @@ unset($compra);
                         class="btn-detalle"
                         title="Ver Detalles"
                         data-id="<?= htmlspecialchars($compra['id_factura']) ?>"
-                        data-productos='<?= json_encode($compra['productos'], JSON_HEX_APOS | JSON_HEX_QUOT) ?>'
-                        data-pagos='<?= json_encode($compra['pagos'], JSON_HEX_APOS | JSON_HEX_QUOT) ?>'
+                        data-productos="<?= htmlspecialchars(json_encode($compra['productos'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>"
+                        data-pagos="<?= htmlspecialchars(json_encode($compra['pagos'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>"
                         data-cliente="<?= htmlspecialchars($compra['nombre_cliente']) ?>"
                         data-cedula="<?= htmlspecialchars($compra['cedula']) ?>"
                         data-telefono="<?= htmlspecialchars($compra['telefono'] ?? '') ?>"  
@@ -512,34 +753,57 @@ unset($compra);
     </div>
 </section>
 
-<div id="modalDetallesVenta" class="modal-detalles" tabindex="-1" role="dialog">
-    <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="titulo-form" id="modalDetallesLabel">Detalles de la Venta</h5>
-                <button type="button" class="close" id="cerrarModalDetallesVenta">&times;</button>
+<div id="modalDetallesVenta" class="modal modal-container" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-narrow modal-detalles-venta">
+        <div class="background-blue">
+            <div class="modal-header-content">
+                <div class="modal-icon">
+                    <i class="fas fa-eye"></i>
+                </div>
+                <div class="modal-title-content">
+                    <h2>Detalles de la venta</h2>
+                    <p>Información del cliente, productos y pagos registrados</p>
+                </div>
+                <button type="button" class="close-modal" id="cerrarModalDetallesVenta" aria-label="Cerrar">&times;</button>
             </div>
-            <div class="modal-body">
-                <div class="form-group fila-dato">
-                    <label>Fecha de la compra:</label>
-                    <p id="detalleFecha"></p>
+        </div>
+        <div class="modal-body body-data">
+            <section class="detalle-section">
+                <div class="section-title">
+                    <i class="fas fa-info-circle"></i>
+                    <h3>Información de la compra</h3>
                 </div>
-                <div class="form-group fila-dato">
-                    <label>Cliente/Cédula:</label>
-                    <p id="detalleCliente"></p> <p id="detalleCedula"></p>
+                <div class="detallado-row">
+                    <div class="detalle-item detalle-column">
+                        <strong class="title-data">Fecha:</strong>
+                        <span id="detalleFecha"></span>
+                    </div>
+                    <div class="detalle-item detalle-column">
+                        <strong class="title-data">Cliente:</strong>
+                        <span id="detalleCliente"></span>
+                    </div>
+                    <div class="detalle-item detalle-column">
+                        <strong class="title-data">Cédula:</strong>
+                        <span id="detalleCedula"></span>
+                    </div>
+                    <div class="detalle-item detalle-column">
+                        <strong class="title-data">Teléfono:</strong>
+                        <span id="detalleTelefono"></span>
+                    </div>
+                    <div class="detalle-item detalle-column">
+                        <strong class="title-data">Correo electrónico:</strong>
+                        <span id="detalleCorreo"></span>
+                    </div>
                 </div>
-                <div class="form-group fila-dato">
-                    <label>Teléfono:</label>
-                    <p id="detalleTelefono"></p>
+            </section>
+            <section class="detalle-section">
+                <div class="section-title">
+                    <i class="fas fa-box-open"></i>
+                    <h3>Productos</h3>
+                    <span class="detalle-count" id="cantidadDetalleProductos"></span>
                 </div>
-                <div class="form-group fila-dato">
-                    <label>Correo:</label>
-                    <p id="detalleCorreo"></p>
-                </div>
-                
-                <h6 class="subtitle">Productos</h6>
-                <div class="table-responsive">
-                    <table class="tablaConsultas">
+                <div class="detalle-table">
+                    <table>
                         <thead>
                             <tr>
                                 <th>Código</th>
@@ -555,101 +819,177 @@ unset($compra);
                         <tbody id="detalleProductos"></tbody>
                     </table>
                 </div>
-                <h6 class="subtitle">Pagos</h6>
-                <div class="table-responsive">
-                    <table class="tablaConsultas">
+            </section>
+            <section class="detalle-section">
+                <div class="section-title">
+                    <i class="fas fa-credit-card"></i>
+                    <h3>Pagos</h3>
+                    <span class="detalle-count" id="cantidadDetallePagos"></span>
+                </div>
+                <div class="detalle-table">
+                    <table>
                         <thead>
                             <tr>
-                                <th>Comprobante</th>
-                                <th>Tipo de Compra</th>
+                                <th>Tipo</th>
+                                <th>Cuenta</th>
                                 <th>Referencia</th>
-                                <th>Monto (Bs.)</th>
+                                <th>Monto</th>
+                                <th>Fecha</th>
                                 <th>Estatus</th>
+                                <th>Comprobante</th>
                             </tr>
                         </thead>
                         <tbody id="detallePagos"></tbody>
                     </table>
                 </div>
-            </div>
+            </section>
         </div>
     </div>
 </div>
 
+<div id="modalComprobanteVenta" aria-hidden="true">
+    <div class="comprobante-modal-contenido" role="dialog" aria-modal="true" aria-labelledby="tituloModalComprobanteVenta">
+        <div class="comprobante-modal-header">
+            <h3 id="tituloModalComprobanteVenta">Comprobante de pago</h3>
+            <button type="button" class="comprobante-modal-cerrar" id="cerrarModalComprobanteVenta" aria-label="Cerrar">&times;</button>
+        </div>
+        <img id="imagenComprobanteVenta" src="" alt="Comprobante del pago ampliado">
+    </div>
+</div>
+
 <script>
-function abrirModalDetallesVenta(datosVenta) {
-    try {
-        // === Datos del cliente ===
-        document.getElementById("detalleFecha").textContent = datosVenta.fecha || '';
-        document.getElementById("detalleCliente").textContent = datosVenta.cliente || '';
-        document.getElementById("detalleCedula").textContent = datosVenta.cedula || '';
-        document.getElementById("detalleTelefono").textContent = datosVenta.telefono || '';
-        document.getElementById("detalleCorreo").textContent = datosVenta.correo || '';
+function obtenerArregloDetalle(button, key) {
+    const rawAttribute = button.getAttribute(`data-${key}`);
+    let value = rawAttribute;
 
-        // === Tabla de productos ===
-        const tbodyProductos = document.getElementById("detalleProductos");
-        tbodyProductos.innerHTML = "";
-        let totalGeneral = 0;
-        if (Array.isArray(datosVenta.productos)) {
-            datosVenta.productos.forEach(prod => {
-                const total = (parseFloat(prod.precio) * parseFloat(prod.cantidad)).toFixed(2);
-                totalGeneral += parseFloat(total);
-                const fila = document.createElement("tr");
-                fila.innerHTML = `
-                    <td><span class="campo-numeros">${prod.codigo || ''}</span></td>
-                    <td><span class="campo-nombres">${prod.nombre || ''}</span></td>
-                    <td><span class="campo-nombres">${prod.modelo || ''}</span></td>
-                    <td><span class="campo-nombres">${prod.marca || ''}</span></td>
-                    <td><span class="campo-numeros">${prod.serial || ''}</span></td>
-                    <td><span class="campo-numeros">${prod.cantidad || ''}</span></td>
-                    <td><span class="campo-numeros">${prod.precio || ''}</span></td>
-                    <td><span class="campo-tex-num">${total}</span></td>
-                `;
-                tbodyProductos.appendChild(fila);
-            });
+    if (rawAttribute !== null) {
+        try {
+            value = JSON.parse(rawAttribute);
+        } catch (error) {
+            console.error(`No se pudo interpretar data-${key} del detalle de venta.`, error);
+            value = $(button).data(key);
         }
-
-        // === Tabla de pagos ===
-        const tbodyPagos = document.getElementById("detallePagos");
-        tbodyPagos.innerHTML = "";
-        if (Array.isArray(datosVenta.pagos)) {
-            datosVenta.pagos.forEach(pago => {
-                const fila = document.createElement("tr");
-                fila.innerHTML = `
-                    <td>
-                        <img src="${ pago.comprobante}" alt="comprobante" style="width:60px; height:auto; border-radius:5px; cursor:pointer;"
-                        onclick="verComprobanteAmpliado('${pago.comprobante}')">
-                    </td>
-                    <td><span class="campo-nombres">${pago.tipo || ''}</span></td>
-                    <td><span class="campo-numeros">${pago.referencia || ''}</span></td>
-                    <td><span class="campo-numeros">${pago.monto || ''}</span></td>
-                    <td><span class="campo-rango">${pago.estatus || ''}</span></td>
-                `;
-                tbodyPagos.appendChild(fila);
-            });
-        }
-
-        // === Mostrar modal personalizado ===
-        document.getElementById('modalDetallesVenta').classList.add('mostrar');
-        document.body.classList.add('modal-open'); // Si tienes estilos para fondo gris
-
-    } catch (error) {
-        console.error("Error al abrir modal:", error);
+    } else {
+        value = $(button).data(key);
     }
+
+    if (typeof value === 'string') {
+        try {
+            value = JSON.parse(value);
+        } catch (error) {
+            console.error(`El dato ${key} del detalle de venta no contiene JSON válido.`, error);
+            return [];
+        }
+    }
+
+    if (value == null) return [];
+    if (!Array.isArray(value)) {
+        console.error(`El dato ${key} del detalle de venta no es una lista.`);
+        return [];
+    }
+    return value;
 }
 
-// Mostrar comprobante ampliado
-function verComprobanteAmpliado(src) {
-    const ventana = window.open("", "Comprobante", "width=600,height=600");
-    ventana.document.write(`<img src="${src}" style="width:100%; height:auto;">`);
+function agregarCeldaDetalle(fila, valor) {
+    const celda = document.createElement('td');
+    celda.textContent = valor == null || valor === '' ? '—' : String(valor);
+    fila.appendChild(celda);
+    return celda;
+}
+
+function agregarFilaVaciaDetalle(tbody, columnas, mensaje) {
+    const fila = document.createElement('tr');
+    const celda = document.createElement('td');
+    celda.colSpan = columnas;
+    celda.className = 'detalle-empty';
+    celda.textContent = mensaje;
+    fila.appendChild(celda);
+    tbody.appendChild(fila);
+}
+
+function abrirModalDetallesVenta(datosVenta) {
+    document.getElementById('detalleFecha').textContent = datosVenta.fecha || '—';
+    document.getElementById('detalleCliente').textContent = datosVenta.cliente || '—';
+    document.getElementById('detalleCedula').textContent = datosVenta.cedula || '—';
+    document.getElementById('detalleTelefono').textContent = datosVenta.telefono || '—';
+    document.getElementById('detalleCorreo').textContent = datosVenta.correo || '—';
+
+    const tbodyProductos = document.getElementById('detalleProductos');
+    tbodyProductos.replaceChildren();
+    const productos = Array.isArray(datosVenta.productos) ? datosVenta.productos : [];
+    document.getElementById('cantidadDetalleProductos').textContent =
+        `${productos.length} ${productos.length === 1 ? 'producto' : 'productos'}`;
+    if (productos.length === 0) {
+        agregarFilaVaciaDetalle(tbodyProductos, 8, 'Esta compra no tiene productos disponibles para mostrar.');
+    } else {
+        productos.forEach(producto => {
+            const fila = document.createElement('tr');
+            const cantidad = Number(producto.cantidad) || 0;
+            const precio = Number(producto.precio) || 0;
+            agregarCeldaDetalle(fila, producto.codigo || producto.id_producto);
+            agregarCeldaDetalle(fila, producto.nombre);
+            agregarCeldaDetalle(fila, producto.modelo);
+            agregarCeldaDetalle(fila, producto.marca);
+            agregarCeldaDetalle(fila, producto.serial);
+            agregarCeldaDetalle(fila, cantidad);
+            agregarCeldaDetalle(fila, `$ ${precio.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
+            agregarCeldaDetalle(fila, `$ ${(precio * cantidad).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
+            tbodyProductos.appendChild(fila);
+        });
+    }
+
+    const tbodyPagos = document.getElementById('detallePagos');
+    tbodyPagos.replaceChildren();
+    const pagos = Array.isArray(datosVenta.pagos) ? datosVenta.pagos : [];
+    document.getElementById('cantidadDetallePagos').textContent =
+        `${pagos.length} ${pagos.length === 1 ? 'pago' : 'pagos'}`;
+    if (pagos.length === 0) {
+        agregarFilaVaciaDetalle(tbodyPagos, 7, 'Esta compra no tiene pagos disponibles para mostrar.');
+    } else {
+        pagos.forEach(pago => {
+            const fila = document.createElement('tr');
+            agregarCeldaDetalle(fila, pago.tipo);
+            agregarCeldaDetalle(fila, pago.cuenta);
+            agregarCeldaDetalle(fila, pago.referencia);
+            const monto = Number(pago.monto);
+            agregarCeldaDetalle(fila, Number.isFinite(monto)
+                ? monto.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+                : pago.monto);
+            agregarCeldaDetalle(fila, pago.fecha);
+            agregarCeldaDetalle(fila, pago.estatus);
+
+            const celdaComprobante = document.createElement('td');
+            if (pago.comprobante) {
+                const botonComprobante = document.createElement('button');
+                botonComprobante.type = 'button';
+                botonComprobante.className = 'comprobante-preview';
+                botonComprobante.dataset.comprobante = String(pago.comprobante);
+                botonComprobante.setAttribute('aria-label', 'Ver comprobante');
+                const imagen = document.createElement('img');
+                imagen.src = String(pago.comprobante);
+                imagen.alt = 'Comprobante del pago';
+                botonComprobante.appendChild(imagen);
+                celdaComprobante.appendChild(botonComprobante);
+            } else {
+                celdaComprobante.textContent = '—';
+            }
+            fila.appendChild(celdaComprobante);
+            tbodyPagos.appendChild(fila);
+        });
+    }
+
+    const modal = document.getElementById('modalDetallesVenta');
+    modal.style.display = 'block';
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('modal-open');
 }
 
 // Evento para abrir el modal de detalles
 $(document).on('click', '.btn-detalle', function() {
     const datosVenta = {
         id: $(this).data('id'),
-        productos: $(this).data('productos') || [],
-        tipo: $(this).data('tipo') || '',
-        pagos: $(this).data('pagos') || [],
+        productos: obtenerArregloDetalle(this, 'productos'),
+        pagos: obtenerArregloDetalle(this, 'pagos'),
         cliente: $(this).data('cliente') || '',
         cedula: $(this).data('cedula') || '',
         telefono: $(this).data('telefono') || '',
@@ -661,7 +1001,9 @@ $(document).on('click', '.btn-detalle', function() {
 
 // Evento para cerrar el modal
 $('#cerrarModalDetallesVenta').on('click', function () {
-    $('#modalDetallesVenta').removeClass('mostrar');
+    const modal = document.getElementById('modalDetallesVenta');
+    modal.style.display = 'none';
+    modal.setAttribute('aria-hidden', 'true');
     document.body.classList.remove('modal-open');
 });
 
@@ -669,9 +1011,40 @@ $('#cerrarModalDetallesVenta').on('click', function () {
 $(window).on('click', function (e) {
     const modal = document.getElementById('modalDetallesVenta');
     if (e.target === modal) {
-        $(modal).removeClass('mostrar');
+        modal.style.display = 'none';
+        modal.setAttribute('aria-hidden', 'true');
         document.body.classList.remove('modal-open');
     }
+});
+$(document).on('keydown', function (e) {
+    if (e.key === 'Escape') {
+        const modal = document.getElementById('modalDetallesVenta');
+        if (modal.style.display === 'block') {
+            modal.style.display = 'none';
+            modal.setAttribute('aria-hidden', 'true');
+            document.body.classList.remove('modal-open');
+        }
+        cerrarModalComprobanteVenta();
+    }
+});
+function abrirModalComprobanteVenta(src) {
+    const modal = document.getElementById('modalComprobanteVenta');
+    document.getElementById('imagenComprobanteVenta').src = src;
+    modal.classList.add('mostrar');
+    modal.setAttribute('aria-hidden', 'false');
+}
+function cerrarModalComprobanteVenta() {
+    const modal = document.getElementById('modalComprobanteVenta');
+    modal.classList.remove('mostrar');
+    modal.setAttribute('aria-hidden', 'true');
+    document.getElementById('imagenComprobanteVenta').src = '';
+}
+$(document).on('click', '.comprobante-preview', function () {
+    abrirModalComprobanteVenta(this.dataset.comprobante);
+});
+$('#cerrarModalComprobanteVenta').on('click', cerrarModalComprobanteVenta);
+$('#modalComprobanteVenta').on('click', function (e) {
+    if (e.target === this) cerrarModalComprobanteVenta();
 });
 </script>
 
@@ -786,8 +1159,8 @@ function filtrarCuentasPorMetodo(metodo) {
 // Función para crear un bloque de pago
 function crearBloquePago(idx) {
     return `
-    <div class="bloque-pago" style="border:1px solid #ccc; padding:15px; margin-bottom:15px; border-radius:8px; position:relative;">
-        <button type="button" class="btn btn-danger btn-sm btn-quitar-pago" style="z-index: 9999;position:absolute;top:8px;right:8px;display:${idx==0?'none':'inline-block'};">Quitar</button>
+    <div class="bloque-pago">
+        <button type="button" class="btn-quitar-pago" ${idx === 0 ? 'hidden' : ''}>Quitar</button>
 
         <!-- Primero seleccionar el tipo de pago -->
         <div class="envolver-form">
@@ -1059,7 +1432,9 @@ function inicializarCamposMonto() {
     document.querySelectorAll('.monto-input-dolar').forEach(input => {
         input.addEventListener('blur', function() {
             const value = parsearNumeroFormateado(this.value);
-            this.value = value.toFixed(2).replace('.', ',');
+            this.value = this.dataset.permiteDecimales === 'true'
+                ? value.toFixed(2).replace('.', ',')
+                : String(Math.trunc(value));
             actualizarConversionDolar(this);
         });
     });
