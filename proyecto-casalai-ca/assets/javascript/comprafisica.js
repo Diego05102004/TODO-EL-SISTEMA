@@ -1,3 +1,14 @@
+if (window.jQuery && window.bootstrap && !window.jQuery.fn.modal) {
+    window.jQuery.fn.modal = function (command) {
+        return this.each(function () {
+            var modal = window.bootstrap.Modal.getOrCreateInstance(this);
+            if (command === 'show') modal.show();
+            else if (command === 'hide') modal.hide();
+            else if (command === 'toggle') modal.toggle();
+        });
+    };
+}
+
 function protegerSelects(selectIds, interval = 1000) {
     const originales = {};
 
@@ -148,7 +159,7 @@ $(document).ready(function () {
                     if (!$filter.length) return;
 
                     // Evitar duplicar el botón si ya existe
-                    if ($filter.find('#btnIncluirVenta').length) return;
+                    if ($('#btnIncluirVenta').length) return;
 
                     // Estilos flex para alinear label + buscador + botón
                     $filter.css({
@@ -942,22 +953,11 @@ $(document).ready(function () {
         }
     });
     
-    $(document).on('click', '#btnIncluirVenta', function() {
-        $("#f")[0].reset();
-        $("#scorrelativo").text("");
-        
-        // Limpiar selección de cliente
-        if (clienteAutocomplete) {
-            clienteAutocomplete.limpiarSeleccion();
-        }
-        
-        var modal = new bootstrap.Modal(document.getElementById('registrarCompraFisicaModal'));
-        modal.show();
-    });
-
     // Eventos para cerrar modales
     $(document).on("click", "#registrarCompraFisicaModal .close", function () {
-        $("#registrarCompraFisicaModal").modal("hide");
+        if (window.compraFisicaNueva) {
+            window.compraFisicaNueva.closeRegisterModal();
+        }
     });
 
     $(document).on("click", "#modalp .close-2", function () {
@@ -1061,7 +1061,8 @@ $(document).ready(function () {
             `<strong>$ ${formatearNumero(montoTotal)}</strong>
             <br><small>Bs. ${formatearNumero(montoTotalBsActual)}</small>`,
             `<ul>
-                <button class="btn-detalle ver-detalles"
+                <button type="button" class="btn-detallar ver-detalles"
+                    data-user-action="details"
                     title="Detallar"
                     data-id="${escaparHtml(compra.id_factura)}"
                     data-cliente="${escaparHtml(compra.nombre_cliente)}"
@@ -1082,11 +1083,12 @@ $(document).ready(function () {
 
         // Mostrar siempre la última página
         tabla.page('last').draw('page');
-        $(tabla.row(rowIdx).node()).find('.btn-detalle').data({
+        $(tabla.row(rowIdx).node()).find('.btn-detallar').data({
             productos: Array.isArray(compra.productos) ? compra.productos : [],
             pagos: Array.isArray(compra.pagos) ? compra.pagos : []
         });
     }
+    window.agregarFilaVenta = agregarFilaVenta;
 
     // Función para verificar permisos en tiempo real
     function verificarPermisosEnTiempoRealRecepcion() {
@@ -1621,7 +1623,7 @@ function enviaAjax(datos, callback) {
     });
 
     // Botón de ayuda dentro de modales
-    $(document).on('click.ayuda-modal', '.btn-ayuda-modal', function(e) {
+    $(document).on('click.ayuda-modal', '.btn-ayuda-modal, .btn-help[data-contexto]', function(e) {
         e.preventDefault();
         const contexto = $(this).data('contexto');
         console.log('Clic en botón de ayuda modal con contexto:', contexto);
@@ -1630,28 +1632,31 @@ function enviaAjax(datos, callback) {
 });
 
 function resetModalCompraFisica() {
-    // Cierra el modal
-    $('#registrarCompraFisicaModal').modal('hide');
+    if (window.compraFisicaNueva) {
+        window.compraFisicaNueva.closeRegisterModal();
+    } else {
+        $('#registrarCompraFisicaModal').modal('hide');
+    }
 
-    // Resetea el formulario
-    const $form = $('#f');
-    $form[0].reset();
+    const form = document.getElementById('ventaForm') || document.getElementById('f');
+    if (form) form.reset();
 
-    // Limpia tabla de productos
     $('#recepcion1').empty();
 
-    // Reinicia totales
     $('#monto_total').val('0.00');
+    $('#monto_faltante').val('0.00');
     $('#cambio_efectivo').val('0.00');
     $('#totalCompra').val('Bs. 0.00');
 
-    // Limpia pagos dinámicos y vuelve a crear el primer bloque
-    $('#pagos-container').empty();
-    pagosCount = 0; // Reiniciamos contador
-    agregarPagoBloque();
+    if (window.compraFisicaNueva) {
+        window.compraFisicaNueva.resetPayments();
+        window.compraFisicaNueva.clearValidation();
+        window.compraFisicaNueva.clearClient();
+    } else if (typeof pagosCount !== 'undefined' && typeof agregarPagoBloque === 'function') {
+        pagosCount = 0;
+        agregarPagoBloque();
+    }
 
-    // Remueve mensajes de error o validaciones
-    $('#scorrelativo').text('');
     calcularTotal();
     calcularCambio();
 }
@@ -1694,10 +1699,12 @@ function colocaproducto(linea) {
                 <td>${$(linea).find("td:eq(4)").text()}</td>
                 <td>${$(linea).find("td:eq(5)").text()}</td>
                 <td>
-                    <input type="number" class="numerico" name="cantidad[]" value="1" min="1" step="1" inputmode="numeric" required>
+                    <input type="number" class="numerico cantidad-venta" name="cantidad[]" value="1" min="1" max="999999999" step="1" inputmode="numeric" required>
+                    <span class="span-value" data-error-for="cantidad"></span>
                 </td>
             </tr>`;
         $("#recepcion1").append(l);
+        $("#sproductos").text("");
         calcularTotal();
     }
     
@@ -1776,7 +1783,7 @@ function validarFormularioCompra() {
     if (!validarCamposObligatorios()) {
         return false;
     }
- if (!validarPagos()) return;
+    if (!validarPagos()) return false;
     // 2. Validar que al menos hay un producto
     if ($('#recepcion1 tr').length === 0) {
         Swal.fire('Error', 'Debe agregar al menos un producto', 'error');
@@ -1932,7 +1939,7 @@ function validarPagos() {
     $(".bloque-pago").each(function (idx) {
         const tipo = $(this).find(".tipo-pago").val();
         const monto = $(this).find('input[name^="pagos"][name$="[monto]"]').val();
-        const montoIngresado = $(this).find('.monto-input');
+        const montoIngresado = $(this).find('.monto-input, .monto-input-dolar').not('[type="hidden"]').first();
         const cuenta = $(this).find(".cuenta-pago").val();
         const referencia = $(this).find('input[name^="pagos"][name$="[referencia]"]').val();
         const comprobante = $(this).find('input[type="file"].comprobante-pago')[0];
@@ -2159,3 +2166,575 @@ function calcularMontoTotalCancelado() {
 
     return totalCancelado;
 }
+
+(function (window, document, $) {
+    'use strict';
+
+    const form = document.getElementById('ventaForm');
+    const modal = document.getElementById('registrarCompraFisicaModal');
+    const detailsModal = document.getElementById('userDetailsModal');
+    const configElement = document.getElementById('comprafisica-config');
+    if (!form || !modal) {
+        console.error('No se pudo inicializar el formulario de ventas presenciales: faltan elementos requeridos.');
+        return;
+    }
+
+    let cuentas = [];
+    let pagosCount = 0;
+    let guardando = false;
+    const metodosPago = ['Pago Movil', 'Transferencia', 'Efectivo', 'Efectivo en $', 'Zelle'];
+
+    if (!configElement) {
+        console.error('Falta la configuración de cuentas para las ventas presenciales.');
+    } else {
+        try {
+            const configuracion = JSON.parse(configElement.textContent || '{}');
+            cuentas = Array.isArray(configuracion.cuentas) ? configuracion.cuentas : [];
+        } catch (error) {
+            console.error('No se pudo leer la configuración de cuentas de ventas presenciales.', error);
+        }
+    }
+
+    function byId(id) {
+        return document.getElementById(id);
+    }
+
+    function escaparHtml(value) {
+        return String(value == null ? '' : value).replace(/[&<>"']/g, function (char) {
+            return {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[char];
+        });
+    }
+
+    function mostrarModal(element) {
+        if (!element) return;
+        element.style.display = 'block';
+        element.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('modal-open');
+    }
+
+    function cerrarModal(element) {
+        if (!element) return;
+        element.style.display = 'none';
+        element.setAttribute('aria-hidden', 'true');
+        if (!document.querySelector('.modal-container[style*="display: block"]')) {
+            document.body.classList.remove('modal-open');
+        }
+    }
+
+    function obtenerCuentas(metodo) {
+        return cuentas.filter(function (cuenta) {
+            const metodos = String(cuenta.metodos || '')
+                .split(',')
+                .map(function (value) { return value.trim(); });
+            return metodos.includes(metodo);
+        });
+    }
+
+    function crearOpcionesCuenta(metodo, index) {
+        const opciones = obtenerCuentas(metodo).map(function (cuenta) {
+            const etiqueta = [cuenta.nombre_banco, cuenta.numero_cuenta].filter(Boolean).join(' - ');
+            return '<option value="' + escaparHtml(cuenta.id_cuenta) + '">' +
+                escaparHtml(etiqueta) + '</option>';
+        }).join('');
+
+        return '<div class="envolver-form">' +
+            '<label for="cuenta_' + index + '">Cuenta*</label>' +
+            '<select class="form-select cuenta-pago" name="pagos[' + index + '][cuenta]" id="cuenta_' + index + '" required>' +
+            '<option value="">Seleccione una cuenta</option>' + opciones +
+            '</select><span class="span-value" data-error-for="cuenta"></span></div>';
+    }
+
+    function crearCampoMonto(index, tipo) {
+        const esDolar = tipo === 'Efectivo en $' || tipo === 'Zelle';
+        const permiteDecimales = ['Pago Movil', 'Transferencia', 'Zelle'].includes(tipo);
+        const id = 'monto_' + index;
+        const label = esDolar ? 'Monto recibido ($)*' : 'Monto recibido (Bs)*';
+        const input = esDolar
+            ? '<input type="text" class="control-form monto-input-dolar pago-monto" name="pagos[' + index +
+                '][monto_dolar]" id="' + id + '" maxlength="10" inputmode="' +
+                (permiteDecimales ? 'decimal' : 'numeric') + '" data-permite-decimales="' +
+                String(permiteDecimales) + '" required>' +
+                '<input type="hidden" name="pagos[' + index + '][monto]" id="monto_bs_' + index + '">'
+            : '<input type="text" class="control-form monto-input pago-monto" name="pagos[' + index +
+                '][monto]" id="' + id + '" maxlength="10" inputmode="' +
+                (permiteDecimales ? 'decimal' : 'numeric') + '" data-permite-decimales="' +
+                String(permiteDecimales) + '" required>';
+
+        return '<div class="envolver-form"><label for="' + id + '">' + label + '</label>' + input +
+            '<span class="span-value" data-error-for="monto"></span>' +
+            '<span class="span-value bolivares-conversion" id="bolivares_' + index + '"></span>' +
+            (esDolar ? '<small class="text-muted">Se convertirá automáticamente a Bs con la tasa del día.</small>' : '') +
+            '</div>';
+    }
+
+    function crearCamposPago(tipo, index) {
+        if (!tipo) return '';
+
+        let campos = '';
+        const requiereCuenta = ['Pago Movil', 'Transferencia', 'Zelle'].includes(tipo);
+        if (requiereCuenta) campos += crearOpcionesCuenta(tipo, index);
+
+        if (tipo === 'Zelle') {
+            campos += '<div class="envolver-form"><label for="propietario_' + index + '">Propietario del Zelle*</label>' +
+                '<input type="text" class="control-form pago-propietario" name="pagos[' + index +
+                '][descripcion]" id="propietario_' + index + '" maxlength="80" required>' +
+                '<span class="span-value" data-error-for="propietario"></span></div>';
+        }
+
+        if (['Pago Movil', 'Transferencia', 'Zelle'].includes(tipo)) {
+            const esZelle = tipo === 'Zelle';
+            const idReferencia = esZelle ? 'refzelle_' + index : 'referencia_' + index;
+            campos += '<div class="envolver-form"><label for="' + idReferencia + '">Referencia*</label>' +
+                '<input type="text" class="control-form pago-referencia" name="pagos[' + index +
+                '][referencia]" id="' + idReferencia + '" maxlength="' + (esZelle ? '20' : '15') + '" required>' +
+                '<span class="span-value" data-error-for="referencia"></span></div>';
+        }
+
+        campos += crearCampoMonto(index, tipo);
+
+        if (['Pago Movil', 'Transferencia', 'Zelle'].includes(tipo)) {
+            campos += '<div class="envolver-form"><label for="comprobante_' + index + '">Comprobante (imagen)*</label>' +
+                '<input type="file" class="control-form comprobante-pago" name="pagos[' + index +
+                '][comprobante]" id="comprobante_' + index + '" accept="image/*" required>' +
+                '<span class="span-value" data-error-for="comprobante"></span></div>';
+        } else {
+            const comprobante = tipo === 'Efectivo'
+                ? 'assets/img/uploads/comprobantes/bolivar.png'
+                : 'assets/img/uploads/comprobantes/dolar.png';
+            campos += '<input type="hidden" name="pagos[' + index + '][comprobante]" value="' +
+                escaparHtml(comprobante) + '">';
+        }
+
+        return campos;
+    }
+
+    function crearBloquePago(index) {
+        return '<div class="bloque-pago form-section" data-payment-index="' + index + '">' +
+            '<button type="button" class="btn btn-danger btn-sm btn-quitar-pago"' +
+            (index === 0 ? ' hidden' : '') + '>Quitar pago</button>' +
+            '<div class="envolver-form"><label for="tipo_' + index + '">Tipo de pago*</label>' +
+            '<select class="form-select tipo-pago" name="pagos[' + index + '][tipo]" id="tipo_' + index + '" required>' +
+            '<option value="">Seleccione</option>' + metodosPago.map(function (metodo) {
+                return '<option value="' + escaparHtml(metodo) + '">' + escaparHtml(metodo) + '</option>';
+            }).join('') +
+            '</select><span class="span-value" data-error-for="tipo"></span></div>' +
+            '<div class="campos-pago" id="campos_pago_' + index + '" style="display:none"></div></div>';
+    }
+
+    function agregarPago() {
+        const container = byId('pagos-container');
+        if (!container) return;
+        container.insertAdjacentHTML('beforeend', crearBloquePago(pagosCount));
+        pagosCount += 1;
+    }
+
+    function reiniciarPagos() {
+        const container = byId('pagos-container');
+        if (!container) return;
+        container.innerHTML = '';
+        pagosCount = 0;
+        agregarPago();
+    }
+
+    function mostrarCamposPago(select) {
+        const index = select.id.split('_')[1];
+        const campos = byId('campos_pago_' + index);
+        if (!campos) return;
+        campos.innerHTML = crearCamposPago(select.value, index);
+        campos.style.display = select.value ? 'block' : 'none';
+        if (window.calcularCambio) window.calcularCambio();
+    }
+
+    function obtenerError(field) {
+        if (field.id === 'buscarCliente') return byId('scliente');
+        const wrapper = field.parentElement;
+        return wrapper ? wrapper.querySelector('[data-error-for]') : null;
+    }
+
+    function validarCampo(field) {
+        if (!field || field.disabled || field.type === 'hidden') return true;
+
+        let valido = true;
+        let mensaje = '';
+        const valor = String(field.value || '').trim();
+        const tipoPago = $(field).closest('.bloque-pago').find('.tipo-pago').val();
+
+        if (field.id === 'buscarCliente') {
+            valido = Boolean(byId('cliente_id').value) ||
+                /^[A-Za-z0-9ÁÉÍÓÚáéíóúñÑ.\s]{2,50}$/.test(valor);
+            mensaje = 'Ingrese al menos 2 caracteres para buscar un cliente.';
+        } else if (field.classList.contains('cantidad-venta')) {
+            valido = /^\d{1,9}$/.test(valor) && Number(valor) >= 1 && Number(valor) <= 999999999;
+            mensaje = 'La cantidad debe ser un entero entre 1 y 999999999.';
+        } else if (field.classList.contains('tipo-pago')) {
+            valido = metodosPago.includes(valor);
+            mensaje = 'Debe seleccionar un tipo de pago.';
+        } else if (field.classList.contains('cuenta-pago')) {
+            valido = Boolean(valor);
+            mensaje = 'Debe seleccionar una cuenta.';
+        } else if (field.classList.contains('pago-referencia')) {
+            valido = tipoPago === 'Zelle'
+                ? /^[A-Za-z0-9\s]{1,20}$/.test(valor)
+                : /^\d{10,15}$/.test(valor);
+            mensaje = tipoPago === 'Zelle'
+                ? 'Use de 1 a 20 letras, números o espacios.'
+                : 'La referencia debe contener entre 10 y 15 dígitos.';
+        } else if (field.classList.contains('pago-propietario')) {
+            valido = /^[A-Za-zÁÉÍÓÚáéíóúñÑ\s]{2,80}$/.test(valor);
+            mensaje = 'Ingrese el nombre del propietario (2 a 80 letras).';
+        } else if (field.classList.contains('pago-monto')) {
+            const decimales = field.dataset.permiteDecimales === 'true';
+            const regexMonto = decimales
+                ? /^\d+(?:[.,]\d{1,2})?$/
+                : /^\d+$/;
+            valido = regexMonto.test(valor) && (window.parsearNumeroFormateado(valor) || 0) > 0;
+            mensaje = decimales
+                ? 'Ingrese un monto mayor que cero, con hasta 2 decimales.'
+                : 'Ingrese un monto entero mayor que cero.';
+        } else if (field.classList.contains('comprobante-pago')) {
+            valido = Boolean(field.files && field.files.length);
+            mensaje = 'Debe adjuntar una imagen como comprobante.';
+        }
+
+        const error = obtenerError(field);
+        if (error) error.textContent = valido ? '' : mensaje;
+        field.classList.toggle('is-invalid', !valido);
+        field.classList.toggle('is-valid', valido);
+        field.setAttribute('aria-invalid', String(!valido));
+        return valido;
+    }
+
+    function limpiarValidacion() {
+        form.querySelectorAll('.span-value').forEach(function (span) {
+            span.textContent = '';
+        });
+        form.querySelectorAll('.is-valid, .is-invalid').forEach(function (field) {
+            field.classList.remove('is-valid', 'is-invalid');
+            field.removeAttribute('aria-invalid');
+        });
+        const productsError = byId('sproductos');
+        if (productsError) productsError.textContent = '';
+    }
+
+    function limpiarCliente() {
+        byId('cliente_id').value = '';
+        byId('buscarCliente').value = '';
+        byId('buscarCliente').style.display = '';
+        byId('clienteSeleccionado').style.display = 'none';
+        byId('clientesDropdown').style.display = 'none';
+        byId('scliente').textContent = '';
+    }
+
+    function validarFormulario() {
+        let valido = true;
+        const clienteId = byId('cliente_id');
+        if (!clienteId.value) {
+            byId('scliente').textContent = 'Debe seleccionar un cliente.';
+            valido = false;
+        } else {
+            byId('scliente').textContent = '';
+        }
+
+        const rows = document.querySelectorAll('#recepcion1 tr');
+        byId('sproductos').textContent = rows.length ? '' : 'Debe agregar al menos un producto.';
+        if (!rows.length) valido = false;
+        form.querySelectorAll('.cantidad-venta').forEach(function (field) {
+            if (!validarCampo(field)) valido = false;
+        });
+
+        form.querySelectorAll('.bloque-pago').forEach(function (block) {
+            const tipo = block.querySelector('.tipo-pago');
+            if (!tipo || !validarCampo(tipo)) {
+                valido = false;
+                return;
+            }
+
+            const campos = block.querySelector('.campos-pago');
+            campos.querySelectorAll('input, select').forEach(function (field) {
+                if (field.type === 'hidden') return;
+                if (field.classList.contains('cuenta-pago') && tipo.value === 'Efectivo') return;
+                if (field.classList.contains('cuenta-pago') && tipo.value === 'Efectivo en $') return;
+                if (field.classList.contains('pago-referencia') ||
+                    field.classList.contains('pago-propietario') ||
+                    field.classList.contains('pago-monto') ||
+                    field.classList.contains('comprobante-pago') ||
+                    field.classList.contains('cuenta-pago')) {
+                    if (!validarCampo(field)) valido = false;
+                }
+            });
+        });
+
+        return valido;
+    }
+
+    function prepararMontos() {
+        form.querySelectorAll('.bloque-pago').forEach(function (block) {
+            const tipo = block.querySelector('.tipo-pago').value;
+            const montoInput = block.querySelector('.pago-monto');
+            if (!montoInput) return;
+
+            const monto = window.parsearNumeroFormateado(montoInput.value) || 0;
+            if (montoInput.classList.contains('monto-input-dolar')) {
+                const hidden = block.querySelector('input[name$="[monto]"]');
+                if (hidden) hidden.value = (monto * (Number(byId('tasa').value) || 0)).toFixed(2);
+            } else {
+                montoInput.value = tipo === 'Efectivo' ? String(Math.trunc(monto)) : monto.toFixed(2);
+            }
+        });
+    }
+
+    async function guardarVenta() {
+        if (guardando) return;
+        limpiarValidacion();
+        if (!validarFormulario() ||
+            (typeof window.validarFormularioCompra === 'function' && !window.validarFormularioCompra())) {
+            const firstInvalid = form.querySelector('.is-invalid');
+            if (firstInvalid) firstInvalid.focus();
+            await window.Swal.fire({
+                icon: 'error',
+                title: 'Revisa los datos de la venta',
+                text: 'Corrige los campos señalados antes de continuar.',
+                confirmButtonText: 'Entendido'
+            });
+            return;
+        }
+
+        prepararMontos();
+        const button = form.querySelector('.btn-save');
+        guardando = true;
+        if (button) button.disabled = true;
+        try {
+            const formData = new FormData(form);
+            formData.set('accion', 'registrar');
+            const response = await fetch(window.location.href.split('#')[0], {
+                method: 'POST',
+                body: formData,
+                credentials: 'same-origin',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            const result = await response.json();
+            if (!response.ok || result.resultado !== 'registrar' || !result.venta) {
+                throw new Error(result.mensaje || result.message || 'No se pudo registrar la venta.');
+            }
+            if (typeof window.agregarFilaVenta !== 'function') {
+                throw new Error('No se pudo actualizar la lista de ventas.');
+            }
+
+            window.agregarFilaVenta(result.venta);
+            await window.Swal.fire({
+                icon: 'success',
+                title: 'Venta registrada',
+                text: result.mensaje || 'La venta presencial se registró correctamente.',
+                confirmButtonText: 'Aceptar'
+            });
+            if (typeof window.resetModalCompraFisica === 'function') {
+                window.resetModalCompraFisica();
+            }
+        } catch (error) {
+            console.error('Error al registrar venta presencial:', error);
+            await window.Swal.fire({
+                icon: 'error',
+                title: 'No se pudo registrar la venta',
+                text: error.message || 'Ocurrió un error al guardar la venta.',
+                confirmButtonText: 'Aceptar'
+            });
+        } finally {
+            guardando = false;
+            if (button) button.disabled = false;
+        }
+    }
+
+    function abrirVentaModal() {
+        mostrarModal(modal);
+        form.reset();
+        const productosBody = byId('recepcion1');
+        if (productosBody) productosBody.innerHTML = '';
+        limpiarCliente();
+        limpiarValidacion();
+        reiniciarPagos();
+        if (window.calcularTotal) window.calcularTotal();
+    }
+
+    function abrirDetalleVenta(button) {
+        let venta;
+        try {
+            const json = button.getAttribute('data-venta');
+            venta = json ? JSON.parse(json) : $(button).data();
+        } catch (error) {
+            console.error('No se pudieron leer los detalles de la venta.', error);
+            return;
+        }
+        venta = venta || {};
+
+        const setText = function (id, value) {
+            const element = byId(id);
+            if (element) element.textContent = value == null || value === '' ? '-' : String(value);
+        };
+        const fecha = venta.fecha_factura || venta.fecha || '';
+        setText('detalleFecha', fecha ? (window.formatearFecha ? window.formatearFecha(fecha) : fecha) : '-');
+        setText('detalleCliente', venta.nombre_cliente || venta.cliente);
+        setText('detalleCedula', venta.cedula);
+        setText('detalleTelefono', venta.telefono);
+        setText('detalleCorreo', venta.correo);
+
+        const productos = Array.isArray(venta.productos) ? venta.productos : [];
+        const productosBody = byId('detalleProductos');
+        productosBody.replaceChildren();
+        productos.forEach(function (producto) {
+            const fila = document.createElement('tr');
+            const total = (Number(producto.precio) || 0) * (Number(producto.cantidad) || 0);
+            [
+                producto.codigo || producto.id_producto,
+                producto.nombre || producto.nombre_producto,
+                producto.modelo,
+                producto.marca,
+                producto.serial,
+                producto.cantidad,
+                producto.precio,
+                total.toFixed(2)
+            ].forEach(function (valor) {
+                const celda = document.createElement('td');
+                celda.textContent = valor == null ? '' : String(valor);
+                fila.appendChild(celda);
+            });
+            productosBody.appendChild(fila);
+        });
+
+        const pagosBody = byId('detallePagos');
+        pagosBody.replaceChildren();
+        (Array.isArray(venta.pagos) ? venta.pagos : []).forEach(function (pago) {
+            const fila = document.createElement('tr');
+            const comprobante = document.createElement('td');
+            if (pago.comprobante) {
+                const imagen = document.createElement('img');
+                imagen.src = pago.comprobante;
+                imagen.alt = 'Comprobante';
+                imagen.width = 60;
+                imagen.style.cursor = 'pointer';
+                imagen.addEventListener('click', function () {
+                    window.open(encodeURI(pago.comprobante), 'Comprobante', 'width=600,height=600');
+                });
+                comprobante.appendChild(imagen);
+            }
+            fila.appendChild(comprobante);
+            [pago.tipo, pago.referencia, pago.monto, pago.estatus].forEach(function (valor) {
+                const celda = document.createElement('td');
+                celda.textContent = valor == null ? '' : String(valor);
+                fila.appendChild(celda);
+            });
+            pagosBody.appendChild(fila);
+        });
+        mostrarModal(detailsModal);
+    }
+
+    function validarTecla(event) {
+        const field = event.target;
+        if (!field.matches('#buscarCliente, .cantidad-venta, .pago-referencia, .pago-propietario, .pago-monto')) return;
+        if (event.ctrlKey || event.metaKey || event.altKey || event.key.length !== 1) return;
+
+        let permitido;
+        if (field.id === 'buscarCliente') {
+            permitido = /^[A-Za-z0-9ÁÉÍÓÚáéíóúñÑ.\s]$/.test(event.key);
+        } else if (field.classList.contains('cantidad-venta')) {
+            permitido = /^\d$/.test(event.key);
+        } else if (field.classList.contains('pago-referencia')) {
+            permitido = $(field).closest('.bloque-pago').find('.tipo-pago').val() === 'Zelle'
+                ? /^[A-Za-z0-9\s]$/.test(event.key)
+                : /^\d$/.test(event.key);
+        } else if (field.classList.contains('pago-propietario')) {
+            permitido = /^[A-Za-zÁÉÍÓÚáéíóúñÑ\s]$/.test(event.key);
+        } else {
+            permitido = /^\d$/.test(event.key) ||
+                (field.dataset.permiteDecimales === 'true' && /^[.,]$/.test(event.key) &&
+                !/[.,]/.test(field.value));
+        }
+        if (!permitido) event.preventDefault();
+    }
+
+    function validarTeclaArriba(event) {
+        if (event.target.matches(
+            '#buscarCliente, .cantidad-venta, .pago-referencia, .pago-propietario, .pago-monto, .tipo-pago, .cuenta-pago'
+        )) {
+            validarCampo(event.target);
+        }
+    }
+
+    function initializeModalEvents() {
+        const salesTable = byId('tablaConsultas');
+        if (salesTable) {
+            salesTable.addEventListener('click', function (event) {
+                if (!(event.target instanceof Element)) return;
+                const actionElement = event.target.closest('[data-user-action="details"]');
+                if (actionElement) abrirDetalleVenta(actionElement);
+            });
+        }
+
+        document.addEventListener('click', function (event) {
+            if (event.target === modal) cerrarModal(modal);
+            if (event.target === detailsModal) cerrarModal(detailsModal);
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                cerrarModal(modal);
+                cerrarModal(detailsModal);
+            }
+        });
+    }
+
+    window.openModalVentaPresencial = abrirVentaModal;
+    window.closeModalVentaPresencial = function (modalId) {
+        cerrarModal(modalId === 'userDetailsModal' ? detailsModal : modal);
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initializeModalEvents, { once: true });
+    } else {
+        initializeModalEvents();
+    }
+
+    $(function () {
+        form.querySelector('.btn-save').addEventListener('click', guardarVenta);
+        form.addEventListener('submit', function (event) {
+            event.preventDefault();
+            guardarVenta();
+        });
+
+        form.addEventListener('keypress', validarTecla);
+        form.addEventListener('keyup', validarTeclaArriba);
+        form.addEventListener('input', validarTeclaArriba);
+        form.addEventListener('change', function (event) {
+            if (event.target.matches('.tipo-pago')) {
+                mostrarCamposPago(event.target);
+                validarCampo(event.target);
+            }
+            if (event.target.matches('.comprobante-pago, .cuenta-pago')) validarCampo(event.target);
+            if (event.target.matches('.pago-monto')) validarCampo(event.target);
+        });
+        form.addEventListener('blur', validarTeclaArriba, true);
+
+        byId('agregarPago').addEventListener('click', agregarPago);
+        form.addEventListener('click', function (event) {
+            const button = event.target.closest('.btn-quitar-pago');
+            if (button) {
+                button.closest('.bloque-pago').remove();
+                if (window.calcularCambio) window.calcularCambio();
+            }
+        });
+        reiniciarPagos();
+    });
+
+    window.compraFisicaNueva = {
+        openRegisterModal: abrirVentaModal,
+        closeRegisterModal: function () { cerrarModal(modal); },
+        resetPayments: reiniciarPagos,
+        clearValidation: limpiarValidacion,
+        clearClient: limpiarCliente
+    };
+})(window, document, window.jQuery);

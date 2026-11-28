@@ -729,10 +729,10 @@ class Comprafisica extends BD{
     private function g_Compras() {
         $resultado = $this->ejecutarConConexionSegura(function($pdo) {
             $sql = "SELECT
-                    f.id_factura,
-                    f.fecha AS fecha_factura,
-                    f.descuento,
-                    f.estatus,
+                    d.id_despachos,
+                    d.id_despachos AS id_factura,
+                    d.fecha_despacho AS fecha_factura,
+                    d.estado AS estatus,
                     c.id_clientes,
                     c.cedula,
                     c.nombre AS nombre_cliente,
@@ -745,42 +745,41 @@ class Comprafisica extends BD{
                             FROM tbl_ingresos_egresos ie
                             WHERE ie.tipo = 'ingreso'
                                 AND ie.estado = 1
-                                AND ie.descripcion LIKE CONCAT('Venta presencial #', f.id_factura, ' -%')
+                                AND ie.id_despacho = d.id_despachos
+                                AND ie.descripcion LIKE 'Venta presencial #%'
                             ORDER BY ie.id_finanzas DESC
                             LIMIT 1
                         ),
                         (
-                            SELECT SUM(
-                                CASE
-                                    WHEN fd.precio_unitario IS NULL OR (fd.id_combo IS NULL AND fd.precio_unitario = 0)
-                                        THEN p.precio
-                                    ELSE fd.precio_unitario
-                                END * fd.cantidad
-                            )
-                            FROM tbl_factura_detalle fd
-                            INNER JOIN tbl_productos p ON p.id_producto = fd.id_producto
-                            WHERE fd.factura_id = f.id_factura
+                            SELECT SUM(p.precio * dd.cantidad)
+                            FROM tbl_despacho_detalle dd
+                            INNER JOIN tbl_productos p ON p.id_producto = dd.id_producto
+                            WHERE dd.id_despacho = d.id_despachos
                         ),
                         0
                     ) AS total_usd
-                FROM tbl_facturas f
-                INNER JOIN tbl_clientes c ON f.cliente = c.id_clientes
-                WHERE f.estatus = 'Pagada en Oficina'
-                ORDER BY f.fecha DESC, f.id_factura DESC";
+                FROM tbl_despachos d
+                INNER JOIN tbl_clientes c ON d.id_clientes = c.id_clientes
+                WHERE d.tipocompra = 'Presencial'
+                ORDER BY d.fecha_despacho DESC, d.id_despachos DESC";
 
             $stmt = $pdo->query($sql);
             $compras = $stmt->fetchAll(PDO::FETCH_ASSOC);
             if ($compras === []) {
-                return [];
+                return [
+                    'compras' => [],
+                    'productos' => [],
+                    'pagos' => []
+                ];
             }
 
-            $idsFacturas = array_map(function($compra) {
-                return (int)$compra['id_factura'];
+            $idsDespachos = array_map(function($compra) {
+                return (int)$compra['id_despachos'];
             }, $compras);
-            $placeholders = implode(', ', array_fill(0, count($idsFacturas), '?'));
+            $placeholders = implode(', ', array_fill(0, count($idsDespachos), '?'));
 
             $stmtProductos = $pdo->prepare("SELECT
-                    fd.factura_id,
+                    dd.id_despacho,
                     p.id_producto,
                     p.id_producto AS codigo,
                     p.nombre_producto AS nombre,
@@ -788,64 +787,95 @@ class Comprafisica extends BD{
                     m.nombre_modelo AS modelo,
                     mar.nombre_marca AS marca,
                     p.serial,
-                    CASE
-                        WHEN fd.precio_unitario IS NULL OR (fd.id_combo IS NULL AND fd.precio_unitario = 0)
-                            THEN p.precio
-                        ELSE fd.precio_unitario
-                    END AS precio,
-                    fd.cantidad
-                FROM tbl_factura_detalle fd
-                INNER JOIN tbl_productos p ON p.id_producto = fd.id_producto
+                    p.precio,
+                    dd.cantidad
+                FROM tbl_despacho_detalle dd
+                INNER JOIN tbl_productos p ON p.id_producto = dd.id_producto
                 LEFT JOIN tbl_modelos m ON m.id_modelo = p.id_modelo
                 LEFT JOIN tbl_marcas mar ON mar.id_marca = m.id_marca
-                WHERE fd.factura_id IN ($placeholders)
-                ORDER BY fd.factura_id, p.nombre_producto");
-            $stmtProductos->execute($idsFacturas);
+                WHERE dd.id_despacho IN ($placeholders)
+                ORDER BY dd.id_despacho, p.nombre_producto");
+            $stmtProductos->execute($idsDespachos);
 
-            $productosPorFactura = [];
+            $productosPorDespacho = [];
             foreach ($stmtProductos->fetchAll(PDO::FETCH_ASSOC) as $producto) {
-                $idFactura = (int)$producto['factura_id'];
-                unset($producto['factura_id']);
-                $productosPorFactura[$idFactura][] = $producto;
+                $idDespacho = (int)$producto['id_despacho'];
+                unset($producto['id_despacho']);
+                $productosPorDespacho[$idDespacho][] = $producto;
             }
 
-            $stmtPagos = $pdo->prepare("SELECT
-                    dp.id_factura,
-                    dp.id_detalles AS id_detalles,
-                    dp.id_cuenta AS cuenta,
-                    dp.referencia,
-                    dp.fecha,
-                    dp.tipo,
-                    dp.monto,
-                    COALESCE(dp.comprobante, '') AS comprobante,
-                    COALESCE(dp.estatus, '') AS estatus,
-                    COALESCE(dp.observaciones, '') AS observaciones
-                FROM tbl_detalles_pago dp
-                WHERE dp.id_factura IN ($placeholders)
-                ORDER BY dp.id_factura, dp.id_detalles");
-            $stmtPagos->execute($idsFacturas);
+            $stmtFacturas = $pdo->prepare("SELECT id_despacho, descripcion
+                FROM tbl_ingresos_egresos
+                WHERE id_despacho IN ($placeholders)
+                    AND tipo = 'ingreso'
+                    AND estado = 1
+                    AND descripcion LIKE 'Venta presencial #%'
+                ORDER BY id_finanzas DESC");
+            $stmtFacturas->execute($idsDespachos);
 
-            $pagosPorFactura = [];
-            foreach ($stmtPagos->fetchAll(PDO::FETCH_ASSOC) as $pago) {
-                $idFactura = (int)$pago['id_factura'];
-                unset($pago['id_factura']);
-                if (!empty($pago['referencia'])) {
-                    try {
-                        $pago['referencia'] = $this->encryption->decrypt($pago['referencia']);
-                    } catch (\Throwable $e) {
-                        error_log('[COMPRFISICA] No se pudo descifrar una referencia de pago: ' . $e->getMessage());
-                    }
+            $facturasPorDespacho = [];
+            foreach ($stmtFacturas->fetchAll(PDO::FETCH_ASSOC) as $registro) {
+                $idDespacho = (int)$registro['id_despacho'];
+                if (!isset($facturasPorDespacho[$idDespacho]) &&
+                    preg_match('/^Venta presencial #(\d+)\s+-/', (string)$registro['descripcion'], $coincidencias)) {
+                    $facturasPorDespacho[$idDespacho] = (int)$coincidencias[1];
                 }
-                $pagosPorFactura[$idFactura][] = $pago;
             }
+
+            $pagosPorDespacho = [];
+            $idsFacturas = array_values(array_unique(array_filter($facturasPorDespacho)));
+            if ($idsFacturas !== []) {
+                $placeholdersFacturas = implode(', ', array_fill(0, count($idsFacturas), '?'));
+                $stmtPagos = $pdo->prepare("SELECT
+                        dp.id_factura,
+                        dp.id_detalles AS id_detalles,
+                        dp.id_cuenta AS cuenta,
+                        dp.referencia,
+                        dp.fecha,
+                        dp.tipo,
+                        dp.monto,
+                        COALESCE(dp.comprobante, '') AS comprobante,
+                        COALESCE(dp.estatus, '') AS estatus,
+                        COALESCE(dp.observaciones, '') AS observaciones
+                    FROM tbl_detalles_pago dp
+                    WHERE dp.id_factura IN ($placeholdersFacturas)
+                    ORDER BY dp.id_factura, dp.id_detalles");
+                $stmtPagos->execute($idsFacturas);
+
+                $despachosPorFactura = array_flip($facturasPorDespacho);
+                foreach ($stmtPagos->fetchAll(PDO::FETCH_ASSOC) as $pago) {
+                    $idFactura = (int)$pago['id_factura'];
+                    if (!isset($despachosPorFactura[$idFactura])) {
+                        continue;
+                    }
+                    $idDespacho = (int)$despachosPorFactura[$idFactura];
+                    unset($pago['id_factura']);
+                    if (!empty($pago['referencia'])) {
+                        try {
+                            $pago['referencia'] = $this->encryption->decrypt($pago['referencia']);
+                        } catch (\Throwable $e) {
+                            error_log('[COMPRFISICA] No se pudo descifrar una referencia de pago: ' . $e->getMessage());
+                        }
+                    }
+                    $pagosPorDespacho[$idDespacho][] = $pago;
+                }
+            }
+
+            foreach ($compras as &$compra) {
+                $idDespacho = (int)$compra['id_despachos'];
+                if (isset($facturasPorDespacho[$idDespacho])) {
+                    $compra['id_factura'] = $facturasPorDespacho[$idDespacho];
+                }
+            }
+            unset($compra);
 
             return [
                 'compras' => $this->encryption->decryptResults(
                     $compras,
                     array_merge(self::CAMPOS_CIFRADOS_CLIENTES, ['nombre_cliente'])
                 ),
-                'productos' => $productosPorFactura,
-                'pagos' => $pagosPorFactura
+                'productos' => $productosPorDespacho,
+                'pagos' => $pagosPorDespacho
             ];
         });
 
@@ -868,9 +898,9 @@ class Comprafisica extends BD{
         };
 
         foreach ($resultado['compras'] as &$compra) {
-            $idFactura = (int)$compra['id_factura'];
-            $productos = $resultado['productos'][$idFactura] ?? [];
-            $pagos = $resultado['pagos'][$idFactura] ?? [];
+            $idDespacho = (int)$compra['id_despachos'];
+            $productos = $resultado['productos'][$idDespacho] ?? [];
+            $pagos = $resultado['pagos'][$idDespacho] ?? [];
             $compra['total_usd'] = round((float)$compra['total_usd'], 2);
             $compra['productos'] = $serializarFragmentosJson($productos);
             $compra['pagos'] = $serializarFragmentosJson($pagos);
