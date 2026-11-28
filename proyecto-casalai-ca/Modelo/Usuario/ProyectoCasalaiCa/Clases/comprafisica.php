@@ -872,41 +872,33 @@ class Comprafisica extends BD{
                 $productosPorDespacho[$idDespacho][] = $producto;
             }
 
-            $stmtPagos = $pdo->prepare("SELECT
-                    dp.id_factura,
-                    dp.id_detalles AS id_detalles,
-                    c.nombre_banco AS cuenta,
-                    dp.referencia,
-                    dp.fecha,
-                    dp.tipo,
-                    dp.monto,
-                    COALESCE(dp.comprobante, '') AS comprobante,
-                    COALESCE(dp.estatus, '') AS estatus,
-                    COALESCE(dp.observaciones, '') AS observaciones
-                FROM tbl_detalles_pago dp
-                LEFT JOIN tbl_cuentas c ON c.id_cuenta = dp.id_cuenta
-                WHERE dp.id_factura IN ($placeholders)
-                ORDER BY dp.id_factura, dp.id_detalles");
-            $stmtPagos->execute($idsFacturas);
+            $stmtFacturas = $pdo->prepare("SELECT
+                    ie.id_despacho,
+                    CAST(SUBSTRING_INDEX(SUBSTRING_INDEX(ie.descripcion, '#', -1), ' - ', 1) AS UNSIGNED) AS id_factura
+                FROM tbl_ingresos_egresos ie
+                WHERE ie.id_despacho IN ($placeholders)
+                    AND ie.tipo = 'ingreso'
+                    AND ie.estado = 1
+                    AND ie.descripcion LIKE 'Venta presencial #%'
+                ORDER BY ie.id_finanzas");
+            $stmtFacturas->execute($idsDespachos);
 
-            $pagosPorFactura = [];
-            foreach ($stmtPagos->fetchAll(PDO::FETCH_ASSOC) as $pago) {
-                $idFactura = (int)$pago['id_factura'];
-                unset($pago['id_factura']);
-                if (!empty($pago['cuenta'])) {
-                    $pago['cuenta'] = $this->encryption->decrypt($pago['cuenta']);
-                }
-                if (!empty($pago['referencia'])) {
-                    try {
-                        $pago['referencia'] = $this->encryption->decrypt($pago['referencia']);
-                    } catch (\Throwable $e) {
-                        error_log('[COMPRFISICA] No se pudo descifrar una referencia de pago: ' . $e->getMessage());
-                    }
+            $facturasPorDespacho = [];
+            foreach ($stmtFacturas->fetchAll(PDO::FETCH_ASSOC) as $factura) {
+                $idDespacho = (int) $factura['id_despacho'];
+                $idFactura = (int) $factura['id_factura'];
+                if ($idDespacho > 0 && $idFactura > 0) {
+                    $facturasPorDespacho[$idDespacho] = $idFactura;
                 }
             }
 
             $pagosPorDespacho = [];
-            $idsFacturas = array_values(array_unique(array_filter($facturasPorDespacho)));
+            $idsFacturas = array_values(array_unique(array_filter(
+                array_map('intval', array_values($facturasPorDespacho)),
+                function ($idFactura) {
+                    return $idFactura > 0;
+                }
+            )));
             if ($idsFacturas !== []) {
                 $placeholdersFacturas = implode(', ', array_fill(0, count($idsFacturas), '?'));
                 $stmtPagos = $pdo->prepare("SELECT

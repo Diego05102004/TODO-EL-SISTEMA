@@ -19,9 +19,6 @@ ob_start();
 ?>
 
 <script src="assets/public/js/jquery-3.7.1.min.js"></script>
-<script src="assets/public/bootstrap/js/bootstrap.bundle.min.js"></script>
-<script src="assets/public/js/jquery.dataTables.min.js"></script>
-<script src="assets/public/js/dataTables.bootstrap5.min.js"></script>
 <script src="assets/javascript/datatable.js"></script>
 <script defer src="assets/javascript/comprafisica.js?v=<?php echo filemtime(__DIR__ . '/../../assets/javascript/comprafisica.js'); ?>"></script>
 
@@ -259,99 +256,7 @@ ob_start();
             line-height: 1;
         }
         .modal-detalles .table-responsive { overflow-x: auto; }
-        #modalDetallesVenta.modal-container { z-index: 2005; }
-        #modalDetallesVenta .modal-detalles-venta {
-            width: 1100px;
-            max-width: 96%;
-            height: 88vh;
-            max-height: 92vh;
-            margin: 6vh auto;
-        }
-        #modalDetallesVenta .background-blue {
-            position: relative;
-            justify-content: flex-start;
-            padding: 18px 24px;
-        }
-        #modalDetallesVenta .modal-header-content {
-            width: 100%;
-            align-items: center;
-            gap: 18px;
-        }
-        #modalDetallesVenta .modal-icon {
-            flex: 0 0 50px;
-            padding: 0;
-            background: rgba(255, 255, 255, .18);
-        }
-        #modalDetallesVenta .modal-title-content { flex: 1; }
-        #modalDetallesVenta .close-modal {
-            position: absolute;
-            top: 16px;
-            right: 20px;
-            font-size: 30px;
-            line-height: 1;
-            color: #fff;
-            cursor: pointer;
-        }
-        #modalDetallesVenta .body-data {
-            gap: 14px;
-            padding: 20px;
-        }
-        #modalDetallesVenta .detalle-section {
-            margin-bottom: 0;
-            text-align: left;
-        }
-        #modalDetallesVenta .section-title h3 { flex: 1; }
-        #modalDetallesVenta .detalle-count {
-            color: #4a5568;
-            font-size: .85rem;
-            font-weight: 600;
-        }
-        #modalDetallesVenta .detallado-row { text-align: left; }
-        #modalDetallesVenta .detalle-item {
-            padding: 10px 12px;
-            border-radius: 8px;
-            background: #fff;
-        }
-        #modalDetallesVenta .title-data { text-align: left; }
-        #modalDetallesVenta .detalle-table {
-            width: 100%;
-            overflow-x: auto;
-            border-radius: 8px;
-            background: #fff;
-        }
-        #modalDetallesVenta .detalle-table table {
-            min-width: 720px;
-            margin: 0;
-        }
-        #modalDetallesVenta .detalle-table th {
-            padding: 12px 10px;
-            background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);
-            color: #fff;
-            font-size: .85rem;
-            white-space: nowrap;
-        }
-        #modalDetallesVenta .detalle-table td {
-            padding: 10px;
-            text-align: center;
-            white-space: normal;
-        }
-        #modalDetallesVenta .detalle-empty {
-            padding: 18px;
-            color: #718096;
-            text-align: center;
-        }
-        #modalDetallesVenta .comprobante-preview {
-            padding: 0;
-            border: 0;
-            background: transparent;
-            cursor: zoom-in;
-        }
-        #modalDetallesVenta .comprobante-preview img {
-            width: 56px;
-            height: 56px;
-            border-radius: 8px;
-            object-fit: cover;
-        }
+        
         #modalComprobanteVenta {
             position: fixed;
             inset: 0;
@@ -402,19 +307,6 @@ ob_start();
             margin: auto;
             object-fit: contain;
         }
-        @media (max-width: 576px) {
-            #modalDetallesVenta .modal-detalles-venta {
-                width: 100%;
-                max-width: 100%;
-                height: 92vh;
-                max-height: 92vh;
-                margin: 4vh auto;
-            }
-            #modalDetallesVenta .body-data { padding: 12px; }
-            #modalDetallesVenta .detallado-row { grid-template-columns: 1fr; }
-            #modalDetallesVenta .background-blue { padding: 16px; }
-            #modalComprobanteVenta { padding: 12px; }
-        }
         .comprafisica-section { margin-top: 0; }
         .comprafisica-section .section-header {
             display: flex;
@@ -461,8 +353,6 @@ ob_start();
         }
         #modalp .modal-content { max-width: 900px; padding: 20px; }
         #modalp .modal-dialog { max-width: 900px; }
-        #modalDetallesVenta .modal-dialog { max-width: 900px; }
-        #modalDetallesVenta .modal-content { max-width: none; }
         @media (max-width: 767px) {
             .comprafisica-section .section-header { padding: 18px; }
             .comprafisica-section .contenedor-tabla { padding: 14px; }
@@ -492,7 +382,7 @@ ob_start();
     </div>
 
     <!-- Tabla de Ventas Presenciales -->
-    <table id="tablaConsultas" class="table-info" data-datatable data-page-length="10" data-datatable-order='[[0, "desc"]]' data-datatable-no-order="3" data-datatable-no-search="3">
+    <table class="table-info" data-datatable data-page-length="10" data-datatable-order='[[0, "desc"]]' data-datatable-no-order="3" data-datatable-no-search="3">
         <thead>
             <tr>
                 <th>FECHA</th>
@@ -541,20 +431,17 @@ ob_start();
                             </span>
                         </td>
                         <td class="action-buttons">
-                            <button type="button" class="btn-action btn-detallar"
+                            <button
+                                class="btn-detalle btn-action btn-detallar"
                                 title="Detallar Ventas Presenciales"
-                                data-user-action="details"
-                                data-venta="<?= htmlspecialchars(json_encode([
-                                    'id_factura' => $compra['id_factura'] ?? '',
-                                    'fecha_factura' => $compra['fecha_factura'] ?? '',
-                                    'nombre_cliente' => $compra['nombre_cliente'] ?? '',
-                                    'cedula' => $compra['cedula'] ?? '',
-                                    'telefono' => $compra['telefono'] ?? '',
-                                    'correo' => $compra['correo'] ?? '',
-                                    'total' => $compra['total_usd'] ?? 0,
-                                    'productos' => $compra['productos'] ?? [],
-                                    'pagos' => $compra['pagos'] ?? [],
-                                ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>">
+                                data-id="<?= htmlspecialchars($compra['id_factura']) ?>"
+                                data-productos="<?= htmlspecialchars(json_encode($compra['productos'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>"
+                                data-pagos="<?= htmlspecialchars(json_encode($compra['pagos'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>"
+                                data-cliente="<?= htmlspecialchars($compra['nombre_cliente']) ?>"
+                                data-cedula="<?= htmlspecialchars($compra['cedula']) ?>"
+                                data-telefono="<?= htmlspecialchars($compra['telefono'] ?? '') ?>"  
+                                data-correo="<?= htmlspecialchars($compra['correo'] ?? '') ?>"
+                                data-fecha="<?= htmlspecialchars($compra['fecha_factura']) ?>">
                                 <img src="assets/img/eye.svg">
                             </button>
                         </td>
@@ -728,114 +615,25 @@ ob_start();
     </div>
 </div>
 
-<section class="table-section comprafisica-section">
-    <div class="section-header">
-        <div>
-            <h2>Ventas presenciales</h2>
-            <p>Registra ventas en el local y consulta sus detalles. El equivalente en bolívares usa la tasa actual; la tasa histórica no se almacena en la factura.</p>
-        </div>
-    </div>
-    <div class="contenedor-tabla">
-    <div class="tabla-header" style="width: 75%;">
-        <div class="ghost"></div>
-
-        <h3>Ventas Presenciales</h3>
-
-        <div class="ghost"></div>
-    </div>
-    
-    <table class="tablaConsultas" id="tablaConsultas">
-        <thead>
-            <tr>
-                <th>FECHA</th>
-                <th>CLIENTE / CÉDULA</th>
-                <th>TOTAL (USD / EQUIVALENTE BS. A TASA ACTUAL)</th>
-                <th>ACCIÓN</th>
-            </tr>
-        </thead>
-<?php
-foreach ($compras as &$compra) {
-    $compra['productos'] = !empty($compra['productos'])
-        ? json_decode('[' . $compra['productos'] . ']', true)
-        : [];
-    $compra['pagos'] = !empty($compra['pagos'])
-        ? json_decode('[' . $compra['pagos'] . ']', true)
-        : [];
-}
-unset($compra);
-?>
-
-<tbody>
-<?php if (!empty($compras)): ?>
-    <?php foreach ($compras as $compra): ?>
-        <?php
-            $montoTotalUsd = (float)($compra['total_usd'] ?? 0);
-            $montoTotalBsActual = $montoTotalUsd * (float)($data['monitors']['bcv']['price'] ?? 0);
-        ?>
-        <tr>
-            <td>
-                <span class="campo-numeros">
-                    <?= date('d/m/Y', strtotime($compra['fecha_factura'])) ?>
-                </span>
-            </td>
-            <td>
-                <span class="campo-nombres">
-                    <?= htmlspecialchars($compra['nombre_cliente']) ?>
-                </span>
-                <span class="campo-numeros">
-                    (<?= htmlspecialchars($compra['cedula']) ?>)
-                </span>
-            </td>
-            <td>
-                <span class="campo-numeros">
-                    <strong>$ <?= number_format($montoTotalUsd, 2, '.', ',') ?></strong>
-                    <br><small>Bs. <?= number_format($montoTotalBsActual, 2, '.', ',') ?></small>
-                </span>
-            </td>
-            <td>
-                <ul>
-                    <button
-                        class="btn-detalle"
-                        title="Ver Detalles"
-                        data-id="<?= htmlspecialchars($compra['id_factura']) ?>"
-                        data-productos="<?= htmlspecialchars(json_encode($compra['productos'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>"
-                        data-pagos="<?= htmlspecialchars(json_encode($compra['pagos'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>"
-                        data-cliente="<?= htmlspecialchars($compra['nombre_cliente']) ?>"
-                        data-cedula="<?= htmlspecialchars($compra['cedula']) ?>"
-                        data-telefono="<?= htmlspecialchars($compra['telefono'] ?? '') ?>"  
-                        data-correo="<?= htmlspecialchars($compra['correo'] ?? '') ?>"
-                        data-fecha="<?= htmlspecialchars($compra['fecha_factura']) ?>">
-                        <img src="assets/img/eye.svg">
-                    </button>
-                </ul>
-            </td>
-        </tr>
-    <?php endforeach; ?>
-<?php endif; ?>
-</tbody>
-    </table>
-    </div>
-</section>
-
 <div id="modalDetallesVenta" class="modal modal-container" tabindex="-1" role="dialog" aria-hidden="true">
-    <div class="modal-narrow modal-detalles-venta">
+    <div class="modal-broad">
         <div class="background-blue">
             <div class="modal-header-content">
-                <div class="modal-icon">
+                <div class="modal-icon background-blue">
                     <i class="fas fa-eye"></i>
                 </div>
                 <div class="modal-title-content">
-                    <h2>Detalles de la venta</h2>
+                    <h2>Detallar Ventas Presenciales</h2>
                     <p>Información del cliente, productos y pagos registrados</p>
                 </div>
-                <button type="button" class="close-modal" id="cerrarModalDetallesVenta" aria-label="Cerrar">&times;</button>
+                <span class="close-modal" id="cerrarModalDetallesVenta" aria-label="Cerrar">&times;</span>
             </div>
         </div>
         <div class="modal-body body-data">
             <section class="detalle-section">
                 <div class="section-title">
                     <i class="fas fa-info-circle"></i>
-                    <h3>Información de la compra</h3>
+                    <h3>Información de la Venta</h3>
                 </div>
                 <div class="detallado-row">
                     <div class="detalle-item detalle-column">
@@ -1160,23 +958,8 @@ $(document).on('click', '.btn-eliminar-producto', function () {
     $(this).closest('.grupo-producto').remove();
 });
 </script>
-    <button 
-        class="btn-ayuda"
-        title="Visualizar Ayuda">
-        <img src="assets/img/info-ayuda.svg" alt="Ayuda" width="20" height="20">
-    </button>
-    
-<script src="assets/javascript/jwt_validator.js"></script>
 
-<!-- jQuery primero -->
-<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
-<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-<script src="assets/javascript/validaciones.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-<script src="assets/public/js/chart.js"></script>
-<script src="assets/public/js/html2canvas.min.js"></script>
-<script src="assets/public/js/jspdf.umd.min.js"></script>
-<script src="assets/javascript/comprafisica.js"></script>
+<script src="assets/javascript/jwt_validator.js"></script>
 
 <script>
 // Funciones de validación
