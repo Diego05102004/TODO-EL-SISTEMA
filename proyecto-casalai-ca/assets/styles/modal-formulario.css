@@ -1,4 +1,12 @@
 /* Modal Body */
+.form-column{
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 20px;
+}
+
 .form-section {
     background: rgba(33, 150, 243, 0.03);
     border-radius: 12px;

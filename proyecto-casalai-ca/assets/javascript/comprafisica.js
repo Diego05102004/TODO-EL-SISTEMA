@@ -1676,8 +1676,8 @@ function colocaproducto(linea) {
     if (!encontro) {
         var l = `
             <tr>
-                <td>
-                    <button type="button" class="btn-eliminar-pr">Eliminar</button>
+                <td style="display: flex; justify-content: center;">
+                    <button type="button" class="btn-confirmar btn-danger btn-eliminar-pr">Eliminar</button>
                 </td>
                 <td style="display:none">
                     <input type="text" name="producto[]" style="display:none" value="${id}"/>
@@ -2335,8 +2335,8 @@ function calcularMontoTotalCancelado() {
 
     function crearBloquePago(index) {
         return '<div class="bloque-pago form-section" data-payment-index="' + index + '">' +
-            '<button type="button" class="btn btn-danger btn-sm btn-quitar-pago"' +
-            (index === 0 ? ' hidden' : '') + '>Quitar pago</button>' +
+            '<button type="button" style="margin-bottom: 10px;" class="btn-confirmar btn-danger btn-quitar-pago"' +
+            (index === 0 ? ' hidden' : '') + '><i class="fas fa-times"></i> Quitar Pago</button>' +
             '<div class="envolver-form"><label for="tipo_' + index + '">Tipo de pago*</label>' +
             '<select class="form-select tipo-pago" name="pagos[' + index + '][tipo]" id="tipo_' + index + '" required>' +
             '<option value="">Seleccione</option>' + metodosPago.map(function (metodo) {
