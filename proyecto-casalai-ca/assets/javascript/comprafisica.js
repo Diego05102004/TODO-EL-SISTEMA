@@ -842,9 +842,17 @@ $(document).ready(function () {
     });
 
     // También actualizar cuando se eliminen productos de la lista principal
-    $(document).on('click', '.btn-eliminar-pr', function() {
-        // Pequeño delay para que se complete la eliminación
-        setTimeout(marcarProductosAgregados, 100);
+    $(document).on('click', '.btn-eliminar-pr', function(event) {
+        event.preventDefault();
+        const filaProducto = this.closest('#recepcion1 tr');
+        if (!filaProducto) {
+            console.error('No se encontró la fila del producto que se intenta eliminar.');
+            return;
+        }
+
+        filaProducto.remove();
+        recalcularTotalCompra();
+        marcarProductosAgregados();
     });
 
     function formatearFecha(fechaStr) {
