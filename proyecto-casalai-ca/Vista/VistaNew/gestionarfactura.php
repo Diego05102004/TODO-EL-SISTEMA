@@ -54,8 +54,9 @@ ob_start();
 <div class="summary-cards">
     <div class="summary-card expenses" data-summary-card="pending">
         <div class="card-icon"><i class="fas fa-clock"></i></div>
-            <div class="card-content">
-                <h3>Pendientes</h3>
+        <div class="card-content">
+            <h3>Pendientes</h3>
+            <div class="card-data">
                 <p class="card-value"><?php echo $pendientes; ?></p>
                 <div class="progress-circle">
                     <svg viewBox="0 0 36 36" class="circular-chart">
@@ -66,11 +67,13 @@ ob_start();
                 </div>
             </div>
         </div>
+    </div>
 
-        <div class="summary-card income" data-summary-card="completed">
-            <div class="card-icon"><i class="fas fa-check-circle"></i></div>
-            <div class="card-content">
-                <h3>Completados</h3>
+    <div class="summary-card income" data-summary-card="completed">
+        <div class="card-icon"><i class="fas fa-check-circle"></i></div>
+        <div class="card-content">
+            <h3>Completados</h3>
+            <div class="card-data">
                 <p class="card-value"><?php echo $pagadas; ?></p>
                 <div class="progress-circle">
                     <svg viewBox="0 0 36 36" class="circular-chart">
@@ -81,11 +84,13 @@ ob_start();
                 </div>
             </div>
         </div>
+    </div>
 
-        <div class="summary-card cancelled-orders" data-summary-card="cancelled">
-            <div class="card-icon"><i class="fas fa-ban"></i></div>
-            <div class="card-content">
-                <h3>Cancelados</h3>
+    <div class="summary-card cancelled-orders" data-summary-card="cancelled">
+        <div class="card-icon"><i class="fas fa-ban"></i></div>
+        <div class="card-content">
+            <h3>Cancelados</h3>
+            <div class="card-data">
                 <p class="card-value"><?php echo $canceladas; ?></p>
                 <div class="progress-circle">
                     <svg viewBox="0 0 36 36" class="circular-chart">
