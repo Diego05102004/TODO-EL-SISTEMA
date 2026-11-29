@@ -9,7 +9,7 @@ if (!isset($_SESSION['name'])) {
 }
 
 $pagina_actual = 'gestionarfactura';
-$titulo_pagina = 'Gestión de Pedidos';
+$titulo_pagina = 'Gestionar Pedidos';
 
 $rolActual = $_SESSION['id_rol'] ?? null;
 $idModulo = 13;
@@ -45,39 +45,15 @@ $porcentajeCanceladas = $totalFacturas > 0 ? round(($canceladas / $totalFacturas
 ob_start();
 ?>
 
-<div class="orders-section">
-    <div class="section-header">
-        <h2>Gestión de Pedidos</h2>
-        <div class="section-actions">
-            <button type="button" class="btn-add-order" onclick="openCreateOrderModal()">
-                <span class="btn-icon"><i class="fas fa-plus"></i></span>
-                Crear Pedido
-            </button>
-            <button type="button" class="btn-filter" onclick="openFilterModal()">
-                <span class="btn-icon"><i class="fas fa-search"></i></span>
-                Filtrar
-            </button>
-        </div>
-    </div>
+<script src="assets/public/js/jquery-3.7.1.min.js"></script>
+<script src="assets/javascript/datatable.js"></script>
+<script defer src="assets/javascript/factura.js?v=<?php echo filemtime(__DIR__ . '/../../assets/javascript/factura.js'); ?>"></script>
+<link rel="stylesheet" href="assets/styles/cards.css?v=<?php echo filemtime(__DIR__ . '/../../assets/styles/cards.css'); ?>">
 
-    <div class="summary-cards">
-        <div class="summary-card sales" data-summary-card="total">
-            <div class="card-icon"><i class="fas fa-box"></i></div>
-            <div class="card-content">
-                <h3>Total Pedidos</h3>
-                <p class="card-value"><?php echo $totalFacturas; ?></p>
-                <div class="progress-circle">
-                    <svg viewBox="0 0 36 36" class="circular-chart">
-                        <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                        <path class="circle" stroke-dasharray="100, 100" stroke="#2196F3" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                    </svg>
-                    <span class="percentage"><?php echo $totalFacturas > 0 ? 100 : 0; ?>%</span>
-                </div>
-            </div>
-        </div>
-
-        <div class="summary-card expenses" data-summary-card="pending">
-            <div class="card-icon"><i class="fas fa-clock"></i></div>
+<!-- Summary Cards para Pedidos -->
+<div class="summary-cards">
+    <div class="summary-card expenses" data-summary-card="pending">
+        <div class="card-icon"><i class="fas fa-clock"></i></div>
             <div class="card-content">
                 <h3>Pendientes</h3>
                 <p class="card-value"><?php echo $pendientes; ?></p>
@@ -121,6 +97,20 @@ ob_start();
             </div>
         </div>
     </div>
+</div>
+
+<div class="table-section">
+    <div class="section-header">
+        <h2>Listar Pedidos</h2>
+        <div class="section-actions">
+            <button class="btn-table-superior btn-ayuda" title="Visualizar Ayuda">
+                <img src="assets/img/info-ayuda.svg">
+            </button>
+            <button class="btn-table-superior btn-incluir" title="Incluir Pedidos" onclick="openModal('registrar')">
+                <img src="assets/img/plus.svg">
+            </button>
+        </div>
+    </div>
 
     <div class="orders-table-container">
         <div id="listado" aria-live="polite">
@@ -158,20 +148,21 @@ ob_start();
 </div>
 
 <!-- Modal para Crear Pedido -->
-<div id="createOrderModal" class="modal">
-    <div class="modal-content modal-large">
-        <div class="modal-header">
+<div id="createOrderModal" class="modal modal-container">
+    <div class="modal-broad">
+        <div class="background-blue">
             <div class="modal-header-content">
-                <div class="modal-icon">
+                <div class="modal-icon background-blue">
                     <i class="fas fa-shopping-cart"></i>
                 </div>
                 <div class="modal-title-content">
-                    <h2>Crear Nuevo Pedido</h2>
-                    <p>Complete los datos para registrar una venta presencial</p>
+                    <h2>Incluir Pedidos</h2>
+                    <p>Complete los datos para incluir un pedido</p>
                 </div>
             </div>
             <span class="close-modal" onclick="closeCreateOrderModal()">&times;</span>
         </div>
+
         <div class="modal-body">
             <form id="createOrderForm">
                 <input type="hidden" name="accion" value="registrar">
@@ -286,12 +277,13 @@ ob_start();
                 </div>
             </form>
         </div>
+
         <div class="modal-footer">
-            <button type="button" class="btn-close" onclick="closeCreateOrderModal()">
+            <button type="button" class="btn-confirmar btn-cancel" onclick="closeModal()">
                 <i class="fas fa-times"></i> Cancelar
             </button>
-            <button type="button" class="btn-save" onclick="submitOrder()">
-                <i class="fas fa-check"></i> Registrar Pedido
+            <button type="button" class="btn-confirmar btn-save">
+                <i class="fas fa-check"></i> Incluir
             </button>
         </div>
     </div>
@@ -806,7 +798,7 @@ ob_start();
 </style>
 
 <script src="assets/public/js/jquery.min.js"></script>
-<script src="assets/javascript/factura.js"></script>
+
 <script>
     function closeDetailsModal() {
         const modal = document.getElementById('orderDetailsModal');
