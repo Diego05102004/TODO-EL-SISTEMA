@@ -42,7 +42,12 @@ ob_start();
         </thead>
 
         <tbody>
-        <?php foreach ($datos as $dato): ?>
+        <?php foreach ($datos as $dato):
+            $esPagoEfectivo = in_array(strtolower(trim((string) $dato['tipo'])), ['efectivo', 'efectivo en $'], true);
+            $claseComprobante = $esPagoEfectivo
+                ? 'img-comprobante img-comprobante-no-interactivo'
+                : 'img-comprobante';
+        ?>
             <tr data-id="<?= htmlspecialchars($dato['id_detalles']); ?>">
                 <td>
                     <span class="campo-texto">
@@ -78,19 +83,23 @@ ob_start();
                         if (file_exists($ruta_comprobante)): ?>
                             <img src="<?= htmlspecialchars($ruta_comprobante); ?>"
                                 alt="Comprobante"
-                                class="img-comprobante"
-                                style="max-width:80px;max-height:80px;border-radius:6px;border:1px solid #ccc;padding:3px;object-fit:contain;background:#fff;cursor:zoom-in;"
+                                class="<?= $claseComprobante; ?>"
+                                style="max-width:80px;max-height:80px;border-radius:6px;border:1px solid #ccc;padding:3px;object-fit:contain;background:#fff;"
+                                <?php if (!$esPagoEfectivo): ?>
                                 data-src="<?= htmlspecialchars($ruta_comprobante); ?>"
                                 data-factura="<?= htmlspecialchars($dato['id_factura']); ?>"
-                                data-referencia="<?= htmlspecialchars($dato['referencia']); ?>">
+                                data-referencia="<?= htmlspecialchars($dato['referencia']); ?>"
+                                <?php endif; ?>>
                         <?php elseif (file_exists($ruta_alternativa)): ?>
                             <img src="<?= htmlspecialchars($ruta_alternativa); ?>"
                                 alt="Comprobante"
-                                class="img-comprobante"
-                                style="max-width:80px;max-height:80px;border-radius:6px;border:1px solid #ccc;padding:3px;object-fit:contain;background:#fff;cursor:zoom-in;"
+                                class="<?= $claseComprobante; ?>"
+                                style="max-width:80px;max-height:80px;border-radius:6px;border:1px solid #ccc;padding:3px;object-fit:contain;background:#fff;"
+                                <?php if (!$esPagoEfectivo): ?>
                                 data-src="<?= htmlspecialchars($ruta_alternativa); ?>"
                                 data-factura="<?= htmlspecialchars($dato['id_factura']); ?>"
-                                data-referencia="<?= htmlspecialchars($dato['referencia']); ?>">
+                                data-referencia="<?= htmlspecialchars($dato['referencia']); ?>"
+                                <?php endif; ?>>
                         <?php else: ?>
                             <img src="assets/img/no-disponible.png" alt="No disponible" style="max-width:80px;max-height:80px;border-radius:6px;border:1px solid #ccc;padding:3px;object-fit:contain;background:#fff;">
                         <?php endif; ?>
@@ -102,7 +111,7 @@ ob_start();
                 <td class="action-buttons">
                 <?php if ($_SESSION['nombre_rol'] == 'Administrador'|| $_SESSION['nombre_rol'] == 'SuperUsuario' || $_SESSION['nombre_rol'] == 'Almacenista'): ?>
                     <?php if (isset($dato['estatus']) && $dato['estatus'] === 'Pago Procesado'): ?>
-                    <span class="text-success"
+                    <span class="text-muted"
                         style="pointer-events: none;">
                         <strong>NO DISPONIBLE</strong>
                     </span>
@@ -139,7 +148,9 @@ ob_start();
                     <h2>Cambiar Estatus de Pago</h2>
                     <p>Modificación del estatus del pago seleccionado</p>
                 </div>
-                <span class="close-modal" id="cerrarModalEstadoPago">&times;</span>
+                <button type="button" class="btn-help blue" title="Ayuda para Cambiar Estatus de Pago" data-contexto="modificar">
+                    <img src="assets/img/info-ayuda.svg" alt="Ayuda">
+                </button>
             </div>
         </div>
 
@@ -186,33 +197,89 @@ ob_start();
     </div>
 </div>
 
-<!-- Modal para mostrar comprobante -->
-<div class="modal modal-container" id="modalComprobante" tabindex="-1" aria-labelledby="modalComprobanteLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
-        <div class="modal-content">
-        <div class="modal-header">
-            <h5 class="modal-title" id="modalComprobanteLabel">Comprobante de Pago</h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+<div id="modalComprobante" aria-hidden="true">
+    <div class="comprobante-modal-contenido" role="dialog" aria-modal="true" aria-labelledby="modalComprobanteLabel">
+        <div class="comprobante-modal-header">
+            <h3 id="modalComprobanteLabel">Comprobante de Pago</h3>
+            <span class="close-modal" data-bs-dismiss="modal" aria-label="Cerrar">&times;</span>
         </div>
         <div class="modal-body text-center">
             <div class="mb-3">
-            <small class="text-muted" id="infoComprobante">
-                Factura: <span id="facturaNumero"></span> | Referencia: <span id="referenciaNumero"></span>
-            </small>
+                <small id="infoComprobante">
+                    Factura: <span id="facturaNumero"></span> | Referencia: <span id="referenciaNumero"></span>
+                </small>
             </div>
-            <img id="imagenComprobante" src="" alt="Comprobante" class="img-fluid" style="max-height: 70vh; object-fit: contain;">
+            <img id="imagenComprobante" src="" alt="Comprobante del pago ampliado">
         </div>
-        <div class="modal-footer">
-            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
-            <a href="#" id="descargarComprobante" class="btn btn-primary" download>
-            <i class="bi bi-download"></i> Descargar
-            </a>
-        </div>
+        <div class="modal-footer-content">
+            <button type="button" class="btn-confirmar btn-cambiar" id="descargarComprobante">
+                <i class="fas fa-download"></i> Descargar
+            </button>
         </div>
     </div>
 </div>
 
 <style>
+#modalComprobante {
+    position: fixed;
+    inset: 0;
+    z-index: 2010;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(15, 23, 42, .82);
+}
+#modalComprobante.mostrar { display: flex; }
+#modalComprobante .comprobante-modal-contenido {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: min(100%, 1000px);
+    max-height: 92vh;
+    overflow: hidden;
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, .35);
+}
+#modalComprobante .modal-body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 18px;
+    overflow: auto;
+}
+#modalComprobante .comprobante-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    color: #fff;
+    background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);
+}
+#modalComprobante .comprobante-modal-header h3 {
+    margin: 0;
+    font-size: 1.1rem;
+}
+#modalComprobante .comprobante-modal-cerrar {
+    padding: 0 4px;
+    border: 0;
+    color: #fff;
+    background: transparent;
+    font-size: 30px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+#imagenComprobante {
+    display: block;
+    max-width: 100%;
+    max-height: calc(92vh - 170px);
+    margin: auto;
+    object-fit: contain;
+}
+
 /* ===== Soporte local de modales Bootstrap 5 (sin bootstrap.min.css global) ===== */
 .modal-backdrop {
     position: fixed;
@@ -227,39 +294,30 @@ ob_start();
 }
 .modal-backdrop.show { opacity: .5; }
 
-#modificarEstadoModal,
-#modalComprobante {
+#modificarEstadoModal {
     z-index: 1055 !important;
     overflow-x: hidden;
     overflow-y: auto;
     outline: 0;
 }
 
-#modificarEstadoModal .modal-dialog,
-#modalComprobante .modal-dialog {
+#modificarEstadoModal .modal-dialog {
     position: relative;
     width: auto;
     max-width: 500px;
     margin: 1.75rem auto;
     pointer-events: none;
 }
-#modalComprobante .modal-dialog-centered {
-    display: flex;
-    align-items: center;
-    min-height: calc(100% - 3.5rem);
-}
-#modificarEstadoModal.fade .modal-dialog,
-#modalComprobante.fade .modal-dialog {
+
+#modificarEstadoModal.fade .modal-dialog {
     transition: transform .3s ease-out;
     transform: translate(0, -50px);
 }
-#modificarEstadoModal.show .modal-dialog,
-#modalComprobante.show .modal-dialog {
+#modificarEstadoModal.show .modal-dialog {
     transform: none;
 }
 
-#modificarEstadoModal .modal-content,
-#modalComprobante .modal-content {
+#modificarEstadoModal .modal-content {
     position: relative;
     display: flex;
     flex-direction: column;
@@ -274,8 +332,7 @@ ob_start();
     box-shadow: 0 .5rem 1rem rgba(0, 0, 0, .15);
 }
 
-#modificarEstadoModal .modal-header,
-#modalComprobante .modal-header {
+#modificarEstadoModal .modal-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -286,8 +343,7 @@ ob_start();
 }
 #modificarEstadoModal .modal-header { color: #212529; background-color: #fff; }
 
-#modificarEstadoModal .modal-title,
-#modalComprobante .modal-title {
+#modificarEstadoModal .modal-title {
     margin: 0;
     font-size: 1.25rem;
     font-weight: 500;
@@ -308,14 +364,12 @@ ob_start();
 }
 .btn-close:hover { color: #000; opacity: .75; }
 
-#modificarEstadoModal .modal-body,
-#modalComprobante .modal-body {
+#modificarEstadoModal .modal-body {
     position: relative;
     flex: 1 1 auto;
     padding: 1rem;
 }
-#modificarEstadoModal .modal-footer,
-#modalComprobante .modal-footer {
+#modificarEstadoModal .modal-footer {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -328,7 +382,6 @@ ob_start();
 .mb-3 { margin-bottom: 1rem; }
 .text-center { text-align: center !important; }
 .text-muted { color: #6c757d !important; }
-.text-success { color: #198754 !important; }
 .img-fluid { max-width: 100%; height: auto; }
 
 .form-label {
@@ -403,6 +456,7 @@ ob_start();
 
 .img-comprobante {
     transition: all 0.3s ease;
+    cursor: zoom-in;
 }
 
 .img-comprobante:hover {
@@ -411,20 +465,16 @@ ob_start();
     border-color: #007bff !important;
 }
 
-#modalComprobante .modal-content {
-    border-radius: 12px;
-    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+.img-comprobante-no-interactivo {
+    pointer-events: none;
+    cursor: default;
+    transition: none;
 }
 
-#modalComprobante .modal-header {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    color: white;
-    border-bottom: none;
-    border-radius: 12px 12px 0 0;
-}
-
-#modalComprobante .modal-header .btn-close {
-    filter: invert(1);
+.img-comprobante-no-interactivo:hover {
+    transform: none;
+    box-shadow: none;
+    border-color: #ccc !important;
 }
 
 #imagenComprobante {
@@ -436,16 +486,6 @@ ob_start();
 #infoComprobante {
     font-size: 0.9rem;
     font-weight: 500;
-}
-
-@media (max-width: 768px) {
-    #modalComprobante .modal-dialog {
-        margin: 10px;
-    }
-    
-    #imagenComprobante {
-        max-height: 50vh;
-    }
 }
 </style>
 
@@ -492,8 +532,7 @@ ob_start();
     .pasarela-section .tabla-header { display: none; }
 
     #modificarEstadoModal .modal-dialog { max-width: 540px; }
-    #modificarEstadoModal .modal-content,
-    #modalComprobante .modal-content {
+    #modificarEstadoModal .modal-content {
         width: 100%;
         max-width: none;
         padding: 0;
@@ -501,13 +540,9 @@ ob_start();
         border: 0;
         border-radius: 16px;
     }
-    #modificarEstadoModal .modal-header,
-    #modalComprobante .modal-header { padding: 18px 22px; }
-    #modificarEstadoModal .modal-body,
-    #modalComprobante .modal-body { padding: 22px; }
-    #modificarEstadoModal .modal-footer,
-    #modalComprobante .modal-footer { padding: 16px 22px; }
-    #modalComprobante .modal-dialog { max-width: 900px; }
+    #modificarEstadoModal .modal-header { padding: 18px 22px; }
+    #modificarEstadoModal .modal-body { padding: 22px; }
+    #modificarEstadoModal .modal-footer { padding: 16px 22px; }
 </style>
 
 <?php

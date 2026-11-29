@@ -828,7 +828,7 @@ ob_start();
 <div id="modalComprobanteVenta" aria-hidden="true">
     <div class="comprobante-modal-contenido" role="dialog" aria-modal="true" aria-labelledby="tituloModalComprobanteVenta">
         <div class="comprobante-modal-header">
-            <h3 id="tituloModalComprobanteVenta">Comprobante de pago</h3>
+            <h3 id="tituloModalComprobanteVenta">Comprobante de Pago</h3>
             <button type="button" class="comprobante-modal-cerrar" id="cerrarModalComprobanteVenta" aria-label="Cerrar">&times;</button>
         </div>
         <img id="imagenComprobanteVenta" src="" alt="Comprobante del pago ampliado">

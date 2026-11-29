@@ -85,7 +85,7 @@ $porcentaje_completados = $total_despachos > 0 ? round(($despachos_completados /
     </div>
 
     <div class="summary-card check">
-        <div class="card-icon"><i class="fas fa-check"></i></div>
+        <div class="card-icon"><i class="fas fa-check-circle"></i></div>
         <div class="card-content">
             <h3>Despachos Completados</h3>
             <div class="card-data">
