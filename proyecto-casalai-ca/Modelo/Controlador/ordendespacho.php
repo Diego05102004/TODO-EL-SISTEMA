@@ -36,6 +36,15 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     }
 
     switch ($accion) {
+        case 'ingresar':
+            header('Content-Type: application/json; charset=utf-8');
+            http_response_code(405);
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'Las órdenes de despacho se generan automáticamente; no se permite el registro manual.'
+            ]);
+            exit;
+
         case 'permisos_tiempo_real':
             header('Content-Type: application/json; charset=utf-8');
             $permisosActualizados = $permisos->getPermisosUsuarioModulo($id_rol, 'Ordenes de despacho');
@@ -55,6 +64,22 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             } else {
                 echo json_encode(['status' => 'error', 'message' => 'ID de la orden no proporcionado']);
             }
+            break;
+
+        case 'obtenerProductosFactura':
+            header('Content-Type: application/json; charset=utf-8');
+            $idFactura = (int)($_POST['id_factura'] ?? 0);
+            if ($idFactura <= 0) {
+                http_response_code(422);
+                echo json_encode(['status' => 'error', 'message' => 'Factura no válida.']);
+                break;
+            }
+            $ordenModel = new OrdenDespacho();
+            $productos = $ordenModel->obtenerProductosPorFactura($idFactura);
+            echo json_encode([
+                'status' => 'success',
+                'productos' => is_array($productos) ? $productos : []
+            ]);
             break;
 
         case 'descargarOrden':
@@ -156,13 +181,13 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $estado_actual = $_POST['estado_actual'] ?? '';
             
             // 3. Validación de consistencia elemental
-            if ($id <= 0 || !in_array($estado_actual, ['Por Entregar', 'Entregada'], true)) {
+            if ($id <= 0 || in_array($estado_actual, ['Entregada', 'Anulada'], true)) {
                 echo json_encode(['status' => 'error', 'message' => 'Datos inválidos para cambiar el estado de la orden.']);
                 break;
             }
             
-            // 4. Conmutación controlada de estados (Toggle)
-            $nuevo_estado = ($estado_actual === 'Por Entregar') ? 'Entregada' : 'Por Entregar';
+            // 4. Confirmación controlada del despacho
+            $nuevo_estado = 'Entregada';
             
             // 5. Instanciación y Validación con el método correcto
             $ordenModel = new OrdenDespacho();
@@ -215,6 +240,15 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
         case 'anularOrden':
             header('Content-Type: application/json; charset=utf-8');
+
+            if (($_SESSION['nombre_rol'] ?? '') !== 'SuperUsuario') {
+                http_response_code(403);
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'Solo SuperUsuario puede anular órdenes de despacho.'
+                ]);
+                exit;
+            }
             
             $id_usuario_sesion = $_SESSION['id_usuario'] ?? null;
 
@@ -287,7 +321,10 @@ function getordendespacho() {
 }
 
 $pagina = "ordendespacho";
-if (is_file("Vista/" . $pagina . ".php")) {
+$vistaNueva = "Vista/VistaNew/" . $pagina . ".php";
+$vistaLegacy = "Vista/OrdenDespacho.php";
+
+if (is_file($vistaNueva) || is_file($vistaLegacy)) {
     if (!defined('SKIP_SIDE_EFFECTS')) {
         try {
             $bitacoraModel = new Bitacora();
@@ -297,9 +334,13 @@ if (is_file("Vista/" . $pagina . ".php")) {
         }
     }
     $ordendespacho = getordendespacho();
-    $ordenModel = new OrdenDespacho();
-    $facturas = $ordenModel->obtenerFacturasDisponibles();
-    require_once("Vista/" . $pagina . ".php");
+    if (is_file($vistaNueva)) {
+        require_once($vistaNueva);
+    } else {
+        $ordenModel = new OrdenDespacho();
+        $facturas = $ordenModel->obtenerFacturasDisponibles();
+        require_once($vistaLegacy);
+    }
 } else {
     echo "Página en construcción";
 }

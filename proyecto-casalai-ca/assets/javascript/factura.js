@@ -1,5 +1,7 @@
 $(document).ready(function () {
-    carga_productos();
+    if (!$('[data-pedidos-server-rendered]').length) {
+        carga_productos();
+    }
 
     // Botón para levantar modal de productos
     $("#listadodeproductos").on("click", function () {
@@ -16,7 +18,7 @@ $(document).ready(function () {
         });
     });
 
-    $(document).on('click', '#cancelar', function (e) {
+    $(document).on('click', '#cancelar, .pedido-cancelar', function (e) {
         e.preventDefault();
         const id = $(this).data('id');
         cancelarFactura(id);

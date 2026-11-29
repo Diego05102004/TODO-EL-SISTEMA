@@ -3,36 +3,11 @@
 use Usuario\ProyectoCasalaiCa\Modelo\Clases\Factura;
 use Usuario\ProyectoCasalaiCa\Modelo\Clases\Bitacora;
 use Usuario\ProyectoCasalaiCa\Modelo\Clases\Permisos;
-use Usuario\ProyectoCasalaiCa\Modelo\Clases\Clientes;
-use Usuario\ProyectoCasalaiCa\ModeloClases\Productos;
 
 $permisosObj = new Permisos();
 $permisosUsuario = $permisosObj->getPermisosPorRolModulo();
 if (is_file("Vista/gestionarfactura.php")) {
     $factura = new Factura();
-
-    try {
-        $resumenFacturas = $factura->obtenerFacturasListado();
-        $facturas = $resumenFacturas['facturas'] ?? [];
-        $detalleFacturas = $resumenFacturas['detalleFacturas'] ?? [];
-    } catch (Throwable $e) {
-        error_log('Error al cargar facturas en controlador: ' . $e->getMessage());
-        $facturas = [];
-        $detalleFacturas = [];
-    }
-    
-    // Cargar clientes y productos para el formulario de creación
-    try {
-        $clientesModel = new Clientes();
-        $clientes = $clientesModel->obtenerClientes();
-        
-        $productosModel = new Productos();
-        $productos = $productosModel->obtenerProductoStock();
-    } catch (Throwable $e) {
-        error_log('Error al cargar clientes/productos: ' . $e->getMessage());
-        $clientes = [];
-        $productos = [];
-    }
     
     if (isset($_POST['descargarFactura'])) {
     $id_factura = $_POST['descargarFactura'];
@@ -187,7 +162,26 @@ if (is_file("Vista/gestionarfactura.php")) {
         exit;
     }
 
-    
+    $facturas = [];
+    $tasaPedidos = 0;
+    $errorPedidos = '';
+    $rolesConAccesoGlobal = ['Administrador', 'Almacenista', 'SuperUsuario'];
+    $cedulaCliente = null;
+    if (!in_array($_SESSION['nombre_rol'] ?? '', $rolesConAccesoGlobal, true)) {
+        $cedulaCliente = $_SESSION['cedula'] ?? null;
+    }
+
+    try {
+        if ($cedulaCliente === null && !in_array($_SESSION['nombre_rol'] ?? '', $rolesConAccesoGlobal, true)) {
+            throw new RuntimeException('No se encontró la cédula del cliente en la sesión.');
+        }
+        $datosPedidos = $factura->obtenerPedidosListado($cedulaCliente);
+        $facturas = $datosPedidos['facturas'] ?? [];
+        $tasaPedidos = (float)($datosPedidos['tasa'] ?? 0);
+    } catch (Throwable $e) {
+        error_log('Error al cargar pedidos para la vista: ' . $e->getMessage());
+        $errorPedidos = 'No se pudieron cargar los pedidos. Intente recargar la página.';
+    }
 
     // Buscar primero en Vista/VistaNew/ y luego en Vista/
 if (is_file("Vista/VistaNew/gestionarfactura.php")) {

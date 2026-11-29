@@ -1,0 +1,29 @@
+# Dependencias: EAS Build ejecuta npm install en el servidor
+node_modules/
+
+# Builds y caches locales
+.expo/
+dist/
+web-build/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+ios/build/
+ios/Pods/
+
+# Versiones de SO/editor
+.DS_Store
+.idea/
+*.swp
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Entorno local (EAS usa las env del perfil, no estos archivos)
+.env
+.env.*
+!.env.example

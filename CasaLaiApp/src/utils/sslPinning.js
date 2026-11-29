@@ -61,8 +61,12 @@ export const pinnedFetch = (url, options = {}) => {
   if (pinnedFetchImpl && isHttps && SSL_PINS.length > 0) {
     return pinnedFetchImpl(url, {
       ...options,
+      // pkPinning usa los pins SPKI (sha256/<base64>) directamente con el
+      // CertificatePinner de OkHttp. Sin esta opción la librería interpreta
+      // los strings como nombres de archivos .cer en assets/ y crashea.
+      pkPinning: true,
       sslPinning: {
-        certs: SSL_PINS,
+        certs: SSL_PINS.map((pin) => `sha256/${pin}`),
       },
     });
   }

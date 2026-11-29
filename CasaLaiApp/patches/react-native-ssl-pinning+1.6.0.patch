@@ -1,0 +1,29 @@
+diff --git a/node_modules/react-native-ssl-pinning/android/build.gradle b/node_modules/react-native-ssl-pinning/android/build.gradle
+index d1d9c39..dc34659 100644
+--- a/node_modules/react-native-ssl-pinning/android/build.gradle
++++ b/node_modules/react-native-ssl-pinning/android/build.gradle
+@@ -1,14 +1,4 @@
+ 
+-buildscript {
+-    repositories {
+-        jcenter()
+-    }
+-
+-    dependencies {
+-        classpath 'com.android.tools.build:gradle:2.3.0'
+-    }
+-}
+-
+ apply plugin: 'com.android.library'
+ 
+ android {
+@@ -27,7 +17,9 @@ android {
+ }
+ 
+ repositories {
++    google()
+     mavenCentral()
++    maven { url 'https://jitpack.io' }
+ }
+ 
+ dependencies {

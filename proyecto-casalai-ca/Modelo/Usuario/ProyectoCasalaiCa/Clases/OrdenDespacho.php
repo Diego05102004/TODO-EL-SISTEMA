@@ -146,10 +146,51 @@ class OrdenDespacho extends BD {
             $ordendespacho = $stmt->fetchAll(PDO::FETCH_ASSOC);
             $stmt->closeCursor();
 
+            $ordenesAgrupadas = [];
+            foreach ($ordendespacho as $despacho) {
+                $idFactura = (string)($despacho['id_factura'] ?? '');
+                if ($idFactura === '' || isset($ordenesAgrupadas[$idFactura])) {
+                    continue;
+                }
+                $ordenesAgrupadas[$idFactura] = $despacho;
+            }
+
+            $ordendespacho = array_values($ordenesAgrupadas);
+
             foreach ($ordendespacho as &$despacho) {
-                $sqlProd = "CALL sp_obtener_productos_factura_despacho(?)";
+                $sqlProd = "SELECT
+                                fd.id_producto AS codigo,
+                                fd.id AS id_detalle,
+                                fd.cantidad,
+                                CASE
+                                    WHEN fd.precio_unitario IS NULL
+                                        OR (fd.id_combo IS NULL AND fd.precio_unitario = 0)
+                                    THEN p.precio
+                                    ELSE fd.precio_unitario
+                                END AS precio_unitario,
+                                p.nombre_producto AS producto,
+                                m.nombre_modelo AS modelo,
+                                mar.nombre_marca AS marca,
+                                p.serial,
+                                p.imagen,
+                                f.descuento,
+                                (fd.cantidad * CASE
+                                    WHEN fd.precio_unitario IS NULL
+                                        OR (fd.id_combo IS NULL AND fd.precio_unitario = 0)
+                                    THEN p.precio
+                                    ELSE fd.precio_unitario
+                                END) AS subtotal
+                            FROM tbl_orden_despachos AS od
+                            INNER JOIN tbl_facturas AS f ON f.id_factura = od.id_factura
+                            INNER JOIN tbl_factura_detalle AS fd ON fd.factura_id = f.id_factura
+                            INNER JOIN tbl_productos AS p ON p.id_producto = fd.id_producto
+                            LEFT JOIN tbl_modelos AS m ON m.id_modelo = p.id_modelo
+                            LEFT JOIN tbl_marcas AS mar ON mar.id_marca = m.id_marca
+                            WHERE od.activo = 1
+                              AND f.id_factura = ?
+                            ORDER BY fd.id ASC";
                 $stmtProd = $pdo->prepare($sqlProd);
-                $stmtProd->execute([$despacho['id_factura']]);
+                $stmtProd->execute([(int)$despacho['id_factura']]);
                 $despacho['productos'] = $stmtProd->fetchAll(PDO::FETCH_ASSOC);
                 $stmtProd->closeCursor();
             }
@@ -160,6 +201,49 @@ class OrdenDespacho extends BD {
 
     public function obtenerOrdenPorId($id) {
         return $this->obt_ordenPorId($id); 
+    }
+
+    public function obtenerProductosPorFactura($idFactura) {
+        return $this->ejecutarConConexionSegura(function($pdo) use ($idFactura) {
+            $sql = "SELECT
+                        od.id_orden_despachos,
+                        od.id_factura,
+                        od.cliente,
+                        od.fecha_despacho,
+                        od.estado,
+                        f.descuento,
+                        fd.id_producto AS codigo,
+                        fd.id AS id_detalle,
+                        fd.cantidad,
+                        CASE
+                            WHEN fd.precio_unitario IS NULL
+                                OR (fd.id_combo IS NULL AND fd.precio_unitario = 0)
+                            THEN p.precio
+                            ELSE fd.precio_unitario
+                        END AS precio_unitario,
+                        p.nombre_producto AS producto,
+                        m.nombre_modelo AS modelo,
+                        mar.nombre_marca AS marca,
+                        p.serial,
+                        (fd.cantidad * CASE
+                            WHEN fd.precio_unitario IS NULL
+                                OR (fd.id_combo IS NULL AND fd.precio_unitario = 0)
+                            THEN p.precio
+                            ELSE fd.precio_unitario
+                        END) AS subtotal
+                    FROM tbl_orden_despachos AS od
+                    INNER JOIN tbl_facturas AS f ON f.id_factura = od.id_factura
+                    INNER JOIN tbl_factura_detalle AS fd ON fd.factura_id = f.id_factura
+                    INNER JOIN tbl_productos AS p ON p.id_producto = fd.id_producto
+                    LEFT JOIN tbl_modelos AS m ON m.id_modelo = p.id_modelo
+                    LEFT JOIN tbl_marcas AS mar ON mar.id_marca = m.id_marca
+                    WHERE od.activo = 1
+                      AND f.id_factura = ?
+                    ORDER BY fd.id ASC";
+            $stmt = $pdo->prepare($sql);
+            $stmt->execute([(int)$idFactura]);
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        }, false);
     }
 
     private function obt_ordenPorId($id) {
@@ -194,7 +278,7 @@ class OrdenDespacho extends BD {
     public function obtenerDatosParaPDF($id) {
         return $this->ejecutarConConexionSegura(function($pdo) use ($id){
             try {
-                $query = "SELECT od.*, c.nombre as cliente, c.cedula 
+                $query = "SELECT od.*, f.descuento, c.nombre as cliente, c.cedula
                         FROM tbl_orden_despachos od
                         JOIN tbl_facturas f ON od.id_factura = f.id_factura
                         JOIN tbl_clientes c ON f.cliente = c.id_clientes
@@ -208,15 +292,36 @@ class OrdenDespacho extends BD {
                     return null;
                 }
 
-                $queryProductos = "SELECT p.serial as codigo, p.nombre_producto as producto, 
-                                df.cantidad, p.precio as precio,
-                                (df.cantidad * p.precio) as subtotal
-                                FROM tbl_factura_detalle df
-                                JOIN tbl_productos p ON df.id_producto = p.id_producto
-                                WHERE df.factura_id = ?";
+                $queryProductos = "SELECT
+                                fd.id_producto as codigo,
+                                p.serial,
+                                p.nombre_producto as producto,
+                                m.nombre_modelo as modelo,
+                                mar.nombre_marca as marca,
+                                fd.cantidad,
+                                CASE
+                                    WHEN fd.precio_unitario IS NULL
+                                        OR (fd.id_combo IS NULL AND fd.precio_unitario = 0)
+                                    THEN p.precio
+                                    ELSE fd.precio_unitario
+                                END as precio,
+                                (fd.cantidad * CASE
+                                    WHEN fd.precio_unitario IS NULL
+                                        OR (fd.id_combo IS NULL AND fd.precio_unitario = 0)
+                                    THEN p.precio
+                                    ELSE fd.precio_unitario
+                                END) as subtotal
+                                FROM tbl_orden_despachos od
+                                INNER JOIN tbl_facturas f ON f.id_factura = od.id_factura
+                                INNER JOIN tbl_factura_detalle fd ON fd.factura_id = f.id_factura
+                                INNER JOIN tbl_productos p ON p.id_producto = fd.id_producto
+                                LEFT JOIN tbl_modelos m ON m.id_modelo = p.id_modelo
+                                LEFT JOIN tbl_marcas mar ON mar.id_marca = m.id_marca
+                                WHERE od.id_orden_despachos = ?
+                                ORDER BY fd.id ASC";
                 
                 $stmtProductos = $pdo->prepare($queryProductos);
-                $stmtProductos->execute([$orden['id_factura']]);
+                $stmtProductos->execute([(int)$id]);
                 $productos = $stmtProductos->fetchAll(PDO::FETCH_ASSOC);
 
                 $total = array_sum(array_column($productos, 'subtotal'));
@@ -228,6 +333,7 @@ class OrdenDespacho extends BD {
                     'cedula' => $orden['cedula'],
                     'fecha_despacho' => $orden['fecha_despacho'],
                     'estado' => $orden['estado'],
+                    'descuento' => $orden['descuento'],
                     'productos' => $productos,
                     'total' => $total
                 ];
