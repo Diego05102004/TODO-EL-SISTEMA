@@ -328,7 +328,7 @@ sort($rolesUsuarios, SORT_NATURAL | SORT_FLAG_CASE);
                             <i class="fas fa-times"></i> Cancelar
                         </button>
                         <button type="button" class="btn-confirmar btn-save">
-                            <i class="fas fa-check"></i> Registrar
+                            <i class="fas fa-check"></i> Incluir
                         </button>
                     </div>
                 </div>

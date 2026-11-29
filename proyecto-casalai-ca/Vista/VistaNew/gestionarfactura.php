@@ -74,7 +74,7 @@ $formatearMonto = static function ($valor): string {
         </div>
     </div>
 
-    <div class="summary-card income" data-summary-card="completed">
+    <div class="summary-card check" data-summary-card="completed">
         <div class="card-icon"><i class="fas fa-check-circle"></i></div>
         <div class="card-content">
             <h3>Completados</h3>
@@ -83,7 +83,7 @@ $formatearMonto = static function ($valor): string {
                 <div class="progress-circle">
                     <svg viewBox="0 0 36 36" class="circular-chart">
                         <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                        <path class="circle" stroke-dasharray="<?php echo $porcentajePagadas; ?>, 100" stroke="#2196F3" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        <path class="circle" stroke-dasharray="<?php echo $porcentajePagadas; ?>, 100" stroke="#21f33d" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
                     </svg>
                     <span class="percentage"><?php echo $porcentajePagadas; ?>%</span>
                 </div>

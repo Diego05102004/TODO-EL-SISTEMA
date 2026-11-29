@@ -40,29 +40,50 @@ function mostrarComprobanteModal(src, factura, referencia) {
     imagen.src = src;
     facturaSpan.textContent = factura || '';
     referenciaSpan.textContent = referencia || '';
-    descargarBtn.href = src;
-
-    if (window.bootstrap && window.bootstrap.Modal) {
-        window.bootstrap.Modal.getOrCreateInstance(modal).show();
-    } else {
-        modal.style.display = 'block';
-        modal.classList.add('show');
-        modal.setAttribute('aria-hidden', 'false');
-        document.body.classList.add('modal-open');
-    }
+    modal.classList.add('mostrar');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('modal-open');
 }
 
 function cerrarComprobanteModal() {
     const modal = document.getElementById('modalComprobante');
     if (!modal) return;
-    if (window.bootstrap && window.bootstrap.Modal) {
-        const instance = window.bootstrap.Modal.getInstance(modal);
-        if (instance) instance.hide();
-    } else {
-        modal.style.display = 'none';
-        modal.classList.remove('show');
-        modal.setAttribute('aria-hidden', 'true');
+    modal.classList.remove('mostrar');
+    modal.setAttribute('aria-hidden', 'true');
+    if (!document.querySelector('.modal-container[style*="display: block"]')) {
         document.body.classList.remove('modal-open');
+    }
+}
+
+async function descargarComprobanteArchivo() {
+    const imagen = document.getElementById('imagenComprobante');
+    const src = imagen && imagen.getAttribute('src');
+    if (!src) {
+        muestraMensaje('No hay un comprobante disponible para descargar.');
+        return;
+    }
+
+    try {
+        const respuesta = await fetch(src, { credentials: 'same-origin' });
+        if (!respuesta.ok) {
+            throw new Error('El servidor no pudo entregar el comprobante.');
+        }
+
+        const archivo = await respuesta.blob();
+        const urlTemporal = URL.createObjectURL(archivo);
+        const nombreArchivo = new URL(src, window.location.href).pathname.split('/').pop() || 'comprobante';
+        const enlace = document.createElement('a');
+        enlace.href = urlTemporal;
+        enlace.download = decodeURIComponent(nombreArchivo);
+        document.body.appendChild(enlace);
+        enlace.click();
+        enlace.remove();
+        window.setTimeout(function () {
+            URL.revokeObjectURL(urlTemporal);
+        }, 1000);
+    } catch (error) {
+        console.error('No se pudo descargar el comprobante:', error);
+        muestraMensaje('No se pudo descargar el comprobante. Inténtelo nuevamente.');
     }
 }
 
@@ -82,6 +103,7 @@ $(document).ready(function () {
         if (!(event.target instanceof Element)) return;
         const imagenComprobante = event.target.closest('.img-comprobante');
         if (imagenComprobante) {
+            if (imagenComprobante.classList.contains('img-comprobante-no-interactivo')) return;
             const src = imagenComprobante.getAttribute('data-src');
             if (src && src !== 'assets/img/no-disponible.png') {
                 event.preventDefault();
@@ -95,9 +117,15 @@ $(document).ready(function () {
         }
         if (event.target.closest('#modalComprobante [data-bs-dismiss="modal"]') ||
             event.target === document.getElementById('modalComprobante')) {
-            if (!window.bootstrap || !window.bootstrap.Modal) cerrarComprobanteModal();
+            event.preventDefault();
+            cerrarComprobanteModal();
         }
     });
+
+    const botonDescargarComprobante = document.getElementById('descargarComprobante');
+    if (botonDescargarComprobante) {
+        botonDescargarComprobante.addEventListener('click', descargarComprobanteArchivo);
+    }
 
     document.addEventListener('keydown', function (event) {
         if (event.key === 'Escape') {
@@ -198,7 +226,7 @@ $(document).ready(function () {
     });
 
     // Botón de ayuda dentro de modales
-    $(document).on('click.ayuda-modal', '.btn-ayuda-modal', function(e) {
+    $(document).on('click.ayuda-modal', '.btn-ayuda-modal, #modificarEstadoModal .btn-help', function(e) {
         e.preventDefault();
         const contexto = $(this).data('contexto');
         console.log('Clic en botón de ayuda modal con contexto:', contexto);
@@ -729,12 +757,7 @@ function actualizarFilaPago(pago) {
     // Botón de ayuda principal
     $('.btn-ayuda').off('click.ayuda-modal').on('click.ayuda-modal', function(e) {
         e.preventDefault();
-        console.log('Clic en botón de ayuda detectado');
-        
-        // Determinar contexto según el rol
-        const esCliente = '<?php echo isset($_SESSION["nombre_rol"]) && $_SESSION["nombre_rol"] == "Cliente" ? "true" : "false"; ?>';
-        const contexto = esCliente === 'true' ? 'consultar' : 'modificar';
-        cargarYMostrarModalAyudaPagos(contexto);
+        cargarYMostrarModalAyudaPagos();
     });
 
     function enviarAjax(datos, callback) {

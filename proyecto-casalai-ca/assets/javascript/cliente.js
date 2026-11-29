@@ -645,4 +645,11 @@
     window.closeModal = closeModal;
     refreshPermissions();
     window.setInterval(refreshPermissions, 10000);
+
+    const pageUrl = new URL(window.location.href);
+    if (pageUrl.searchParams.get('accion') === 'registrar') {
+        openClientModal('registrar');
+        pageUrl.searchParams.delete('accion');
+        window.history.replaceState({}, '', pageUrl.pathname + pageUrl.search + pageUrl.hash);
+    }
 })();

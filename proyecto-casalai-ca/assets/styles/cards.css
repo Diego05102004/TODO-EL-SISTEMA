@@ -47,6 +47,11 @@
     color: white;
 }
 
+.summary-card.check .card-icon {
+    background: linear-gradient(135deg, #4ffe58 0%, #00aa17 100%);
+    color: white;
+}
+
 .card-content {
     flex: 1;
 }
