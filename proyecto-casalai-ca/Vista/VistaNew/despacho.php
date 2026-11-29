@@ -51,7 +51,7 @@ $porcentaje_completados = $total_despachos > 0 ? round(($despachos_completados /
 <!-- Summary Cards para Despachos -->
 <div class="summary-cards">
     <div class="summary-card sales">
-        <div class="card-icon"><i class="fas fa-truck"></i></div>
+        <div class="card-icon"><i class="fas fa-box"></i></div>
         <div class="card-content">
             <h3>Total Despachos</h3>
             <div class="card-data">
@@ -67,8 +67,8 @@ $porcentaje_completados = $total_despachos > 0 ? round(($despachos_completados /
         </div>
     </div>
 
-    <div class="summary-card income">
-        <div class="card-icon"><i class="fas fa-user-check"></i></div>
+    <div class="summary-card expenses">
+        <div class="card-icon"><i class="fas fa-clock"></i></div>
         <div class="card-content">
             <h3>Despachos Pendientes</h3>
             <div class="card-data">
@@ -84,8 +84,8 @@ $porcentaje_completados = $total_despachos > 0 ? round(($despachos_completados /
         </div>
     </div>
 
-    <div class="summary-card expenses">
-        <div class="card-icon"><i class="fas fa-user-slash"></i></div>
+    <div class="summary-card check">
+        <div class="card-icon"><i class="fas fa-check"></i></div>
         <div class="card-content">
             <h3>Despachos Completados</h3>
             <div class="card-data">
@@ -93,7 +93,7 @@ $porcentaje_completados = $total_despachos > 0 ? round(($despachos_completados /
                 <div class="progress-circle">
                     <svg viewBox="0 0 36 36" class="circular-chart">
                         <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                        <path class="circle" stroke-dasharray="<?php echo $porcentaje_completados; ?>, 100" stroke="#2196F3" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        <path class="circle" stroke-dasharray="<?php echo $porcentaje_completados; ?>, 100" stroke="#21f33d" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
                     </svg>
                     <span class="percentage"><?php echo $porcentaje_completados; ?>%</span>
                 </div>
