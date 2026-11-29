@@ -904,7 +904,8 @@ class Comprafisica extends BD{
                 $stmtPagos = $pdo->prepare("SELECT
                         dp.id_factura,
                         dp.id_detalles AS id_detalles,
-                        dp.id_cuenta AS cuenta,
+                        dp.id_cuenta,
+                        c.nombre_banco AS cuenta,
                         dp.referencia,
                         dp.fecha,
                         dp.tipo,
@@ -913,6 +914,7 @@ class Comprafisica extends BD{
                         COALESCE(dp.estatus, '') AS estatus,
                         COALESCE(dp.observaciones, '') AS observaciones
                     FROM tbl_detalles_pago dp
+                    LEFT JOIN tbl_cuentas c ON c.id_cuenta = dp.id_cuenta
                     WHERE dp.id_factura IN ($placeholdersFacturas)
                     ORDER BY dp.id_factura, dp.id_detalles");
                 $stmtPagos->execute($idsFacturas);
@@ -925,6 +927,13 @@ class Comprafisica extends BD{
                     }
                     $idDespacho = (int)$despachosPorFactura[$idFactura];
                     unset($pago['id_factura']);
+                    if (!empty($pago['cuenta'])) {
+                        try {
+                            $pago['cuenta'] = $this->encryption->decrypt($pago['cuenta']);
+                        } catch (\Throwable $e) {
+                            error_log('[COMPRFISICA] No se pudo descifrar la cuenta de un pago: ' . $e->getMessage());
+                        }
+                    }
                     if (!empty($pago['referencia'])) {
                         try {
                             $pago['referencia'] = $this->encryption->decrypt($pago['referencia']);

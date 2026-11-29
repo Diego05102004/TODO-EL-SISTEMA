@@ -136,6 +136,29 @@ document.addEventListener('focusin', function (event) {
 }, true);
 document.addEventListener('input', validarEntradaCompraFisica, true);
 
+function parsearListaDetalleVenta(valor) {
+    if (Array.isArray(valor)) return valor;
+    if (valor && typeof valor === 'object') return [valor];
+    if (typeof valor !== 'string' || !valor.trim()) return [];
+
+    const texto = valor.trim();
+    let datos;
+    try {
+        datos = JSON.parse(texto);
+    } catch (error) {
+        try {
+            datos = JSON.parse('[' + texto + ']');
+        } catch (errorLista) {
+            console.error('No se pudo interpretar la información del detalle de venta.', errorLista);
+            return [];
+        }
+    }
+
+    if (typeof datos === 'string') return parsearListaDetalleVenta(datos);
+    if (Array.isArray(datos)) return datos;
+    return datos && typeof datos === 'object' ? [datos] : [];
+}
+
 $(document).ready(function () {
 
     var $tabla = $('#tablaConsultas');
@@ -1035,9 +1058,11 @@ $(document).ready(function () {
 
     function agregarFilaVenta(compra) {
         let montoTotal = Number(compra.total) || 0;
-        if (!montoTotal && compra.productos && Array.isArray(compra.productos)) {
+        const productos = parsearListaDetalleVenta(compra.productos);
+        const pagos = parsearListaDetalleVenta(compra.pagos);
+        if (!montoTotal && productos.length) {
             montoTotal = 0;
-            compra.productos.forEach(p => {
+            productos.forEach(p => {
                 montoTotal += (Number(p.precio) || 0) * (Number(p.cantidad) || 0);
             });
         }
@@ -1084,8 +1109,8 @@ $(document).ready(function () {
         // Mostrar siempre la última página
         tabla.page('last').draw('page');
         $(tabla.row(rowIdx).node()).find('.btn-detallar').data({
-            productos: Array.isArray(compra.productos) ? compra.productos : [],
-            pagos: Array.isArray(compra.pagos) ? compra.pagos : []
+            productos: productos,
+            pagos: pagos
         });
     }
     window.agregarFilaVenta = agregarFilaVenta;
@@ -1687,7 +1712,7 @@ function colocaproducto(linea) {
         var l = `
             <tr>
                 <td>
-                    <button type="button" class="btn-eliminar-pr" onclick="borrarp(this)">Eliminar</button>
+                    <button type="button" class="btn-eliminar-pr">Eliminar</button>
                 </td>
                 <td style="display:none">
                     <input type="text" name="producto[]" style="display:none" value="${id}"/>
@@ -1767,12 +1792,6 @@ $(document).ready(function() {
 $(document).ready(function() {
     calcularTotal();
 });
-
-//funcion para eliminar linea de detalle de ventas
-function borrarp(boton) {
-    $(boton).closest("tr").remove();
-    calcularTotal();
-}
 
 /**
  * Valida el formulario completo de compra antes de enviarlo
@@ -2168,7 +2187,7 @@ function calcularMontoTotalCancelado() {
 
     const form = document.getElementById('ventaForm');
     const modal = document.getElementById('registrarCompraFisicaModal');
-    const detailsModal = document.getElementById('userDetailsModal');
+    const detailsModal = document.getElementById('modalDetallesVenta');
     const configElement = document.getElementById('comprafisica-config');
     if (!form || !modal) {
         console.error('No se pudo inicializar el formulario de ventas presenciales: faltan elementos requeridos.');
@@ -2558,15 +2577,27 @@ function calcularMontoTotalCancelado() {
     }
 
     function abrirDetalleVenta(button) {
-        let venta;
+        const obtenerDato = function (nombre) {
+            const atributo = button.getAttribute('data-' + nombre);
+            return atributo !== null ? atributo : $(button).data(nombre);
+        };
+        let venta = {};
         try {
-            const json = button.getAttribute('data-venta');
-            venta = json ? JSON.parse(json) : $(button).data();
+            const json = obtenerDato('venta');
+            venta = typeof json === 'string' ? JSON.parse(json) : (json || {});
         } catch (error) {
             console.error('No se pudieron leer los detalles de la venta.', error);
             return;
         }
-        venta = venta || {};
+        venta = Object.assign({}, venta, {
+            nombre_cliente: venta.nombre_cliente || obtenerDato('cliente'),
+            cedula: venta.cedula || obtenerDato('cedula'),
+            telefono: venta.telefono || obtenerDato('telefono'),
+            correo: venta.correo || obtenerDato('correo'),
+            fecha_factura: venta.fecha_factura || obtenerDato('fecha'),
+            productos: parsearListaDetalleVenta(obtenerDato('productos') ?? venta.productos),
+            pagos: parsearListaDetalleVenta(obtenerDato('pagos') ?? venta.pagos)
+        });
 
         const setText = function (id, value) {
             const element = byId(id);
@@ -2579,9 +2610,15 @@ function calcularMontoTotalCancelado() {
         setText('detalleTelefono', venta.telefono);
         setText('detalleCorreo', venta.correo);
 
-        const productos = Array.isArray(venta.productos) ? venta.productos : [];
+        const productos = venta.productos;
         const productosBody = byId('detalleProductos');
+        if (!productosBody) {
+            console.error('No se encontró la tabla de productos del detalle de venta.');
+            return;
+        }
         productosBody.replaceChildren();
+        const cantidadProductos = byId('cantidadDetalleProductos');
+        if (cantidadProductos) cantidadProductos.textContent = productos.length + ' producto(s)';
         productos.forEach(function (producto) {
             const fila = document.createElement('tr');
             const total = (Number(producto.precio) || 0) * (Number(producto.cantidad) || 0);
@@ -2603,29 +2640,60 @@ function calcularMontoTotalCancelado() {
         });
 
         const pagosBody = byId('detallePagos');
+        if (!pagosBody) {
+            console.error('No se encontró la tabla de pagos del detalle de venta.');
+            return;
+        }
         pagosBody.replaceChildren();
-        (Array.isArray(venta.pagos) ? venta.pagos : []).forEach(function (pago) {
+        const pagos = venta.pagos;
+        const cantidadPagos = byId('cantidadDetallePagos');
+        if (cantidadPagos) cantidadPagos.textContent = pagos.length + ' pago(s)';
+        pagos.forEach(function (pago) {
             const fila = document.createElement('tr');
-            const comprobante = document.createElement('td');
-            if (pago.comprobante) {
-                const imagen = document.createElement('img');
-                imagen.src = pago.comprobante;
-                imagen.alt = 'Comprobante';
-                imagen.width = 60;
-                imagen.style.cursor = 'pointer';
-                imagen.addEventListener('click', function () {
-                    window.open(encodeURI(pago.comprobante), 'Comprobante', 'width=600,height=600');
-                });
-                comprobante.appendChild(imagen);
-            }
-            fila.appendChild(comprobante);
-            [pago.tipo, pago.referencia, pago.monto, pago.estatus].forEach(function (valor) {
+            [
+                pago.tipo,
+                pago.cuenta,
+                pago.referencia,
+                pago.monto == null ? '' : window.formatearNumero(Number(pago.monto)),
+                pago.fecha ? (window.formatearFecha ? window.formatearFecha(pago.fecha) : pago.fecha) : '',
+                pago.estatus
+            ].forEach(function (valor) {
                 const celda = document.createElement('td');
-                celda.textContent = valor == null ? '' : String(valor);
+                celda.textContent = valor == null || valor === '' ? '-' : String(valor);
                 fila.appendChild(celda);
             });
+            const comprobante = document.createElement('td');
+            if (pago.comprobante) {
+                const boton = document.createElement('button');
+                boton.type = 'button';
+                boton.className = 'btn-ver-comprobante';
+                boton.textContent = 'Ver';
+                boton.addEventListener('click', function () {
+                    window.open(encodeURI(pago.comprobante), 'Comprobante', 'width=600,height=600');
+                });
+                comprobante.appendChild(boton);
+            } else {
+                comprobante.textContent = '-';
+            }
+            fila.appendChild(comprobante);
             pagosBody.appendChild(fila);
         });
+        if (!productos.length) {
+            const fila = document.createElement('tr');
+            const celda = document.createElement('td');
+            celda.colSpan = 8;
+            celda.textContent = 'No hay productos registrados.';
+            fila.appendChild(celda);
+            productosBody.appendChild(fila);
+        }
+        if (!pagos.length) {
+            const fila = document.createElement('tr');
+            const celda = document.createElement('td');
+            celda.colSpan = 7;
+            celda.textContent = 'No hay pagos registrados.';
+            fila.appendChild(celda);
+            pagosBody.appendChild(fila);
+        }
         mostrarModal(detailsModal);
     }
 
@@ -2662,16 +2730,25 @@ function calcularMontoTotalCancelado() {
     }
 
     function initializeModalEvents() {
-        const salesTable = byId('tablaConsultas');
-        if (salesTable) {
-            salesTable.addEventListener('click', function (event) {
-                if (!(event.target instanceof Element)) return;
-                const actionElement = event.target.closest('[data-user-action="details"]');
-                if (actionElement) abrirDetalleVenta(actionElement);
-            });
-        }
-
         document.addEventListener('click', function (event) {
+            if (!(event.target instanceof Element)) return;
+            if (event.target.closest('#btnIncluirVenta')) {
+                abrirVentaModal();
+                return;
+            }
+            if (event.target.closest('#cerrarModalDetallesVenta')) {
+                cerrarModal(detailsModal);
+                return;
+            }
+            if (event.target.closest('#ventaForm .btn-cancel')) {
+                cerrarModal(modal);
+                return;
+            }
+            const actionElement = event.target.closest('#tablaConsultas [data-user-action="details"]');
+            if (actionElement) {
+                abrirDetalleVenta(actionElement);
+                return;
+            }
             if (event.target === modal) cerrarModal(modal);
             if (event.target === detailsModal) cerrarModal(detailsModal);
         });
@@ -2683,11 +2760,6 @@ function calcularMontoTotalCancelado() {
             }
         });
     }
-
-    window.openModalVentaPresencial = abrirVentaModal;
-    window.closeModalVentaPresencial = function (modalId) {
-        cerrarModal(modalId === 'userDetailsModal' ? detailsModal : modal);
-    };
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', initializeModalEvents, { once: true });
