@@ -22,344 +22,136 @@ ob_start();
 <script src="assets/javascript/datatable.js"></script>
 <script defer src="assets/javascript/comprafisica.js?v=<?php echo filemtime(__DIR__ . '/../../assets/javascript/comprafisica.js'); ?>"></script>
 
-    <style>
-        .preview-comprobante {
-            margin-top: 10px;
-            text-align: center;
-            display: none;
-        }
-        .preview-comprobante img {
-            max-width: 200px;
-            max-height: 200px;
-            border: 1px solid #ddd;
-            border-radius: 3px;
-            padding: 3px;
-        }
-        /* ...otros estilos... */
-        #modalp .modal-content {
-            border-radius: 12px;
-            box-shadow: 0 8px 32px rgba(0,0,0,0.18);
-            background: #f8fafc;
-        }
-        #modalp .modal-header {
-            position: relative;
-            background: #e0e4eaff;
-            color: #fff;
-            border-top-left-radius: 12px;
-            border-top-right-radius: 12px;
-        }
-        #modalp .modal-header .close-2 {
-            color: #fff;
-            opacity: 1;
-            font-size: 1.5rem;
-        }
-        #modalp .tablaConsultas {
-            background: #fff;
-            border-radius: 8px;
-            overflow: hidden;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-        }
-        #modalp .tablaConsultas th {
-            background: #e9ecef;
-            color: #333;
-            font-weight: 600;
-            border-bottom: 2px solid #dee2e6;
-        }
-        #modalp .tablaConsultas td, #modalp .tablaConsultas th {
-            padding: 10px 8px;
-            text-align: center;
-            vertical-align: middle;
-        }
-        #modalp .tablaConsultas tr.agregado {
-            background: #d1e7dd !important;
-            color: #155724;
-            font-weight: bold;
-            cursor: not-allowed;
-        }
-        #modalp .tablaConsultas tr:hover:not(.agregado) {
-            background: #f1f3f5;
-            cursor: pointer;
-        }
-        #modalp .btn-agregar-prod {
-            background: #198754;
-            color: #fff;
-            border: none;
-            border-radius: 4px;
-            padding: 4px 10px;
-            font-size: 1rem;
-            transition: background 0.2s;
-        }
-        #modalp .btn-agregar-prod:disabled {
-            background: #adb5bd;
-            color: #fff;
-            cursor: not-allowed;
-        }
-        #registrarCompraFisicaModal .close,
-        #modalp .close-2 {
-            position: absolute;
-            top: 18px;
-            right: 24px;
-            z-index: 3;
-            border: 0;
-            background: transparent;
-            color: #1976d2;
-            font-size: 1.7rem;
-            opacity: 1;
-            cursor: pointer;
-        }
-    </style>
+<style>
+    /* ...otros estilos... */
+    #modalp .modal-content {
+        border-radius: 12px;
+        box-shadow: 0 8px 32px rgba(0,0,0,0.18);
+        background: #f8fafc;
+    }
+    #modalp .modal-header {
+        position: relative;
+        background: #e0e4eaff;
+        color: #fff;
+        border-top-left-radius: 12px;
+        border-top-right-radius: 12px;
+    }
+    #modalp .modal-header .close-2 {
+        color: #fff;
+        opacity: 1;
+        font-size: 1.5rem;
+    }
+    #modalp .tablaConsultas {
+        background: #fff;
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    #modalp .tablaConsultas th {
+        background: #e9ecef;
+        color: #333;
+        font-weight: 600;
+        border-bottom: 2px solid #dee2e6;
+    }
+    #modalp .tablaConsultas td, #modalp .tablaConsultas th {
+        padding: 10px 8px;
+        text-align: center;
+        vertical-align: middle;
+    }
+    #modalp .tablaConsultas tr.agregado {
+        background: #d1e7dd !important;
+        color: #155724;
+        font-weight: bold;
+        cursor: not-allowed;
+    }
+    #modalp .tablaConsultas tr:hover:not(.agregado) {
+        background: #f1f3f5;
+        cursor: pointer;
+    }
+    #modalp .btn-agregar-prod {
+        background: #198754;
+        color: #fff;
+        border: none;
+        border-radius: 4px;
+        padding: 4px 10px;
+        font-size: 1rem;
+        transition: background 0.2s;
+    }
+    #modalp .btn-agregar-prod:disabled {
+        background: #adb5bd;
+        color: #fff;
+        cursor: not-allowed;
+    }
+    #registrarCompraFisicaModal .close,
+    #modalp .close-2 {
+        position: absolute;
+        top: 18px;
+        right: 24px;
+        z-index: 3;
+        border: 0;
+        background: transparent;
+        color: #1976d2;
+        font-size: 1.7rem;
+        opacity: 1;
+        cursor: pointer;
+    }
 
-    <style>
-        body { font-size: 1rem; }
-        .main-content { min-width: 0; }
-        .modal-backdrop {
-            position: fixed;
-            inset: 0;
-            z-index: 1050;
-            background: #000;
-            opacity: 0;
-            transition: opacity .15s linear;
-        }
-        .modal-backdrop.show { opacity: .5; }
-        #registrarCompraFisicaModal,
-        #modalp {
-            z-index: 1055 !important;
-            overflow-x: hidden;
-            overflow-y: auto;
-            outline: 0;
-            background: transparent;
-        }
-        #registrarCompraFisicaModal .modal-dialog,
-        #modalp .modal-dialog {
-            position: relative;
-            width: auto;
-            margin: 1.75rem auto;
-            pointer-events: none;
-        }
-        #registrarCompraFisicaModal .modal-dialog-centered,
-        #modalp .modal-dialog-centered {
-            display: flex;
-            align-items: center;
-            min-height: calc(100% - 3.5rem);
-        }
-        #registrarCompraFisicaModal .modal-content,
-        #modalp .modal-content {
-            position: relative;
-            display: flex;
-            flex-direction: column;
-            width: 100%;
-            pointer-events: auto;
-            background: #fff;
-            background-clip: padding-box;
-            border: 1px solid rgba(0, 0, 0, .2);
-            border-radius: .3rem;
-            outline: 0;
-        }
-        #registrarCompraFisicaModal .modal-footer {
-            display: flex;
-            align-items: center;
-            justify-content: flex-end;
-            gap: 8px;
-            padding: 1rem;
-            border-top: 1px solid #dee2e6;
-        }
-        #registrarCompraFisicaModal .form-control {
-            display: block;
-            width: 100%;
-            padding: .375rem .75rem;
-            border: 1px solid #ced4da;
-            border-radius: .375rem;
-            font-size: 1rem;
-        }
-        #registrarCompraFisicaModal .form-select {
-            display: block;
-            width: 100%;
-            min-height: 42px;
-            padding: .375rem 2.25rem .375rem .75rem;
-            border: 1px solid #ced4da;
-            border-radius: .375rem;
-            background-color: #fff;
-            color: #495057;
-            font-size: 1rem;
-            line-height: 1.5;
-            cursor: pointer;
-        }
-        #registrarCompraFisicaModal .form-select:focus {
-            border-color: #86b7fe;
-            outline: 0;
-            box-shadow: 0 0 0 .2rem rgba(13, 110, 253, .2);
-        }
-        #registrarCompraFisicaModal #agregarPago {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            min-height: 42px;
-            margin: 0 !important;
-            padding: 8px 16px;
-            border: 1px solid #0d6efd;
-            border-radius: 6px;
-            background: #0d6efd;
-            color: #fff;
-            font-size: 14px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: background-color .15s ease, border-color .15s ease;
-        }
-        #registrarCompraFisicaModal #agregarPago:hover {
-            border-color: #0a58ca;
-            background: #0b5ed7;
-        }
-        #registrarCompraFisicaModal .bloque-pago {
-            position: relative;
-            margin-bottom: 16px;
-            padding: 20px;
-            border: 1px solid #d7deea;
-            border-radius: 12px;
-            background: #f8fafc;
-        }
-        #registrarCompraFisicaModal .btn-quitar-pago {
-            position: absolute;
-            top: 10px;
-            right: 10px;
-            z-index: 1;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            min-height: 34px;
-            padding: 6px 12px;
-            border: 1px solid #dc3545;
-            border-radius: 6px;
-            background: #dc3545;
-            color: #fff;
-            font-size: 13px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: background-color .15s ease, border-color .15s ease;
-        }
-        #registrarCompraFisicaModal .btn-quitar-pago:hover {
-            border-color: #b02a37;
-            background: #bb2d3b;
-        }
-        #registrarCompraFisicaModal .btn-quitar-pago:focus-visible {
-            outline: 3px solid rgba(220, 53, 69, .3);
-            outline-offset: 2px;
-        }
-        #registrarCompraFisicaModal .btn-quitar-pago[hidden] { display: none; }
-        #registrarCompraFisicaModal .modal-footer .boton-form,
-        #registrarCompraFisicaModal .modal-footer .boton-reset {
-            width: 120px;
-            height: 42px;
-            margin: 0;
-            padding: 0 16px;
-            font-size: 15px;
-            line-height: 1;
-        }
-        .modal-detalles .table-responsive { overflow-x: auto; }
+    .table-responsive { overflow-x: auto; }
         
-        #modalComprobanteVenta {
-            position: fixed;
-            inset: 0;
-            z-index: 2010;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            padding: 24px;
-            background: rgba(15, 23, 42, .82);
-        }
-        #modalComprobanteVenta.mostrar { display: flex; }
-        #modalComprobanteVenta .comprobante-modal-contenido {
-            position: relative;
-            display: flex;
-            flex-direction: column;
-            width: min(100%, 1000px);
-            max-height: 92vh;
-            overflow: hidden;
-            border-radius: 14px;
-            background: #fff;
-            box-shadow: 0 16px 48px rgba(0, 0, 0, .35);
-        }
-        #modalComprobanteVenta .comprobante-modal-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 14px 20px;
-            color: #fff;
-            background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);
-        }
-        #modalComprobanteVenta .comprobante-modal-header h3 {
-            margin: 0;
-            font-size: 1.1rem;
-        }
-        #modalComprobanteVenta .comprobante-modal-cerrar {
-            padding: 0 4px;
-            border: 0;
-            color: #fff;
-            background: transparent;
-            font-size: 30px;
-            line-height: 1;
-            cursor: pointer;
-        }
-        #imagenComprobanteVenta {
-            display: block;
-            max-width: 100%;
-            max-height: calc(92vh - 60px);
-            margin: auto;
-            object-fit: contain;
-        }
-        .comprafisica-section { margin-top: 0; }
-        .comprafisica-section .section-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 16px;
-            margin: 0 0 20px;
-            padding: 22px 26px;
-            background: #fff;
-            border: 1px solid #e8edf4;
-            border-radius: 16px;
-            box-shadow: 0 2px 12px rgba(0, 0, 0, .06);
-        }
-        .comprafisica-section .section-header h2 {
-            margin: 0;
-            color: #2d3748;
-            font-size: 1.45rem;
-            font-weight: 700;
-        }
-        .comprafisica-section .section-header p {
-            margin: 6px 0 0;
-            color: #718096;
-        }
-        .comprafisica-section .contenedor-tabla {
-            display: block;
-            width: 100%;
-            max-width: none;
-            margin: 0;
-            padding: 24px;
-            overflow: hidden;
-            background: #fff;
-            border: 1px solid #e8edf4;
-            border-radius: 16px;
-            box-shadow: 0 2px 12px rgba(0, 0, 0, .06);
-        }
-        .comprafisica-section .tabla-header { display: none; }
+    #modalComprobanteVenta {
+        position: fixed;
+        inset: 0;
+        z-index: 2010;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: rgba(15, 23, 42, .82);
+    }
+    #modalComprobanteVenta.mostrar { display: flex; }
+    #modalComprobanteVenta .comprobante-modal-contenido {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        width: min(100%, 1000px);
+        max-height: 92vh;
+        overflow: hidden;
+        border-radius: 14px;
+        background: #fff;
+        box-shadow: 0 16px 48px rgba(0, 0, 0, .35);
+    }
+    #modalComprobanteVenta .comprobante-modal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 20px;
+        color: #fff;
+        background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);
+    }
+    #modalComprobanteVenta .comprobante-modal-header h3 {
+        margin: 0;
+        font-size: 1.1rem;
+    }
+    #modalComprobanteVenta .comprobante-modal-cerrar {
+        padding: 0 4px;
+        border: 0;
+        color: #fff;
+        background: transparent;
+        font-size: 30px;
+        line-height: 1;
+        cursor: pointer;
+    }
 
-        .modal-registrar .modal-content form { padding: 20px 28px; }
-        .modal-registrar .modal-header {
-            position: sticky;
-            top: 0;
-            z-index: 2;
-            background: #fff;
-        }
-        #modalp .modal-content { max-width: 900px; padding: 20px; }
-        #modalp .modal-dialog { max-width: 900px; }
-        @media (max-width: 767px) {
-            .comprafisica-section .section-header { padding: 18px; }
-            .comprafisica-section .contenedor-tabla { padding: 14px; }
-            .modal-registrar .modal-content form { padding: 16px; }
-            .grupo-form { flex-direction: column; }
-        }
-    </style>
+    #imagenComprobanteVenta {
+        display: block;
+        max-width: 100%;
+        max-height: calc(92vh - 60px);
+        margin: auto;
+        object-fit: contain;
+    }
+    #modalp .modal-content { max-width: 900px; padding: 20px; }
+    #modalp .modal-dialog { max-width: 900px; }
+</style>
 
 <input type="hidden" id="tasa" value="<?= htmlspecialchars((string)($data['monitors']['bcv']['price'] ?? 0), ENT_QUOTES, 'UTF-8') ?>">
 <script type="application/json" id="comprafisica-config"><?= json_encode(
@@ -432,7 +224,7 @@ ob_start();
                         </td>
                         <td class="action-buttons">
                             <button
-                                class="btn-detalle btn-action btn-detallar"
+                                class="btn-action btn-detallar"
                                 title="Detallar Ventas Presenciales"
                                 data-id="<?= htmlspecialchars($compra['id_factura']) ?>"
                                 data-productos="<?= htmlspecialchars(json_encode($compra['productos'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>"
