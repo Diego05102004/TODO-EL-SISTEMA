@@ -239,8 +239,9 @@ const sampleProducts = {
   ]
 };
 
-export const useProducts = () => {
+export const useProducts = ({ page, perPage } = {}) => {
   const [products, setProducts] = useState({});
+  const [pagination, setPagination] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -254,7 +255,13 @@ export const useProducts = () => {
 
       try {
         console.log('[useProducts] Consultando productos en la API');
-        const response = await InvocarMetodo('productos.php', 'default');
+        // Paginación opcional: sin page/perPage la API devuelve el catálogo
+        // completo (contrato anterior). Con ellos devuelve 'pagination' meta.
+        const requestParams = {};
+        if (Number.isInteger(page) && page > 0) requestParams.page = page;
+        if (Number.isInteger(perPage) && perPage > 0) requestParams.per_page = perPage;
+
+        const response = await InvocarMetodo('productos.php', 'default', requestParams);
         const apiProducts = response?.data?.productos;
         const apiCombos = response?.data?.combos;
 
@@ -265,16 +272,19 @@ export const useProducts = () => {
         const adaptedProducts = apiProducts.map(adaptProduct);
         const adaptedCombos = apiCombos.map(adaptCombo);
         const groupedProducts = groupProductsByCategory(adaptedProducts);
+        // Los combos solo llegan en la primera página (o sin paginación);
+        // se inicializa siempre como array para no romper a las pantallas.
         groupedProducts.combos = adaptedCombos;
+        if (isActive) {
+          setProducts(groupedProducts);
+          setPagination(response?.data?.pagination ?? null);
+        }
         console.log('[useProducts] Productos recibidos:', {
           total: adaptedProducts.length + adaptedCombos.length,
           productos: adaptedProducts.length,
           combos: adaptedCombos.length,
           categorias: Object.keys(groupedProducts),
         });
-        if (isActive) {
-          setProducts(groupedProducts);
-        }
       } catch (err) {
         const message = err?.message || 'Error al cargar los productos';
         console.error('[useProducts] Error al cargar productos desde la API:', err);
@@ -293,7 +303,7 @@ export const useProducts = () => {
     return () => {
       isActive = false;
     };
-  }, [reloadKey]);
+  }, [reloadKey, page, perPage]);
 
   const refetch = () => setReloadKey((currentKey) => currentKey + 1);
 
@@ -313,6 +323,7 @@ export const useProducts = () => {
 
   return { 
     products, 
+    pagination,
     loading, 
     error, 
     refetch,

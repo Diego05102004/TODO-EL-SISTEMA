@@ -561,6 +561,7 @@ class Comprafisica extends BD{
                         m.nombre_modelo AS modelo,
                         mar.nombre_marca AS marca,
                         p.serial,
+                        p.imagen,
                         p.precio,
                         fd.cantidad
                     FROM tbl_factura_detalle fd
@@ -673,39 +674,29 @@ class Comprafisica extends BD{
     }
     private function list_productos() {
         return $this->ejecutarConConexionSegura(function($pdo) {
-            $resultado = $pdo->query("SELECT p.id_producto, p.nombre_producto, m.nombre_modelo, mar.nombre_marca, p.serial,p.precio
-                FROM tbl_productos AS p 
-                INNER JOIN tbl_modelos AS m ON p.id_modelo = m.id_modelo 
-                INNER JOIN tbl_marcas AS mar ON m.id_marca = mar.id_marca;");
-            
-            if($resultado){
-                $respuesta = '';
-                $totalColumnas = 6; // Número de columnas de la tabla
-                $totalFilas = 0;
-                foreach($resultado as $r){
-                    $respuesta .= "<tr style='cursor:pointer' onclick='colocaproducto(this);'>";
-                    $respuesta .= "<td style='display:none'>{$r['id_producto']}</td>";
-                    $respuesta .= "<td>{$r['id_producto']}</td>";
-                    $respuesta .= "<td>{$r['nombre_producto']}</td>";
-                    $respuesta .= "<td>{$r['nombre_modelo']}</td>";
-                    $respuesta .= "<td>{$r['nombre_marca']}</td>";
-                    $respuesta .= "<td>{$r['precio']}</td>";
-                    $respuesta .= "</tr>";
-                    $totalFilas++;
-                }
-                
-                $modalSize = 'modal-md';
-                if ($totalFilas > 8) {
-                    $modalSize = 'modal-lg';
-                }
-                if ($totalFilas > 20) {
-                    $modalSize = 'modal-xl';
-                }
+            $stmt = $pdo->query('CALL sp_listar_productos_compra_presencial()');
+            $productos = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            $stmt->closeCursor();
+
+            $respuesta = '';
+            foreach ($productos as $producto) {
+                $respuesta .= "<tr style='cursor:pointer' onclick='colocaproducto(this);'>";
+                $respuesta .= "<td style='display:none'>" . htmlspecialchars((string)$producto['id_producto'], ENT_QUOTES, 'UTF-8') . "</td>";
+                $respuesta .= "<td>" . htmlspecialchars((string)$producto['id_producto'], ENT_QUOTES, 'UTF-8') . "</td>";
+                $respuesta .= "<td>" . htmlspecialchars((string)$producto['nombre_producto'], ENT_QUOTES, 'UTF-8') . "</td>";
+                $respuesta .= "<td>" . htmlspecialchars((string)$producto['nombre_modelo'], ENT_QUOTES, 'UTF-8') . "</td>";
+                $respuesta .= "<td>" . htmlspecialchars((string)$producto['nombre_marca'], ENT_QUOTES, 'UTF-8') . "</td>";
+                $respuesta .= "<td>" . htmlspecialchars((string)$producto['precio'], ENT_QUOTES, 'UTF-8') . "</td>";
+                $respuesta .= "</tr>";
             }
+
+            $totalFilas = count($productos);
+            $modalSize = $totalFilas > 20 ? 'modal-xl' : ($totalFilas > 8 ? 'modal-lg' : 'modal-md');
+
             $r = [
                 'resultado' => 'listado',
                 'mensaje' => $respuesta,
-                'modalSize' => isset($modalSize) ? $modalSize : 'modal-md'
+                'modalSize' => $modalSize
             ];
             return $r;
         });
@@ -717,28 +708,11 @@ class Comprafisica extends BD{
 
     private function buscar_clientes($query) {
         $resultado = $this->ejecutarConConexionSegura(function($pdo) use ($query) {
-            $sql = "SELECT id_clientes, nombre, cedula, telefono 
-                    FROM tbl_clientes 
-                    WHERE activo = 1 
-                    AND (nombre LIKE :query OR cedula LIKE :query)
-                    ORDER BY 
-                        CASE 
-                            WHEN nombre LIKE :query_exact THEN 1
-                            WHEN cedula LIKE :query_exact THEN 2
-                            ELSE 3
-                        END,
-                        nombre
-                    LIMIT 20";
-            
-            $stmt = $pdo->prepare($sql);
-            $searchTerm = "%$query%";
-            $exactTerm = "$query%";
-            
-            $stmt->execute([
-                ':query' => $searchTerm,
-                ':query_exact' => $exactTerm
-            ]);
+            $stmt = $pdo->prepare('CALL sp_buscar_clientes_compra_presencial(:query)');
+            $stmt->bindValue(':query', (string)$query, PDO::PARAM_STR);
+            $stmt->execute();
             $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            $stmt->closeCursor();
             return $rows;
         });
         
@@ -796,202 +770,71 @@ class Comprafisica extends BD{
     }
     private function g_Compras() {
         $resultado = $this->ejecutarConConexionSegura(function($pdo) {
-            $sql = "SELECT
-                    d.id_despachos,
-                    d.id_despachos AS id_factura,
-                    d.fecha_despacho AS fecha_factura,
-                    d.estado AS estatus,
-                    c.id_clientes,
-                    c.cedula,
-                    c.nombre AS nombre_cliente,
-                    c.direccion,
-                    c.telefono,
-                    c.correo,
-                    COALESCE(
-                        (
-                            SELECT ie.monto
-                            FROM tbl_ingresos_egresos ie
-                            WHERE ie.tipo = 'ingreso'
-                                AND ie.estado = 1
-                                AND ie.id_despacho = d.id_despachos
-                                AND ie.descripcion LIKE 'Venta presencial #%'
-                            ORDER BY ie.id_finanzas DESC
-                            LIMIT 1
-                        ),
-                        (
-                            SELECT SUM(p.precio * dd.cantidad)
-                            FROM tbl_despacho_detalle dd
-                            INNER JOIN tbl_productos p ON p.id_producto = dd.id_producto
-                            WHERE dd.id_despacho = d.id_despachos
-                        ),
-                        0
-                    ) AS total_usd
-                FROM tbl_despachos d
-                INNER JOIN tbl_clientes c ON d.id_clientes = c.id_clientes
-                WHERE d.tipocompra = 'Presencial'
-                ORDER BY d.fecha_despacho DESC, d.id_despachos DESC";
-
-            $stmt = $pdo->query($sql);
+            $stmt = $pdo->query('CALL sp_consultar_compras_presenciales()');
             $compras = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            $productosPorCompra = [];
+            $pagosPorCompra = [];
+
+            if ($stmt->nextRowset()) {
+                foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $producto) {
+                    $idCompra = (string)$producto['clave_compra'];
+                    unset($producto['clave_compra'], $producto['id_factura']);
+                    $productosPorCompra[$idCompra][] = $producto;
+                }
+            }
+            if ($stmt->nextRowset()) {
+                foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $pago) {
+                    $idCompra = (string)$pago['clave_compra'];
+                    unset($pago['clave_compra'], $pago['id_factura']);
+                    foreach (['cuenta', 'referencia'] as $campoCifrado) {
+                        if (empty($pago[$campoCifrado])) {
+                            continue;
+                        }
+                        try {
+                            $pago[$campoCifrado] = $this->encryption->decrypt($pago[$campoCifrado]);
+                        } catch (\Throwable $e) {
+                            error_log('[COMPRFISICA] No se pudo descifrar ' . $campoCifrado . ' de un pago: ' . $e->getMessage());
+                        }
+                    }
+                    $pagosPorCompra[$idCompra][] = $pago;
+                }
+            }
+            $stmt->closeCursor();
+
             if ($compras === []) {
-                return [
-                    'compras' => [],
-                    'productos' => [],
-                    'pagos' => []
-                ];
+                return [];
             }
-
-            $idsDespachos = array_map(function($compra) {
-                return (int)$compra['id_despachos'];
-            }, $compras);
-            $placeholders = implode(', ', array_fill(0, count($idsDespachos), '?'));
-
-            $stmtProductos = $pdo->prepare("SELECT
-                    dd.id_despacho,
-                    p.id_producto,
-                    p.id_producto AS codigo,
-                    p.nombre_producto AS nombre,
-                    p.descripcion_producto AS descripcion,
-                    m.nombre_modelo AS modelo,
-                    mar.nombre_marca AS marca,
-                    p.serial,
-                    p.precio,
-                    dd.cantidad
-                FROM tbl_despacho_detalle dd
-                INNER JOIN tbl_productos p ON p.id_producto = dd.id_producto
-                LEFT JOIN tbl_modelos m ON m.id_modelo = p.id_modelo
-                LEFT JOIN tbl_marcas mar ON mar.id_marca = m.id_marca
-                WHERE dd.id_despacho IN ($placeholders)
-                ORDER BY dd.id_despacho, p.nombre_producto");
-            $stmtProductos->execute($idsDespachos);
-
-            $productosPorDespacho = [];
-            foreach ($stmtProductos->fetchAll(PDO::FETCH_ASSOC) as $producto) {
-                $idDespacho = (int)$producto['id_despacho'];
-                unset($producto['id_despacho']);
-                $productosPorDespacho[$idDespacho][] = $producto;
-            }
-
-            $stmtFacturas = $pdo->prepare("SELECT
-                    ie.id_despacho,
-                    CAST(SUBSTRING_INDEX(SUBSTRING_INDEX(ie.descripcion, '#', -1), ' - ', 1) AS UNSIGNED) AS id_factura
-                FROM tbl_ingresos_egresos ie
-                WHERE ie.id_despacho IN ($placeholders)
-                    AND ie.tipo = 'ingreso'
-                    AND ie.estado = 1
-                    AND ie.descripcion LIKE 'Venta presencial #%'
-                ORDER BY ie.id_finanzas");
-            $stmtFacturas->execute($idsDespachos);
-
-            $facturasPorDespacho = [];
-            foreach ($stmtFacturas->fetchAll(PDO::FETCH_ASSOC) as $factura) {
-                $idDespacho = (int) $factura['id_despacho'];
-                $idFactura = (int) $factura['id_factura'];
-                if ($idDespacho > 0 && $idFactura > 0) {
-                    $facturasPorDespacho[$idDespacho] = $idFactura;
-                }
-            }
-
-            $pagosPorDespacho = [];
-            $idsFacturas = array_values(array_unique(array_filter(
-                array_map('intval', array_values($facturasPorDespacho)),
-                function ($idFactura) {
-                    return $idFactura > 0;
-                }
-            )));
-            if ($idsFacturas !== []) {
-                $placeholdersFacturas = implode(', ', array_fill(0, count($idsFacturas), '?'));
-                $stmtPagos = $pdo->prepare("SELECT
-                        dp.id_factura,
-                        dp.id_detalles AS id_detalles,
-                        dp.id_cuenta,
-                        c.nombre_banco AS cuenta,
-                        dp.referencia,
-                        dp.fecha,
-                        dp.tipo,
-                        dp.monto,
-                        COALESCE(dp.comprobante, '') AS comprobante,
-                        COALESCE(dp.estatus, '') AS estatus,
-                        COALESCE(dp.observaciones, '') AS observaciones
-                    FROM tbl_detalles_pago dp
-                    LEFT JOIN tbl_cuentas c ON c.id_cuenta = dp.id_cuenta
-                    WHERE dp.id_factura IN ($placeholdersFacturas)
-                    ORDER BY dp.id_factura, dp.id_detalles");
-                $stmtPagos->execute($idsFacturas);
-
-                $despachosPorFactura = array_flip($facturasPorDespacho);
-                foreach ($stmtPagos->fetchAll(PDO::FETCH_ASSOC) as $pago) {
-                    $idFactura = (int)$pago['id_factura'];
-                    if (!isset($despachosPorFactura[$idFactura])) {
-                        continue;
-                    }
-                    $idDespacho = (int)$despachosPorFactura[$idFactura];
-                    unset($pago['id_factura']);
-                    if (!empty($pago['cuenta'])) {
-                        try {
-                            $pago['cuenta'] = $this->encryption->decrypt($pago['cuenta']);
-                        } catch (\Throwable $e) {
-                            error_log('[COMPRFISICA] No se pudo descifrar la cuenta de un pago: ' . $e->getMessage());
-                        }
-                    }
-                    if (!empty($pago['referencia'])) {
-                        try {
-                            $pago['referencia'] = $this->encryption->decrypt($pago['referencia']);
-                        } catch (\Throwable $e) {
-                            error_log('[COMPRFISICA] No se pudo descifrar una referencia de pago: ' . $e->getMessage());
-                        }
-                    }
-                    $pagosPorDespacho[$idDespacho][] = $pago;
-                }
-            }
-
+            $compras = $this->encryption->decryptResults(
+                $compras,
+                array_merge(self::CAMPOS_CIFRADOS_CLIENTES, ['nombre_cliente'])
+            );
             foreach ($compras as &$compra) {
-                $idDespacho = (int)$compra['id_despachos'];
-                if (isset($facturasPorDespacho[$idDespacho])) {
-                    $compra['id_factura'] = $facturasPorDespacho[$idDespacho];
-                }
+                $idCompra = (string)$compra['clave_compra'];
+                unset($compra['clave_compra']);
+                $compra['total_usd'] = round((float)($compra['total_usd'] ?? 0), 2);
+                $compra['productos'] = $this->serializarFragmentosJson($productosPorCompra[$idCompra] ?? []);
+                $compra['pagos'] = $this->serializarFragmentosJson($pagosPorCompra[$idCompra] ?? []);
             }
             unset($compra);
 
-            return [
-                'compras' => $this->encryption->decryptResults(
-                    $compras,
-                    array_merge(self::CAMPOS_CIFRADOS_CLIENTES, ['nombre_cliente'])
-                ),
-                'productos' => $productosPorDespacho,
-                'pagos' => $pagosPorDespacho
-            ];
+            return $compras;
         });
 
-        if (empty($resultado)) {
-            return [];
+        return $resultado;
+    }
+
+    private function serializarFragmentosJson(array $valores): string {
+        if ($valores === []) {
+            return '';
         }
-
-        $serializarFragmentosJson = function(array $valores): string {
-            if ($valores === []) {
-                return '';
-            }
-            $json = json_encode(
-                $valores,
-                JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE
-            );
-            if ($json === false) {
-                throw new \RuntimeException('No se pudieron serializar los detalles de una compra presencial.');
-            }
-            return substr($json, 1, -1);
-        };
-
-        foreach ($resultado['compras'] as &$compra) {
-            $idDespacho = (int)$compra['id_despachos'];
-            $productos = $resultado['productos'][$idDespacho] ?? [];
-            $pagos = $resultado['pagos'][$idDespacho] ?? [];
-            $compra['total_usd'] = round((float)$compra['total_usd'], 2);
-            $compra['productos'] = $serializarFragmentosJson($productos);
-            $compra['pagos'] = $serializarFragmentosJson($pagos);
+        $json = json_encode(
+            $valores,
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE
+        );
+        if ($json === false) {
+            throw new \RuntimeException('No se pudieron serializar los detalles de una compra presencial.');
         }
-        unset($compra);
-
-        return $resultado['compras'];
+        return substr($json, 1, -1);
     }
 
     public function getdespacho() {

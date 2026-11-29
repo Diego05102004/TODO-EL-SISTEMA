@@ -1949,8 +1949,37 @@ class Productos extends BD{
         return $producto;
     }
     
+    /**
+     * Normaliza los parámetros de paginación de la API móvil.
+     * Retrocompatible: si no se envían 'page'/'per_page', devuelve null
+     * y el endpoint conserva el comportamiento anterior (lista completa).
+     *
+     * @return array{page:int,per_page:int,offset:int}|null
+     */
+    private function api_paginationParams($data) {
+        $page = isset($data['page']) ? (int) $data['page'] : (isset($data['pagina']) ? (int) $data['pagina'] : 0);
+        $perPage = isset($data['per_page']) ? (int) $data['per_page']
+            : (isset($data['limit']) ? (int) $data['limit'] : 0);
+
+        if ($page < 1 || $perPage < 1) {
+            return null;
+        }
+
+        // Límites duros para proteger memoria del servidor y del dispositivo.
+        $perPage = min($perPage, 100);
+        $page = min($page, 10000);
+
+        return [
+            'page' => $page,
+            'per_page' => $perPage,
+            'offset' => ($page - 1) * $perPage,
+        ];
+    }
+
     private function api_obtenerTodosProductos($data) {
-        return $this->ejecutarConConexionSegura(function($pdo) use ($data) {
+        $pagination = $this->api_paginationParams($data);
+
+        return $this->ejecutarConConexionSegura(function($pdo) use ($data, $pagination) {
             $sql = "SELECT p.*, c.nombre_categoria, mo.nombre_modelo,
                            mo.id_marca, m.nombre_marca
                     FROM tbl_productos p 
@@ -1959,21 +1988,55 @@ class Productos extends BD{
                     LEFT JOIN tbl_marcas m ON mo.id_marca = m.id_marca
                     WHERE p.estado = 'habilitado'
                     ORDER BY p.nombre_producto ASC";
-            
-            $stmt = $pdo->query($sql);
+
+            $params = [];
+            $total = null;
+
+            if ($pagination !== null) {
+                $countStmt = $pdo->prepare(
+                    "SELECT COUNT(*) FROM tbl_productos p WHERE p.estado = 'habilitado'"
+                );
+                $countStmt->execute();
+                $total = (int) $countStmt->fetchColumn();
+                $sql .= " LIMIT :limit OFFSET :offset";
+                $params[':limit'] = $pagination['per_page'];
+                $params[':offset'] = $pagination['offset'];
+            }
+
+            $stmt = $pdo->prepare($sql);
+            foreach ($params as $key => $value) {
+                $stmt->bindValue($key, $value, PDO::PARAM_INT);
+            }
+            $stmt->execute();
             $productos = [];
             
             while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
                 $productos[] = $this->formatearProductoMovil($pdo, $row);
             }
             
-            $combos = $this->obtenerCombosDisponiblesMovil();
+            // Los combos se incluyen completos solo en la primera página (o sin paginación)
+            // para no duplicar payload en cada página.
+            $combos = ($pagination === null || $pagination['page'] === 1)
+                ? $this->obtenerCombosDisponiblesMovil()
+                : [];
             
-            return [
+            $response = [
                 'productos' => $productos,
                 'combos' => $combos,
-                'total' => count($productos) + count($combos)
+                'total' => $total !== null ? $total : count($productos) + count($combos)
             ];
+
+            if ($pagination !== null) {
+                $response['pagination'] = [
+                    'page' => $pagination['page'],
+                    'per_page' => $pagination['per_page'],
+                    'total_items' => $total,
+                    'total_pages' => (int) ceil($total / $pagination['per_page']),
+                    'has_next' => ($pagination['offset'] + count($productos)) < $total,
+                ];
+            }
+
+            return $response;
         });
     }
     
@@ -2027,12 +2090,13 @@ class Productos extends BD{
     
     private function api_obtenerProductosPorCategoria($data) {
         $categoria = isset($data['categoria']) ? intval($data['categoria']) : 0;
+        $pagination = $this->api_paginationParams($data);
         
         if ($categoria <= 0) {
             throw new Exception('ID de categoría inválido');
         }
         
-        return $this->ejecutarConConexionSegura(function($pdo) use ($categoria) {
+        return $this->ejecutarConConexionSegura(function($pdo) use ($categoria, $pagination) {
             $sql = "SELECT p.*, c.nombre_categoria, mo.nombre_modelo,
                            mo.id_marca, m.nombre_marca
                     FROM tbl_productos p 
@@ -2041,9 +2105,25 @@ class Productos extends BD{
                     LEFT JOIN tbl_marcas m ON mo.id_marca = m.id_marca
                     WHERE p.id_categoria = :categoria AND p.estado = 'habilitado'
                     ORDER BY p.nombre_producto ASC";
-            
+
+            $total = null;
+            if ($pagination !== null) {
+                $countStmt = $pdo->prepare(
+                    "SELECT COUNT(*) FROM tbl_productos p
+                     WHERE p.id_categoria = :categoria AND p.estado = 'habilitado'"
+                );
+                $countStmt->bindValue(':categoria', $categoria, PDO::PARAM_INT);
+                $countStmt->execute();
+                $total = (int) $countStmt->fetchColumn();
+                $sql .= " LIMIT :limit OFFSET :offset";
+            }
+
             $stmt = $pdo->prepare($sql);
-            $stmt->bindParam(':categoria', $categoria, PDO::PARAM_INT);
+            $stmt->bindValue(':categoria', $categoria, PDO::PARAM_INT);
+            if ($pagination !== null) {
+                $stmt->bindValue(':limit', $pagination['per_page'], PDO::PARAM_INT);
+                $stmt->bindValue(':offset', $pagination['offset'], PDO::PARAM_INT);
+            }
             $stmt->execute();
             
             $productos = [];
@@ -2051,12 +2131,24 @@ class Productos extends BD{
             while ($row = $stmt->fetch(PDO::FETCH_ASSOC)) {
                 $productos[] = $this->formatearProductoMovil($pdo, $row);
             }
-            
-            return [
+
+            $response = [
                 'productos' => $productos,
-                'total' => count($productos),
+                'total' => $total !== null ? $total : count($productos),
                 'categoria_id' => $categoria
             ];
+
+            if ($pagination !== null) {
+                $response['pagination'] = [
+                    'page' => $pagination['page'],
+                    'per_page' => $pagination['per_page'],
+                    'total_items' => $total,
+                    'total_pages' => (int) ceil($total / $pagination['per_page']),
+                    'has_next' => ($pagination['offset'] + count($productos)) < $total,
+                ];
+            }
+
+            return $response;
         });
     }
     
