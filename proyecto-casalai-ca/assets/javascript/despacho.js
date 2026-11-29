@@ -111,7 +111,7 @@ $(document).ready(function () {
     });
 
     // Botón de ayuda dentro de modales
-    $(document).off('click.ayuda-modal', '.btn-ayuda-modal').on('click.ayuda-modal', '.btn-ayuda-modal', function(e) {
+    $(document).off('click.ayuda-modal', '.btn-ayuda-modal, .btn-help').on('click.ayuda-modal', '.btn-ayuda-modal, .btn-help', function(e) {
         e.preventDefault();
         const contexto = $(this).data('contexto');
         console.log('Clic en botón de ayuda modal con contexto:', contexto);
@@ -363,7 +363,7 @@ $(document).ready(function () {
         `
                 <tr>
                 <td>
-                <button type="button" class="btn-eliminar-pr" onclick="borrarp(this)">Eliminar</button>
+                <button type="button" class="btn-eliminar-pr">Eliminar</button>
                 </td>
                 <td style="display:none">
                     <input type="text" name="producto[]" style="display:none"
@@ -398,101 +398,329 @@ $(document).ready(function () {
 
     //fin de funcion modifica subtotal
 
-    //funcion para eliminar linea de detalle de ventas
-    function borrarp(boton) {
-    $(boton).closest("tr").remove();
+    $(document).on('click', '.btn-eliminar-pr', function () {
+        $(this).closest('tr').remove();
+    });
+
+    const dispatchTable = document.querySelector('table.table-info');
+    let activeDispatchRow = null;
+    let activeDispatchStatusButton = null;
+    let activeDispatchCancelButton = null;
+
+    function showDispatchModal(id) {
+        const modal = document.getElementById(id);
+        if (!modal) return;
+        modal.style.display = 'block';
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('modal-open');
     }
 
-    function anularFilaDespacho(idDespacho) {
-        const tabla = $('#tablaConsultas').DataTable();
-        const fila = $(`#tablaConsultas tbody tr[data-id="${idDespacho}"]`).addClass('anulada');
-        tabla.row(fila).remove().draw();
+    function closeDispatchModal(id) {
+        const modal = document.getElementById(id);
+        if (!modal) return;
+        modal.style.display = 'none';
+        modal.setAttribute('aria-hidden', 'true');
+        if (!Array.from(document.querySelectorAll('.modal-container')).some(function (openModal) {
+            return openModal.style.display === 'block';
+        })) {
+            document.body.classList.remove('modal-open');
+        }
     }
 
-    $(document).on('click', '.btn-anular', function (e) {
-        e.preventDefault();
-        Swal.fire({
-            title: '¿Está seguro?',
-            text: "¡No podrás revertir esto!",
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#3085d6',
-            cancelButtonColor: '#d33',
-            confirmButtonText: 'Sí, anularlo!'
-        }).then((result) => {
-            if (result.isConfirmed) {
-                var idDespacho = $(this).data('id-despacho');
+    function formatDispatchDate(value) {
+        if (!value) return 'No disponible';
+        const datePart = String(value).match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (datePart) return datePart[3] + '/' + datePart[2] + '/' + datePart[1];
+        const date = new Date(value);
+        return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleDateString('es-VE');
+    }
 
-                var datos = new FormData();
-                datos.append('accion', 'anular');
-                datos.append('id_despachos', idDespacho);
+    function setDispatchDetails(button) {
+        const setText = function (id, value) {
+            const element = document.getElementById(id);
+            if (element) element.textContent = value == null || value === '' ? 'No disponible' : String(value);
+        };
+        const rawProducts = button.getAttribute('data-productos') || '[]';
+        let products;
+        try {
+            products = JSON.parse(rawProducts);
+        } catch (error) {
+            console.error('No se pudieron leer los productos del despacho.', error);
+            throw new Error('No se pudo cargar el detalle de productos.');
+        }
+        if (!Array.isArray(products)) {
+            throw new Error('El detalle de productos del despacho tiene un formato inválido.');
+        }
 
-                $.ajax({
-                    url: '',
-                    type: 'POST',
-                    data: datos,
-                    processData: false,
-                    contentType: false,
-                    dataType: 'json',
-                    success: function (respuesta) {
-                        if (respuesta.status === 'success') {
-                            Swal.fire(
-                                'Anulado!',
-                                'El despacho ha sido anulado.',
-                                'success'
-                            );
-                            anularFilaDespacho(idDespacho);
-                        } else {
-                            Swal.fire('Error', respuesta.message || 'Error al anular el despacho', 'error');
-                        }
-                    },
-                    error: function () {
-                        Swal.fire('Error', 'Error en la solicitud AJAX', 'error');
-                    }
-                });
-            }
+        setText('viewFecha', formatDispatchDate(button.dataset.fecha));
+        setText('viewCliente', button.dataset.cliente);
+        setText('viewCedula', button.dataset.cedula);
+        setText('viewTipoCompra', button.dataset.tipocompra);
+        setText('viewEstatus', button.dataset.estatus);
+
+        const productsBody = document.getElementById('viewProductos');
+        if (!productsBody) throw new Error('No se encontró la tabla de productos del despacho.');
+        productsBody.replaceChildren();
+        let total = 0;
+        products.forEach(function (product) {
+            const quantity = Number(product.cantidad) || 0;
+            const price = Number(product.precio_unitario ?? product.precio) || 0;
+            const subtotal = Number(product.subtotal) || quantity * price;
+            total += subtotal;
+            const row = document.createElement('tr');
+            [
+                product.producto || product.nombre_producto || '',
+                product.codigo || product.id_producto || '',
+                product.marca || product.nombre_marca || '',
+                product.modelo || product.nombre_modelo || '',
+                product.serial || '',
+                quantity,
+                '$' + price.toFixed(2),
+                '$' + subtotal.toFixed(2)
+            ].forEach(function (value) {
+                const cell = document.createElement('td');
+                cell.textContent = String(value);
+                row.appendChild(cell);
+            });
+            productsBody.appendChild(row);
+        });
+
+        if (!products.length) {
+            const row = document.createElement('tr');
+            const cell = document.createElement('td');
+            cell.colSpan = 8;
+            cell.textContent = 'Este despacho no tiene productos asociados.';
+            row.appendChild(cell);
+            productsBody.appendChild(row);
+        }
+        const amount = Number(button.dataset.valorTotal);
+        const totalValue = Number.isFinite(amount) ? amount : total;
+        const subtotalElement = document.getElementById('viewSubtotal');
+        const dispatchTotalElement = document.getElementById('viewTotal');
+        if (subtotalElement) subtotalElement.textContent = '$' + total.toFixed(2);
+        if (dispatchTotalElement) dispatchTotalElement.textContent = '$' + totalValue.toFixed(2);
+    }
+
+    function openDispatchDetails(button) {
+        try {
+            setDispatchDetails(button);
+            showDispatchModal('viewModal');
+        } catch (error) {
+            Swal.fire('No se pudieron cargar los detalles', error.message, 'error');
+        }
+    }
+
+    function openDispatchStatus(button) {
+        activeDispatchStatusButton = button;
+        activeDispatchRow = button.closest('tr');
+        if (!activeDispatchRow) return;
+        const date = document.getElementById('statusFecha');
+        const client = document.getElementById('statusClientName');
+        const cedula = document.getElementById('statusClientCedula');
+        const status = activeDispatchRow.querySelector('.role-badge');
+        if (!status || status.textContent.trim() !== 'Por Despachar') {
+            Swal.fire('No se puede cambiar el estatus', 'Solo se pueden marcar despachos pendientes.', 'warning');
+            return;
+        }
+        if (date) date.textContent = formatDispatchDate(button.dataset.fecha);
+        if (client) client.textContent = button.dataset.cliente || '';
+        if (cedula) cedula.textContent = button.dataset.cedula || '';
+        showDispatchModal('despachoStatusModal');
+    }
+
+    function openDispatchCancellation(button) {
+        activeDispatchCancelButton = button;
+        activeDispatchRow = button.closest('tr');
+        if (!activeDispatchRow) return;
+        const date = document.getElementById('anularFechaDespacho');
+        const client = document.getElementById('anularClienteDespacho');
+        const cedula = document.getElementById('anularCedulaDespacho');
+        if (date) date.textContent = formatDispatchDate(button.dataset.fecha);
+        if (client) client.textContent = button.dataset.cliente || '';
+        if (cedula) cedula.textContent = button.dataset.cedula || '';
+        showDispatchModal('anularModal');
+    }
+
+    function invalidateDispatchRow(row) {
+        if ($.fn.DataTable && $.fn.DataTable.isDataTable(dispatchTable)) {
+            $(dispatchTable).DataTable().row(row).invalidate('dom').draw(false);
+        }
+    }
+
+    function updateDispatchSummary() {
+        let rows = Array.from(dispatchTable ? dispatchTable.querySelectorAll('tbody tr[data-id]') : []);
+        if (dispatchTable && $.fn.DataTable && $.fn.DataTable.isDataTable(dispatchTable)) {
+            rows = $(dispatchTable).DataTable().rows().nodes().toArray().filter(function (row) {
+                return row.hasAttribute('data-id');
+            });
+        }
+        const total = rows.length;
+        const pending = rows.filter(function (row) {
+            const badge = row.querySelector('.role-badge');
+            return badge && badge.textContent.trim() === 'Por Despachar';
+        }).length;
+        const completed = rows.filter(function (row) {
+            const badge = row.querySelector('.role-badge');
+            return badge && badge.textContent.trim() === 'Despachado';
+        }).length;
+        const values = [total, pending, completed];
+        document.querySelectorAll('.summary-card').forEach(function (card, index) {
+            const count = values[index];
+            if (count === undefined) return;
+            const valueElement = card.querySelector('.card-value');
+            const percentageElement = card.querySelector('.percentage');
+            const circle = card.querySelector('.circle');
+            const percentage = index === 0 ? 100 : (total ? Math.round((count / total) * 100) : 0);
+            if (valueElement) valueElement.textContent = String(count);
+            if (percentageElement) percentageElement.textContent = percentage + '%';
+            if (circle) circle.setAttribute('stroke-dasharray', percentage + ', 100');
+        });
+    }
+
+    function removeDispatchRow(row) {
+        if ($.fn.DataTable && $.fn.DataTable.isDataTable(dispatchTable)) {
+            $(dispatchTable).DataTable().row(row).remove().draw(false);
+        } else {
+            row.remove();
+        }
+    }
+
+    $(document).on('click', '[data-user-action="details"]', function (event) {
+        event.preventDefault();
+        openDispatchDetails(this);
+    });
+
+    $(document).on('click', '.btn-marcar', function (event) {
+        event.preventDefault();
+        openDispatchStatus(this);
+    });
+
+    $(document).on('click', '.btn-anular', function (event) {
+        event.preventDefault();
+        openDispatchCancellation(this);
+    });
+
+    document.addEventListener('click', function (event) {
+        if (!(event.target instanceof Element)) return;
+        const closeButton = event.target.closest('[data-close-modal]');
+        if (closeButton) {
+            closeDispatchModal(closeButton.dataset.closeModal);
+            return;
+        }
+        ['viewModal', 'despachoStatusModal', 'anularModal'].forEach(function (id) {
+            if (event.target === document.getElementById(id)) closeDispatchModal(id);
         });
     });
 
-    $(document).on('click', '.btn-marcar', function () {
-        const $boton = $(this);
-        const $fila = $boton.closest('tr');
-        const id = $fila.data('id');
-        const estado_actual = $fila.find('.campo-rango').text().trim();
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
+            ['viewModal', 'despachoStatusModal', 'anularModal'].forEach(closeDispatchModal);
+        }
+    });
 
+    $('#confirmDespachoStatus').on('click', function () {
+        if (!activeDispatchRow || !activeDispatchStatusButton) return;
+        const badge = activeDispatchRow.querySelector('.role-badge');
+        const estadoActual = badge ? badge.textContent.trim() : '';
+        if (estadoActual !== 'Por Despachar') {
+            Swal.fire('No se puede cambiar el estatus', 'Este despacho ya no está pendiente.', 'warning');
+            closeDispatchModal('despachoStatusModal');
+            return;
+        }
+
+        const button = this;
+        button.disabled = true;
         $.ajax({
-            url: '',
+            url: window.location.href.split('#')[0],
             type: 'POST',
+            dataType: 'json',
             data: {
                 accion: 'cambiar_estado_despacho',
-                id: id,
-                estado_actual: estado_actual
+                id: activeDispatchRow.dataset.id,
+                estado_actual: estadoActual
             },
-            success: function (resp) {
-                let r = JSON.parse(resp);
-                if (r.status === 'success') {
-                    $fila.find('.campo-rango').text(r.nuevo_estado);
-
-                    if (r.nuevo_estado === 'Despachado') {
-                        $fila.find('.btn-marcar').remove();
-                        $fila.find('.btn-anular').remove();
-                    }
-
-                    Swal.fire('Estado cambiado a "' + r.nuevo_estado + '"');
-
-                    const tabla = $('#tablaConsultas').DataTable();
-                    tabla.order([
-                        [0, 'desc']
-                    ]).draw();
-                } else {
-                    Swal.fire('Error', r.message, 'error');
+            success: function (response) {
+                if (!response || response.status !== 'success') {
+                    Swal.fire('No se pudo cambiar el estatus', response && response.message || 'Error al actualizar el despacho.', 'error');
+                    return;
                 }
+                if (badge) {
+                    badge.textContent = response.nuevo_estado;
+                    badge.dataset.estatus = response.nuevo_estado;
+                }
+                activeDispatchRow.querySelectorAll('.btn-marcar, .btn-anular').forEach(function (action) {
+                    action.remove();
+                });
+                const detailButton = activeDispatchRow.querySelector('[data-user-action="details"]');
+                if (detailButton) detailButton.dataset.estatus = response.nuevo_estado;
+                invalidateDispatchRow(activeDispatchRow);
+                updateDispatchSummary();
+                closeDispatchModal('despachoStatusModal');
+                activeDispatchRow = null;
+                activeDispatchStatusButton = null;
+                Swal.fire('Estatus actualizado', 'El despacho ahora está marcado como despachado.', 'success');
             },
-            error: function () {
-                Swal.fire('Error', 'No se pudo cambiar el estado', 'error');
+            error: function (xhr, textStatus, errorThrown) {
+                console.error('Error al cambiar el estatus del despacho:', textStatus, errorThrown);
+                Swal.fire('Error', 'No se pudo cambiar el estatus del despacho.', 'error');
+            },
+            complete: function () {
+                button.disabled = false;
             }
         });
     });
+
+    $('#confirmarAnulacionDespacho').on('click', function () {
+        if (!activeDispatchRow || !activeDispatchCancelButton) return;
+        const button = this;
+        button.disabled = true;
+        $.ajax({
+            url: window.location.href.split('#')[0],
+            type: 'POST',
+            dataType: 'json',
+            data: {
+                accion: 'anular',
+                id_despachos: activeDispatchRow.dataset.id
+            },
+            success: function (response) {
+                if (!response || response.status !== 'success') {
+                    Swal.fire('No se pudo anular el despacho', response && response.message || 'Error al anular el despacho.', 'error');
+                    return;
+                }
+                const row = activeDispatchRow;
+                closeDispatchModal('anularModal');
+                removeDispatchRow(row);
+                updateDispatchSummary();
+                activeDispatchRow = null;
+                activeDispatchCancelButton = null;
+                Swal.fire('Despacho anulado', response.message || 'El despacho fue anulado correctamente.', 'success');
+            },
+            error: function (xhr, textStatus, errorThrown) {
+                console.error('Error al anular el despacho:', textStatus, errorThrown);
+                Swal.fire('Error', 'No se pudo anular el despacho.', 'error');
+            },
+            complete: function () {
+                button.disabled = false;
+            }
+        });
+    });
+
+    function filterByStatus() {
+        const status = document.getElementById('statusFilter');
+        if (!status || !dispatchTable || !$.fn.DataTable) return;
+        if (!$.fn.DataTable.isDataTable(dispatchTable)) {
+            $(dispatchTable).off('init.dt.dispatchStatusFilter')
+                .one('init.dt.dispatchStatusFilter', filterByStatus);
+            return;
+        }
+
+        const query = status.value === 'pending'
+            ? 'Por Despachar'
+            : status.value === 'processing' ? 'Despachado' : '';
+        $(dispatchTable).DataTable().column(3).search(query, false, true).draw();
+    }
+    window.filterByStatus = filterByStatus;
+    $('#statusFilter').on('change', filterByStatus);
 
     function muestraMensaje(
     tipo = "success",
