@@ -456,7 +456,7 @@ class Despacho extends BD{
     }
 
     private function g_despacho() {
-        return $this->ejecutarConConexionSegura(function($pdo) {
+        $despachos = $this->ejecutarConConexionSegura(function($pdo) {
             $sql = "CALL sp_consultar_despachos_activos()";
             $stmt = $pdo->prepare($sql);
             $stmt->execute();
@@ -475,6 +475,15 @@ class Despacho extends BD{
 
             return $despachos;
         }, false);
+
+        if (is_array($despachos) && !isset($despachos['error'])) {
+            $despachos = $this->encryption->decryptResults(
+                $despachos,
+                array_merge(self::CAMPOS_CIFRADOS_CLIENTES, ['nombre_cliente'])
+            );
+        }
+
+        return $despachos;
     }
 
     public function obtenerDespachoPorId($idDespacho) {

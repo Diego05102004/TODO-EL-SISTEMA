@@ -101,7 +101,7 @@ ob_start();
                                 onclick="viewRecepcion(this)">
                                 <img src="assets/img/eye.svg">
                             </button>
-                            <?php if (isset($_SESSION['nombre_rol']) && $_SESSION['nombre_rol'] === 'SuperUsuario'): ?>
+                            <?php if (isset($_SESSION['nombre_rol']) && $_SESSION['nombre_rol'] === 'Administrador'): ?>
                                 <button class="btn-action btn-anular" 
                                     title="Anular Recepción"
                                     onclick="anularRecepcion('<?php echo htmlspecialchars($recepcion['correlativo'] ?? ''); ?>')">
@@ -436,6 +436,7 @@ ob_start();
         </div>
     </div>
 </div>
+
 <?php
 $contenido_pagina = ob_get_clean();
 
