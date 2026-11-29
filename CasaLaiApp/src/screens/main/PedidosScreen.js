@@ -14,10 +14,13 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { useSelector, useDispatch } from 'react-redux';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import COLORS from '../../constants/colors';
 import { API_BASE_URL } from '../../config/apiConfig';
 import { getStoredToken } from '../../utils/jwt';
 import { InvocarMetodo } from '../../utils/comunicadorApi';
+import { isOfflineError } from '../../utils/api';
+import { useConnectivity } from '../../hooks/useConnectivity';
 import ConfirmModal from '../../components/common/ConfirmModal';
 import {
   setPedidos,
@@ -158,12 +161,7 @@ const normalizePedido = (item = {}) => {
     acciones: item.acciones ?? {
       pagar: String(estado).toLowerCase().includes('borrador'),
       esperar_pago: String(estado).toLowerCase().includes('proceso'),
-      descargar_factura: [
-        'pagado',
-        'pago procesado',
-        'pago-procesado',
-        'procesado',
-      ].some((keyword) => String(estado).toLowerCase().includes(keyword)),
+      descargar_factura: isFacturaDescargable(estado),
     },
     mensaje: item.mensaje ?? 'Pedido registrado.',
   };
@@ -172,7 +170,11 @@ const normalizePedido = (item = {}) => {
 const isFacturaDescargable = (estado = '') => {
   const normalized = String(estado || '').trim().toLowerCase();
 
-  return normalized === 'pago procesado' || normalized === 'pago-procesado';
+  // "Pago procesado" (pagos en línea confirmados) y cualquier estado "Pagada"
+  // (Pagada, Pagada en oficina) ya tienen factura emitida y descargable.
+  return normalized.includes('pago procesado')
+    || normalized.includes('pago-procesado')
+    || normalized.includes('pagada');
 };
 
 const extractFacturasFromResponse = (payload) => {
@@ -316,13 +318,41 @@ const PedidosScreen = () => {
 
   const pollingIntervalRef = useRef(null);
   const isScreenFocusedRef = useRef(true);
+  const pedidosRef = useRef(pedidos);
+  pedidosRef.current = pedidos;
+  const { isOnline } = useConnectivity();
+  const isOnlineRef = useRef(isOnline);
+  isOnlineRef.current = isOnline;
+
+  const PEDIDOS_CACHE_KEY = '@casalai/pedidos_cache_v1';
+
+  // Restaura la última lista de pedidos conocida cuando no hay datos en memoria
+  // (p. ej. arranque en frío sin conexión).
+  const restorePedidosFromCache = useCallback(async () => {
+    try {
+      const raw = await AsyncStorage.getItem(PEDIDOS_CACHE_KEY);
+      if (!raw) return;
+      const cached = JSON.parse(raw);
+      if (Array.isArray(cached?.pedidos) && cached.pedidos.length > 0) {
+        dispatch(setPedidos(cached.pedidos));
+      }
+    } catch (cacheError) {
+      console.warn('[Pedidos] No se pudo leer la caché de pedidos:', cacheError?.message);
+    }
+  }, [dispatch]);
 
   const cargarPedidos = useCallback(async (force = false) => {
     if (!isScreenFocusedRef.current) return;
 
     try {
-      dispatch(setLoading(true));
-      dispatch(setError(null));
+      // Solo mostrar el indicador de carga cuando no hay pedidos que mostrar
+      // (primera carga). Los polls y refrescos en segundo plano actualizan
+      // la lista sin interrumpir la experiencia del usuario.
+      if (!pedidosRef.current || pedidosRef.current.length === 0) {
+        dispatch(setLoading(true));
+      }
+      // No limpiar el error al inicio del poll: si la conexión es inestable el
+      // banner parpadearía. Solo se limpia cuando una consulta tiene éxito.
 
       const cedulaUsuario =
         user?.cedula ||
@@ -357,6 +387,11 @@ const PedidosScreen = () => {
           } else {
             dispatch(setPedidos(normalized));
           }
+          dispatch(setError(null));
+          AsyncStorage.setItem(PEDIDOS_CACHE_KEY, JSON.stringify({
+            pedidos: normalized,
+            savedAt: Date.now(),
+          })).catch(() => {});
           return;
         }
       }
@@ -370,10 +405,24 @@ const PedidosScreen = () => {
       } else {
         dispatch(setPedidos(normalized));
       }
+      dispatch(setError(null));
+      AsyncStorage.setItem(PEDIDOS_CACHE_KEY, JSON.stringify({
+        pedidos: normalized,
+        savedAt: Date.now(),
+      })).catch(() => {});
     } catch (err) {
       console.error('[Pedidos] Error al consultar facturas:', err);
-      dispatch(setError(err?.message || 'No se pudieron cargar tus pedidos en este momento.'));
-      dispatch(clearPedidos());
+      const offline = isOfflineError(err);
+      dispatch(setError(
+        offline
+          ? 'Sin conexión. Mostrando tus últimos pedidos conocidos.'
+          : (err?.message || 'No se pudieron cargar tus pedidos en este momento.')
+      ));
+      // NO borrar los pedidos en caché: en modo offline se conserva la última
+      // lista conocida. Solo restaurar si la memoria está vacía.
+      if (!pedidosRef.current || pedidosRef.current.length === 0) {
+        restorePedidosFromCache();
+      }
     } finally {
       dispatch(setLoading(false));
       setRefreshing(false);
@@ -387,9 +436,10 @@ const PedidosScreen = () => {
       clearInterval(pollingIntervalRef.current);
     }
 
-    // Crear nuevo intervalo (30 segundos)
+    // Crear nuevo intervalo (30 segundos). Sin conexión se omite el poll para
+    // ahorrar batería/datos; el banner de error permanece hasta reconectar.
     pollingIntervalRef.current = setInterval(() => {
-      if (isScreenFocusedRef.current) {
+      if (isScreenFocusedRef.current && isOnlineRef.current) {
         console.log('[Pedidos] Actualizando pedidos (polling)...');
         cargarPedidos();
       }
@@ -405,7 +455,9 @@ const PedidosScreen = () => {
 
   // Cargar pedidos al montar o cuando cambie el usuario
   useEffect(() => {
-    dispatch(setLoading(true));
+    if (!pedidosRef.current || pedidosRef.current.length === 0) {
+      dispatch(setLoading(true));
+    }
     cargarPedidos();
     startPolling();
 
@@ -414,12 +466,22 @@ const PedidosScreen = () => {
     };
   }, [cargarPedidos, startPolling, stopPolling, dispatch]);
 
+  // Al recuperar la conexión, refrescar pedidos y cerrar el aviso offline.
+  useEffect(() => {
+    if (isOnline && isScreenFocusedRef.current) {
+      cargarPedidos();
+    }
+  }, [isOnline, cargarPedidos]);
+
   // Manejar foco de la pantalla
   useFocusEffect(
     useCallback(() => {
       isScreenFocusedRef.current = true;
-      // Cargar pedidos cuando la pantalla gana foco
-      dispatch(setLoading(true));
+      // Cargar pedidos cuando la pantalla gana foco (en segundo plano si ya
+      // hay datos; el spinner solo aparece en la primera carga)
+      if (!pedidosRef.current || pedidosRef.current.length === 0) {
+        dispatch(setLoading(true));
+      }
       cargarPedidos();
 
       return () => {
@@ -428,8 +490,25 @@ const PedidosScreen = () => {
     }, [cargarPedidos, dispatch])
   );
 
+  const [estadoFilter, setEstadoFilter] = useState(null);
+
+  const estadosDisponibles = useMemo(() => (
+    [...new Set(pedidos.map((item) => item.estado || 'Otros'))]
+      .sort((a, b) => a.localeCompare(b, 'es'))
+  ), [pedidos]);
+
+  const pedidosFiltrados = useMemo(() => (
+    estadoFilter === null
+      ? pedidos
+      : pedidos.filter((item) => (item.estado || 'Otros') === estadoFilter)
+  ), [pedidos, estadoFilter]);
+
+  useEffect(() => {
+    console.log('[Pedidos] estadosDisponibles:', estadosDisponibles, '| total pedidos:', pedidos.length);
+  }, [estadosDisponibles, pedidos.length]);
+
   const pedidosAgrupados = useMemo(() => {
-    return pedidos.reduce((accumulator, item) => {
+    return pedidosFiltrados.reduce((accumulator, item) => {
       const key = item.estado || 'Otros';
       if (!accumulator[key]) {
         accumulator[key] = [];
@@ -437,7 +516,7 @@ const PedidosScreen = () => {
       accumulator[key].push(item);
       return accumulator;
     }, {});
-  }, [pedidos]);
+  }, [pedidosFiltrados]);
 
   const handleAnularPedido = useCallback((pedido) => {
     setPedidoToAnular(pedido);
@@ -593,7 +672,7 @@ const PedidosScreen = () => {
     );
   }, [handlePedidoPress, handleDownloadFactura, handleAnularPedido]);
 
-  if (loading) {
+  if (loading && pedidos.length === 0) {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" color={COLORS.primary} />
@@ -618,6 +697,30 @@ const PedidosScreen = () => {
         </View>
       ) : null}
 
+      {estadosDisponibles.length > 0 && (
+        <View style={styles.filterContainer}>
+          <TouchableOpacity
+            style={[styles.filterChip, estadoFilter === null && styles.filterChipActive]}
+            onPress={() => setEstadoFilter(null)}
+          >
+            <Text style={[styles.filterChipText, estadoFilter === null && styles.filterChipTextActive]}>
+              Todos
+            </Text>
+          </TouchableOpacity>
+          {estadosDisponibles.map((estado) => (
+            <TouchableOpacity
+              key={estado}
+              style={[styles.filterChip, estadoFilter === estado && styles.filterChipActive]}
+              onPress={() => setEstadoFilter(estadoFilter === estado ? null : estado)}
+            >
+              <Text style={[styles.filterChipText, estadoFilter === estado && styles.filterChipTextActive]}>
+                {estado}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      )}
+
       <FlatList
         data={Object.entries(pedidosAgrupados)}
         keyExtractor={([groupKey]) => groupKey}
@@ -634,7 +737,11 @@ const PedidosScreen = () => {
         contentContainerStyle={styles.listContent}
         ListEmptyComponent={
           <View style={styles.emptyBox}>
-            <Text style={styles.emptyText}>No tienes pedidos registrados.</Text>
+            <Text style={styles.emptyText}>
+              {estadoFilter === null
+                ? 'No tienes pedidos registrados.'
+                : `No hay pedidos con estado "${estadoFilter}".`}
+            </Text>
           </View>
         }
       />
@@ -675,6 +782,37 @@ const styles = StyleSheet.create({
   listContent: {
     paddingHorizontal: 12,
     paddingVertical: 10,
+  },
+  filterContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E5E7EB',
+  },
+  filterChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 999,
+    backgroundColor: '#F3F4F6',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+  },
+  filterChipActive: {
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
+  },
+  filterChipText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#4B5563',
+  },
+  filterChipTextActive: {
+    color: '#FFFFFF',
   },
   center: {
     flex: 1,

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   View,
   Text,
@@ -11,9 +11,11 @@ import {
   ScrollView,
   Alert,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { useProducts } from '../../hooks/useProducts';
 import { useCart } from '../../hooks/useCart';
+import { useConnectivity } from '../../hooks/useConnectivity';
+import { offlineActionMessage } from '../../utils/connectivity';
 import COLORS from '../../constants/colors';
 import theme from '../../constants/theme';
 import { Ionicons } from '@expo/vector-icons';
@@ -22,7 +24,17 @@ const CatalogScreen = ({ route }) => {
   const navigation = useNavigation();
   const { category: categoryParam } = route.params || {};
   const { products, loading } = useProducts();
-  const { items: cartItems, addItem, updateItemQuantity, isMutating } = useCart();
+  const { items: cartItems, addItem, updateItemQuantity, isMutating, refreshCart } = useCart();
+  const { isOnline } = useConnectivity();
+
+  // Refrescar el carrito al entrar al catálogo: las cantidades "N en el
+  // carrito" pueden quedar desactualizadas si el carrito cambió en otra
+  // sesión (web u otro dispositivo) desde la última sincronización.
+  useFocusEffect(
+    useCallback(() => {
+      refreshCart().catch(() => {});
+    }, [refreshCart])
+  );
   const [searchQuery, setSearchQuery] = useState(categoryParam || '');
   const [minPrice, setMinPrice] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
@@ -70,7 +82,20 @@ const CatalogScreen = ({ route }) => {
   const getCartQuantity = (productId) => getCartItems(productId)
     .reduce((quantity, cartItem) => quantity + Number(cartItem.quantity || 0), 0);
 
+  // Las filas originadas en un combo (id_combo) no se pueden editar como
+  // unidades sueltas: el servidor exige múltiplos completos del combo.
+  // Para +/- se prefiere siempre la fila individual del producto.
+  const getEditableCartItem = (productId) =>
+    getCartItems(productId).find((cartItem) => !cartItem.id_combo) || null;
+
+  const guardOffline = (action) => {
+    if (isOnline) return false;
+    Alert.alert('Sin conexión', offlineActionMessage(action));
+    return true;
+  };
+
   const handleAddToCart = async (product) => {
+    if (guardOffline('agregar productos al carrito')) return;
     try {
       await addItem(product);
     } catch (error) {
@@ -79,6 +104,7 @@ const CatalogScreen = ({ route }) => {
   };
 
   const handleIncreaseQuantity = async (product) => {
+    if (guardOffline('actualizar el carrito')) return;
     try {
       await addItem(product);
     } catch (error) {
@@ -87,7 +113,8 @@ const CatalogScreen = ({ route }) => {
   };
 
   const handleDecreaseQuantity = async (product) => {
-    const [cartItem] = getCartItems(product.id);
+    if (guardOffline('actualizar el carrito')) return;
+    const cartItem = getEditableCartItem(product.id);
     if (!cartItem) {
       return;
     }
@@ -203,6 +230,14 @@ const CatalogScreen = ({ route }) => {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
+        {!isOnline && (
+          <View style={styles.offlineBanner}>
+            <Ionicons name="cloud-offline-outline" size={18} color={COLORS.white} />
+            <Text style={styles.offlineBannerText}>
+              Sin conexión a la red. Verifica tu wifi o los datos móviles.
+            </Text>
+          </View>
+        )}
         <View style={styles.searchBar}>
           <Ionicons name="search" size={20} color={COLORS.textSecondary} style={styles.searchIcon} />
           <TextInput
@@ -345,6 +380,22 @@ const styles = StyleSheet.create({
   subtitle: {
     ...theme.typography.body,
     color: COLORS.textSecondary,
+  },
+  offlineBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: COLORS.warning,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: 10,
+    borderRadius: 10,
+    marginBottom: theme.spacing.md,
+  },
+  offlineBannerText: {
+    flex: 1,
+    color: '#1f2937',
+    fontSize: 13,
+    fontWeight: '600',
   },
   filtersContainer: {
     backgroundColor: COLORS.white,

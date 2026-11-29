@@ -14,6 +14,7 @@ import { InvocarMetodo } from '../../utils/comunicadorApi';
 import { getStoredToken, persistAuthSession } from '../../utils/jwt';
 import { updateUserProfile } from '../../redux/slices/authSlice';
 import { encryption } from '../../utils/encryption';
+import { useConnectivity } from '../../hooks/useConnectivity';
 
 import {
   filterUsername,
@@ -30,9 +31,13 @@ import {
   getProfileImageMimeType,
 } from '../../validation/profileValidation';
 
+const OFFLINE_ACTION_MESSAGE = (action) =>
+  `No puedes ${action} porque no estás conectado a la red. Verifica tu wifi o los datos móviles.`;
+
 const ProfileScreen = () => {
   const dispatch = useDispatch();
   const { user } = useSelector((state) => state.auth);
+  const { isOnline } = useConnectivity();
   const userId = user?.id_usuario ?? user?.id ?? user?.user_id ?? null;
 
   // Estados para foto de perfil
@@ -195,6 +200,10 @@ const ProfileScreen = () => {
   };
 
   const handleSavePhoto = async () => {
+    if (!isOnline) {
+      showProfileError(OFFLINE_ACTION_MESSAGE('cambiar la foto de perfil'));
+      return;
+    }
     if (!selectedAsset && !tempImage) {
       Alert.alert('Error', 'Debes seleccionar una imagen');
       return;
@@ -363,6 +372,10 @@ const ProfileScreen = () => {
 
   // Guardar Información Personal
   const handleSavePersonal = async () => {
+    if (!isOnline) {
+      showProfileError(OFFLINE_ACTION_MESSAGE('guardar tus datos'));
+      return;
+    }
     const errUsername = validateUsername(username);
     const errName = validateName(name);
     const errLastName = validateLastName(lastName);
@@ -432,6 +445,10 @@ const ProfileScreen = () => {
 
   // Guardar Correo
   const handleSaveEmail = async () => {
+    if (!isOnline) {
+      showProfileError(OFFLINE_ACTION_MESSAGE('cambiar tu correo'));
+      return;
+    }
     const trimmedEmail = newEmail.trim();
     const errEmail = validateEmail(trimmedEmail);
     if (errEmail || !currentPasswordForEmail) {
@@ -491,6 +508,10 @@ const ProfileScreen = () => {
 
   // Guardar Contraseña
   const handleSavePassword = async () => {
+    if (!isOnline) {
+      showProfileError(OFFLINE_ACTION_MESSAGE('cambiar tu contraseña'));
+      return;
+    }
     const errNewPassword = validatePassword(newPassword);
     const errConfirmPassword = validateConfirmPassword(newPassword, confirmPassword);
 
@@ -583,6 +604,14 @@ const ProfileScreen = () => {
       </View>
 
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+        {!isOnline && (
+          <View style={styles.offlineBanner}>
+            <Ionicons name="cloud-offline-outline" size={18} color={COLORS.white} />
+            <Text style={styles.offlineBannerText}>
+              Sin conexión a la red. Verifica tu wifi o los datos móviles.
+            </Text>
+          </View>
+        )}
         {/* RECUADRO 1: INFORMACIÓN PERSONAL */}
         <View style={styles.infoContainer}>
           <View style={styles.sectionHeaderRow}>
@@ -965,6 +994,23 @@ const styles = StyleSheet.create({
   },
   scrollView: {
     flex: 1,
+  },
+  offlineBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: COLORS.warning,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: 10,
+    marginHorizontal: theme.spacing.md,
+    marginTop: theme.spacing.sm,
+    borderRadius: 10,
+  },
+  offlineBannerText: {
+    flex: 1,
+    color: '#1f2937',
+    fontSize: 13,
+    fontWeight: '600',
   },
   profileHeader: {
     backgroundColor: COLORS.primary,

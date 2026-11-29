@@ -7,7 +7,11 @@ import React, {
   useState,
 } from 'react';
 import { useSelector } from 'react-redux';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as cartService from '../api/cartService';
+import { isOfflineError } from '../utils/api';
+
+const CART_CACHE_KEY = '@casalai/cart_cache_v1';
 
 export const CartContext = createContext(null);
 
@@ -37,7 +41,38 @@ export const CartProvider = ({ children }) => {
   const applyCart = useCallback((cart) => {
     setItems(cart.items);
     setTotal(cart.total);
-  }, []);
+    // Persistir para mostrar el último carrito conocido sin conexión.
+    AsyncStorage.setItem(CART_CACHE_KEY, JSON.stringify({
+      userId,
+      items: cart.items,
+      total: cart.total,
+      savedAt: Date.now(),
+    })).catch(() => {});
+  }, [userId]);
+
+  // Hidratación offline: restaurar el carrito cacheado del usuario al iniciar.
+  useEffect(() => {
+    if (!isAuthenticated || !userId) return undefined;
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const raw = await AsyncStorage.getItem(CART_CACHE_KEY);
+        if (!raw || cancelled) return;
+        const cached = JSON.parse(raw);
+        if (String(cached?.userId) === String(userId) && Array.isArray(cached.items)) {
+          setItems(cached.items);
+          setTotal(Number(cached.total) || 0);
+        }
+      } catch (cacheError) {
+        console.warn('[Cart] No se pudo leer la caché del carrito:', cacheError?.message);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, userId]);
 
   const refreshCart = useCallback(async () => {
     if (activeMutations.current > 0 && activeMutationUserId.current === userId) {
@@ -67,7 +102,12 @@ export const CartProvider = ({ children }) => {
       }
     } catch (requestError) {
       if (currentVersion === requestVersion.current) {
-        setError(requestError?.message || 'No se pudo cargar el carrito.');
+        // Sin conexión: conservar items en memoria y mostrar aviso suave.
+        setError(
+          isOfflineError(requestError)
+            ? 'Sin conexión. Mostrando tu último carrito conocido.'
+            : (requestError?.message || 'No se pudo cargar el carrito.')
+        );
       }
       throw requestError;
     } finally {
@@ -118,10 +158,16 @@ export const CartProvider = ({ children }) => {
     setIsMutating(true);
     setError(null);
 
+    let applied = false;
     try {
       const cart = await operation();
-      if (isAuthenticated && userId === mutationUserId && mutationVersion === requestVersion.current) {
-        applyCart(cart);
+      if (isAuthenticated && userId === mutationUserId) {
+        if (mutationVersion === requestVersion.current) {
+          applyCart(cart);
+          applied = true;
+        }
+        // Si la versión quedó obsoleta (una recarga concurrente ganó), la
+        // respuesta se descarta pero se resincroniza al final en finally.
       }
       return cart;
     } catch (requestError) {
@@ -135,8 +181,14 @@ export const CartProvider = ({ children }) => {
         activeMutationUserId.current = null;
       }
       setIsMutating(activeMutations.current > 0);
+      if (!applied && isAuthenticated && userId === mutationUserId) {
+        // La mutación no pudo aplicar su respuesta: pedir el estado real al
+        // servidor para que todas las pantallas (catálogo, carrito) queden
+        // sincronizadas.
+        refreshCart().catch(() => {});
+      }
     }
-  }, [applyCart, isAuthenticated, userId]);
+  }, [applyCart, isAuthenticated, refreshCart, userId]);
 
   const addItem = useCallback(
     (product, quantity = 1) => mutate(() => cartService.addToCart(product, quantity)),

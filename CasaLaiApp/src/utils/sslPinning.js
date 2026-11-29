@@ -6,12 +6,16 @@
  * ya exige TLS 1.2+ en la mayoría de dispositivos modernos).
  *
  * Configuración:
- *   EXPO_PUBLIC_SSL_PINS="sha256/AAAA...,sha256/BBBB..."
+ *   EXPO_PUBLIC_SSL_PINS="lAHmcK7RVjjXpun0tC05L3sISH63CHcuiG/kw4QXDTA=,s/tdAOmUzd8syaTuqfgGvFcn6DzA5Cmb+Vby1ST+U3Y="
  *
- * Los pins son hashes SHA-256 del SPKI (SubjectPublicKeyInfo) del certificado,
- * en Base64. Incluir SIEMPRE al menos dos pins: el del certificado actual y
- * uno de respaldo (CA intermedia o certificado de renovación) para que la app
- * no quede inutilizada al renovar el certificado.
+ * Los pins son hashes SHA-256 del SPKI (SubjectPublicKeyInfo) en Base64,
+ * separados por comas. Se acepta el prefijo opcional "sha256/".
+ * Incluir SIEMPRE al menos dos pins: el del certificado hoja y uno de respaldo
+ * (intermedia CA o root) para que la app no quede inutilizada al renovar.
+ *
+ * Pins actuales de casalai.alwaysdata.net (2026-11-29):
+ *   leaf *.alwaysdata.net : lAHmcK7RVjjXpun0tC05L3sISH63CHcuiG/kw4QXDTA=
+ *   intermedia LE YE2     : s/tdAOmUzd8syaTuqfgGvFcn6DzA5Cmb+Vby1ST+U3Y=
  *
  * Para generar los pins:
  *   openssl s_client -connect casalai.alwaysdata.net:443 -servername casalai.alwaysdata.net \
@@ -19,22 +23,28 @@
  *     openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | base64
  */
 
+import { Platform } from 'react-native';
+
 const SSL_PINS = (process.env.EXPO_PUBLIC_SSL_PINS || '')
   .split(',')
-  .map((pin) => pin.trim())
+  .map((pin) => pin.trim().replace(/^sha256\//i, ''))
   .filter(Boolean);
 
+// El pinning solo existe en builds nativos (dev-client/production).
+// En web y Expo Go el módulo nativo no está disponible.
+const IS_NATIVE = Platform.OS === 'android' || Platform.OS === 'ios';
+
 let pinnedFetchImpl = null;
-try {
-  // react-native-ssl-pinning es un módulo nativo; si no está instalado
-  // (p. ej. web o Expo Go), require lanza y usamos fetch estándar.
-  // eslint-disable-next-line global-require
-  const sslPinning = require('react-native-ssl-pinning');
-  if (sslPinning && typeof sslPinning.fetch === 'function') {
-    pinnedFetchImpl = sslPinning.fetch.bind(sslPinning);
+if (IS_NATIVE) {
+  try {
+    // eslint-disable-next-line global-require
+    const sslPinning = require('react-native-ssl-pinning');
+    if (sslPinning && typeof sslPinning.fetch === 'function') {
+      pinnedFetchImpl = sslPinning.fetch.bind(sslPinning);
+    }
+  } catch (error) {
+    pinnedFetchImpl = null;
   }
-} catch (error) {
-  pinnedFetchImpl = null;
 }
 
 /**

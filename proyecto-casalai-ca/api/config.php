@@ -14,10 +14,13 @@ ini_set('display_errors', $isProduction ? '0' : '1');
 $allowedOrigins = [
     'https://casalai.alwaysdata.net',
 ];
-if (preg_match('/^(localhost|127\.0\.0\.1)(:\d+)?$/i', $requestHost)) {
-    $allowedOrigins[] = 'http://localhost:8081';
-    $allowedOrigins[] = 'http://127.0.0.1:8081';
-}
+// Orígenes loopback para desarrollo web (Expo web, etc.). Es seguro incluirlos
+// siempre: el navegador fija Origin con el origen real de la página, por lo que
+// solo páginas servidas desde la propia máquina pueden hacer uso de ellos.
+$allowedOrigins[] = 'http://localhost:8081';
+$allowedOrigins[] = 'http://127.0.0.1:8081';
+$allowedOrigins[] = 'http://localhost:19006';
+$allowedOrigins[] = 'http://127.0.0.1:19006';
 
 $allowedMethods = ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'];
 $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
@@ -56,9 +59,11 @@ if ($isHttps) {
     header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
 }
 
-// En producción, la API solo responde por HTTPS. En localhost/XAMPP se permite HTTP
-// para desarrollo; el redirect nunca aplica a hosts de loopback.
-if ($isProduction && !$isHttps) {
+// En producción, la API solo responde por HTTPS. El redirect nunca aplica a
+// hosts de loopback (localhost/127.0.0.1/::1): aunque APP_ENV=production esté
+// definido en el entorno de Apache/XAMPP, el desarrollo local sigue por HTTP.
+$isLoopbackHost = (bool) preg_match('/^(localhost|127\.0\.0\.1|\[?::1\]?)(:\d+)?$/i', $requestHost);
+if ($isProduction && !$isHttps && !$isLoopbackHost) {
     $host = $_SERVER['HTTP_HOST'] ?? '';
     $path = $_SERVER['REQUEST_URI'] ?? '/';
     header('Location: https://' . $host . $path, true, 301);

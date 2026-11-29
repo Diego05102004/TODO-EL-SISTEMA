@@ -5,7 +5,7 @@
 
 export const ENV_CONFIG = {
   // Cambiar a true para producción con Always Data
-  IS_PRODUCTION: false,
+  IS_PRODUCTION: true,
 
   // URLs de la API
   API_URLS: {

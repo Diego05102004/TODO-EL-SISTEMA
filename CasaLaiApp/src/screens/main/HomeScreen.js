@@ -22,6 +22,8 @@ import ProductDetailModal from '../../components/ProductDetailModal';
 import ScreenWithHeader from '../../components/common/ScreenWithHeader';
 import { useProducts } from '../../hooks/useProducts';
 import { useCart } from '../../hooks/useCart';
+import { useConnectivity } from '../../hooks/useConnectivity';
+import { offlineActionMessage } from '../../utils/connectivity';
 import { IMAGES } from '../../config/images';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -68,6 +70,7 @@ const FilterOptions = ({ label, options, selectedValue, onSelect }) => (
 const HomeScreen = () => {
   const { products, loading, error, refetch } = useProducts();
   const { addItem } = useCart();
+  const { isOnline } = useConnectivity();
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [brandFilter, setBrandFilter] = useState('');
@@ -116,6 +119,10 @@ const HomeScreen = () => {
   }, [allProducts, searchQuery, categoryFilter, brandFilter, minimumPrice, maximumPrice]);
 
   const handleAddToCart = async (product, quantity = 1) => {
+    if (!isOnline) {
+      Alert.alert('Sin conexión', offlineActionMessage('agregar productos al carrito'));
+      return false;
+    }
     try {
       await addItem(product, quantity);
       const name = getProductName(product);

@@ -8,6 +8,7 @@ import { API_CONFIG as IMPORTED_API_CONFIG } from '../config/apiConfig';
 import { encryption } from './encryption';
 import { getStoredToken } from './jwt';
 import { pinnedFetch } from './sslPinning';
+import { setConnectivity } from './connectivity';
 
 // Configuración de la API (usando configuración centralizada)
 let API_CONFIG = { ...IMPORTED_API_CONFIG };
@@ -88,6 +89,9 @@ const executeRequest = async (url, { method, body, timeout, idempotent, retries 
       });
       clearTimeout(timeoutId);
 
+      // Cualquier respuesta HTTP (incluso 4xx/5xx) prueba que hay conectividad.
+      setConnectivity(true);
+
       if (isRetryableStatus(response.status) && attempt < maxAttempts - 1) {
         await sleep(retryDelayMs(attempt, response));
         continue;
@@ -101,6 +105,9 @@ const executeRequest = async (url, { method, body, timeout, idempotent, retries 
       }
       lastError = error;
       if (!isNetworkError(error) || attempt >= maxAttempts - 1) {
+        if (isNetworkError(error)) {
+          setConnectivity(false);
+        }
         break;
       }
       await sleep(retryDelayMs(attempt));
@@ -483,6 +490,13 @@ export const setAPITimeout = (timeout) => {
   API_CONFIG.timeout = timeout;
 };
 
+/**
+ * Indica si el error corresponde a falta de conectividad (sin red, timeout,
+ * DNS). Sirve para mostrar datos en caché en lugar de estados de error.
+ */
+export const isOfflineError = (error) =>
+  error?.status === 0 || error?.status === 408;
+
 export default {
   secureGet,
   securePost,
@@ -493,5 +507,6 @@ export default {
   setAPIBaseURL,
   setDefaultHeaders,
   setAPITimeout,
+  isOfflineError,
   APIError,
 };
