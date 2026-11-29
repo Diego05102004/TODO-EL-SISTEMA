@@ -1,3 +1,71 @@
+if (window.jQuery && window.bootstrap && !window.jQuery.fn.modal) {
+    window.jQuery.fn.modal = function (command) {
+        return this.each(function () {
+            const modal = window.bootstrap.Modal.getOrCreateInstance(this);
+            if (command === 'show') modal.show();
+            else if (command === 'hide') modal.hide();
+            else if (command === 'toggle') modal.toggle();
+        });
+    };
+}
+
+function estatusAClase(estatus) {
+    return String(estatus || '').toLowerCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/\s+/g, '-')
+        .replace(/[^a-z\-]/g, '');
+}
+
+function aplicarClasesEstatus() {
+    document.querySelectorAll('.role-badge, .campo-rango').forEach(function (elemento) {
+        const clase = estatusAClase(elemento.dataset.estatus);
+        Array.from(elemento.classList).forEach(function (claseActual) {
+            if (claseActual.indexOf('pago-') === 0) elemento.classList.remove(claseActual);
+        });
+        if (clase) elemento.classList.add(clase);
+    });
+}
+
+function mostrarComprobanteModal(src, factura, referencia) {
+    const modal = document.getElementById('modalComprobante');
+    const imagen = document.getElementById('imagenComprobante');
+    const facturaSpan = document.getElementById('facturaNumero');
+    const referenciaSpan = document.getElementById('referenciaNumero');
+    const descargarBtn = document.getElementById('descargarComprobante');
+    if (!modal || !imagen || !facturaSpan || !referenciaSpan || !descargarBtn) {
+        console.error('Faltan elementos para mostrar el comprobante del pago.');
+        return;
+    }
+
+    imagen.src = src;
+    facturaSpan.textContent = factura || '';
+    referenciaSpan.textContent = referencia || '';
+    descargarBtn.href = src;
+
+    if (window.bootstrap && window.bootstrap.Modal) {
+        window.bootstrap.Modal.getOrCreateInstance(modal).show();
+    } else {
+        modal.style.display = 'block';
+        modal.classList.add('show');
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('modal-open');
+    }
+}
+
+function cerrarComprobanteModal() {
+    const modal = document.getElementById('modalComprobante');
+    if (!modal) return;
+    if (window.bootstrap && window.bootstrap.Modal) {
+        const instance = window.bootstrap.Modal.getInstance(modal);
+        if (instance) instance.hide();
+    } else {
+        modal.style.display = 'none';
+        modal.classList.remove('show');
+        modal.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('modal-open');
+    }
+}
+
 // Prevenir el retroceso a la pasarela de pagos
 if (window.history && window.history.pushState) {
     window.history.pushState('forward', null, '');
@@ -8,6 +76,35 @@ if (window.history && window.history.pushState) {
 
 $(document).ready(function () {
     console.log('jQuery cargado, inicializando modal de ayuda...');
+    aplicarClasesEstatus();
+
+    document.addEventListener('click', function (event) {
+        if (!(event.target instanceof Element)) return;
+        const imagenComprobante = event.target.closest('.img-comprobante');
+        if (imagenComprobante) {
+            const src = imagenComprobante.getAttribute('data-src');
+            if (src && src !== 'assets/img/no-disponible.png') {
+                event.preventDefault();
+                mostrarComprobanteModal(
+                    src,
+                    imagenComprobante.getAttribute('data-factura'),
+                    imagenComprobante.getAttribute('data-referencia')
+                );
+            }
+            return;
+        }
+        if (event.target.closest('#modalComprobante [data-bs-dismiss="modal"]') ||
+            event.target === document.getElementById('modalComprobante')) {
+            if (!window.bootstrap || !window.bootstrap.Modal) cerrarComprobanteModal();
+        }
+    });
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
+            cerrarModalEstadoPago();
+            cerrarComprobanteModal();
+        }
+    });
     
     let modalAyudaInstance = null;
 
@@ -187,45 +284,127 @@ $('#modificarPagoForm').on('submit', function(e) {
     });
 });
 
-// Cambiar estatus
-$('#formModificarEstado').on('submit', function(e) {
-    e.preventDefault();
-    var formData = new FormData(this);
-    formData.append('accion', 'modificar_estado');
-    $.ajax({
-        url: '',
-        type: 'POST',
-        data: formData,
-        processData: false,
-        contentType: false,
-        cache: false,
-        success: function(response) {
-            try {
-                response = JSON.parse(response);
-                if (response.status === 'success') {
-                    $('#modificarEstadoModal').modal('hide');
+const statusModal = document.getElementById('modificarEstadoModal');
+const statusForm = document.getElementById('formModificarEstado');
+const statusSelect = document.getElementById('estatus');
+const statusError = document.getElementById('spago');
+const allowedPaymentStatuses = new Set([
+    'Pago Procesado',
+    'Pago No Encontrado',
+    'Pago Incompleto'
+]);
+
+function cerrarModalEstadoPago() {
+    if (!statusModal) return;
+    const estabaAbierto = statusModal.style.display === 'block';
+    statusModal.style.display = 'none';
+    statusModal.setAttribute('aria-hidden', 'true');
+    if (estabaAbierto && !Array.from(document.querySelectorAll('.modal-container')).some(function (modal) {
+        return modal.style.display === 'block';
+    })) {
+        document.body.classList.remove('modal-open');
+    }
+}
+
+function validarEstatusPago() {
+    if (!statusSelect) return false;
+    const valido = allowedPaymentStatuses.has(statusSelect.value);
+    if (statusError) {
+        statusError.textContent = valido ? '' : 'Seleccione un estatus válido.';
+    }
+    statusSelect.classList.toggle('is-valid', valido);
+    statusSelect.classList.toggle('is-invalid', !valido);
+    statusSelect.setAttribute('aria-invalid', String(!valido));
+    return valido;
+}
+
+function abrirModalEstadoPago(button) {
+    if (!statusModal || !statusForm || !statusSelect) {
+        console.error('No se pudo abrir el modal: faltan elementos del cambio de estatus.');
+        return;
+    }
+    statusForm.elements.id_detalles.value = button.getAttribute('data-id') || '';
+    statusForm.elements.id_factura.value = button.getAttribute('data-factura') || '';
+    statusSelect.value = button.getAttribute('data-estatus') || '';
+    validarEstatusPago();
+    statusModal.style.display = 'block';
+    statusModal.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('modal-open');
+    statusSelect.focus();
+}
+
+$(document).on('click', '.modificarEstado', function (event) {
+    event.preventDefault();
+    abrirModalEstadoPago(this);
+});
+
+if (statusSelect) {
+    statusSelect.addEventListener('keypress', validarEstatusPago);
+    statusSelect.addEventListener('keyup', validarEstatusPago);
+    statusSelect.addEventListener('change', validarEstatusPago);
+    statusSelect.addEventListener('invalid', validarEstatusPago);
+}
+
+$('#cerrarModalEstadoPago, #cancelarEstadoPago').on('click', cerrarModalEstadoPago);
+if (statusModal) {
+    statusModal.addEventListener('click', function (event) {
+        if (event.target === statusModal) cerrarModalEstadoPago();
+    });
+}
+
+if (statusForm) {
+    statusForm.addEventListener('submit', function (event) {
+        event.preventDefault();
+        if (!validarEstatusPago()) {
+            if (statusSelect) statusSelect.focus();
+            return;
+        }
+
+        const submitButton = statusForm.querySelector('[type="submit"]');
+        if (submitButton) submitButton.disabled = true;
+        $.ajax({
+            url: window.location.href.split('#')[0],
+            type: 'POST',
+            data: new FormData(statusForm),
+            processData: false,
+            contentType: false,
+            cache: false,
+            success: function (response) {
+                try {
+                    const data = typeof response === 'string' ? JSON.parse(response) : response;
+                    if (data.status !== 'success') {
+                        muestraMensaje(data.message || 'No se pudo cambiar el estatus del pago.');
+                        return;
+                    }
+
+                    actualizarFilaPago(data.pago || {
+                        id_detalles: statusForm.elements.id_detalles.value,
+                        id_factura: statusForm.elements.id_factura.value,
+                        estatus: statusSelect.value
+                    });
+                    cerrarModalEstadoPago();
                     Swal.fire({
                         icon: 'success',
-                        title: 'Modificado',
-                        text: 'El estado del pago se ha modificado correctamente'
+                        title: 'Estatus actualizado',
+                        text: 'El estatus del pago se actualizó correctamente.',
+                        timer: 2000,
+                        showConfirmButton: false
                     });
-                    if (response.pago) {
-                        actualizarFilaPago(response.pago);
-                    }
-                } else {
-                    muestraMensaje(response.message);
+                } catch (error) {
+                    console.error('Error al procesar la respuesta del servidor.', error);
+                    muestraMensaje('No se pudo procesar la respuesta del servidor.');
                 }
-            } catch (e) {
-                console.error('Error en la respuesta JSON', e);
-                muestraMensaje('Error en la respuesta del servidor.');
+            },
+            error: function (xhr, textStatus, errorThrown) {
+                console.error('Error al modificar el estatus del pago:', textStatus, errorThrown);
+                muestraMensaje('No se pudo cambiar el estatus del pago.');
+            },
+            complete: function () {
+                if (submitButton) submitButton.disabled = false;
             }
-        },
-        error: function(jqXHR, textStatus, errorThrown) {
-            console.error('Error al modificar el pago:', textStatus, errorThrown);
-            muestraMensaje('Error al modificar el pago.');
-        }
+        });
     });
-});
+}
     
 
     $('#registrarPagoForm').on('submit', function(event) {
@@ -359,109 +538,63 @@ function eliminarPago(id) {
         }
     });
 }
-$(document).on('click', '.modificarEstado', function (e) {
-  e.preventDefault();
-
-  const idPago = $(this).data('id');
-  const idFactura = $(this).data('factura');
-  const estatus = $(this).data('estatus');
-  const observaciones = $(this).data('observaciones');
-
-  $('#estadoIdPago').val(idPago);
-  $('#modificarIdFactura').val(idFactura);
-  $('#estatus').val(estatus);
-  $('#observaciones').val(observaciones);
-
-  $('#modificarEstadoModal').modal('show');
-});
-
 function actualizarFilaPago(pago) {
-    const tabla = $('#tablaConsultas').DataTable();
-
-    const fila = tabla.rows().nodes().to$().filter(function () {
-        return $(this).data('id') == pago.id_detalles;
+    const table = document.querySelector('table.table-info');
+    const row = table && Array.from(table.querySelectorAll('tbody tr')).find(function (candidate) {
+        return candidate.getAttribute('data-id') === String(pago.id_detalles);
     });
-
-    if (fila.length > 0) {
-        // Definir las rutas igual que en PHP
-        const rutaPrincipal = "comprobantes/" + pago.comprobante;
-        const rutaAlternativa = pago.comprobante;
-        const rutaFallback = "assets/img/no-disponible.png";
-
-        // Función para construir el HTML de la imagen
-        const construirImagen = (srcFinal) => `
-            <img src="${srcFinal}" 
-                 alt="Comprobante" 
-                 class="img-comprobante"
-                 style="max-width:80px;max-height:80px;border-radius:6px;border:1px solid #ccc;
-                        padding:3px;object-fit:contain;background:#fff;cursor:zoom-in;"
-                 data-src="${srcFinal}"
-                 data-factura="${pago.id_factura}"
-                 data-referencia="${pago.referencia}">
-        `;
-
-        // Promesa para validar la carga de la imagen
-        const validarRuta = (src) => {
-            return new Promise((resolve) => {
-                if (!src || src === 'null' || src.trim() === '') {
-                    return resolve(null);
-                }
-                const img = new Image();
-                img.onload = () => resolve(src);
-                img.onerror = () => resolve(null);
-                img.src = src;
-            });
-        };
-
-        // Verificar rutas en orden
-        Promise.resolve()
-            .then(() => validarRuta(rutaPrincipal))
-            .then((src) => src || validarRuta(rutaAlternativa))
-            .then((src) => {
-                const comprobanteHTML = construirImagen(src || rutaFallback);
-
-                // Actualizar la fila
-                tabla.row(fila).data([
-                    pago.id_factura,
-                    pago.tbl_cuentas,
-                    pago.tipo,
-                    pago.referencia,
-                    pago.fecha,
-                    `<span class="campo-rango" 
-                           data-estatus="${pago.estatus}" 
-                           style="cursor: pointer;">
-                        ${pago.estatus}
-                     </span>`,
-                    comprobanteHTML,
-                    pago.estatus === 'Pago Procesado' 
-                        ? '<span class="text-success">Pago procesado. No es posible cambiar estatus.</span>'
-                        : `<button class="btn btn-primary modificarEstado" 
-                                 data-id="${pago.id_detalles}"
-                                 data-factura="${pago.id_factura}"
-                                 data-estatus="${pago.estatus}"
-                                 data-observaciones="${pago.observaciones}">
-                            Cambiar Estatus
-                        </button>`
-                ]).draw(false);
-
-                // Reasignar evento de abrir modal
-                document.querySelectorAll('.img-comprobante').forEach(img => {
-                    img.addEventListener('click', function (e) {
-                        e.preventDefault();
-                        const src = this.getAttribute('data-src');
-                        const factura = this.getAttribute('data-factura');
-                        const referencia = this.getAttribute('data-referencia');
-
-                        if (src && src !== 'assets/img/no-disponible.png') {
-                            mostrarComprobanteModal(src, factura, referencia);
-                        }
-                    });
-                });
-            });
-
-    } else {
-        console.warn('No se encontró la fila para el pago con ID:', pago.id_detalles);
+    if (!row || !row.cells[4]) {
+        console.error('No se encontró la fila del pago para actualizar su estatus:', pago.id_detalles);
+        return false;
     }
+
+    const estatus = String(pago.estatus || '');
+    let badge = row.cells[4].querySelector('.role-badge, .campo-rango');
+    if (!badge) {
+        badge = document.createElement('span');
+        badge.className = 'role-badge';
+        row.cells[4].replaceChildren(badge);
+    }
+    badge.textContent = estatus;
+    badge.dataset.estatus = estatus;
+    Array.from(badge.classList).forEach(function (clase) {
+        if (clase.indexOf('pago-') === 0) badge.classList.remove(clase);
+    });
+    const claseEstatus = estatusAClase(estatus);
+    if (claseEstatus) badge.classList.add(claseEstatus);
+
+    if (row.cells[6]) {
+        const actionCell = row.cells[6];
+        actionCell.replaceChildren();
+        if (estatus === 'Pago Procesado') {
+            const message = document.createElement('span');
+            message.className = 'text-success';
+            message.style.pointerEvents = 'none';
+            const strong = document.createElement('strong');
+            strong.textContent = estatus;
+            message.appendChild(strong);
+            actionCell.appendChild(message);
+        } else {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'btn-action btn-modificar modificarEstado';
+            button.title = 'Cambiar Estatus de Pago';
+            button.dataset.id = String(pago.id_detalles);
+            button.dataset.factura = String(pago.id_factura || '');
+            button.dataset.estatus = estatus;
+            button.dataset.observaciones = String(pago.observaciones || '');
+            const image = document.createElement('img');
+            image.src = 'assets/img/pencil.svg';
+            image.alt = '';
+            button.appendChild(image);
+            actionCell.appendChild(button);
+        }
+    }
+
+    if ($.fn.DataTable && $.fn.DataTable.isDataTable(table)) {
+        $(table).DataTable().row(row).invalidate('dom').draw(false);
+    }
+    return true;
 }
    
     $('#incluirProductoForm').on('submit', function(event) {
