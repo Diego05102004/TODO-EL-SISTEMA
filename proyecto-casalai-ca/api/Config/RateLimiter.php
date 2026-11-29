@@ -44,9 +44,9 @@ class RateLimiter
         'facturas.php',
     ];
 
-    private string $storageDir;
-    private bool $enabled;
-    private array $limits;
+    private $storageDir;
+    private $enabled;
+    private $limits;
 
     public function __construct()
     {

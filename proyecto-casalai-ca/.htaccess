@@ -3,26 +3,34 @@
 
 # El token de analítica se configura en Apache para evitar sobrescribirlo aquí.
 
-# Configuración de errores PHP (ya existente en el sistema)
-php_flag display_errors Off
-php_flag log_errors On
+# NOTA: este hosting usa PHP por FastCGI (mod_fcgid); php_flag/php_value no son
+# válidos en .htaccess. display_errors/log_errors se configuran en .user.ini.
 
 # Forzar HTTPS en producción (dominio público). En localhost/XAMPP se permite
 # HTTP para desarrollo; la condición por dominio evita romper el entorno local.
+# IMPORTANTE: el proxy de AlwaysData termina SSL y reenvía por HTTP interno,
+# por eso también se exige que X-Forwarded-Proto no sea https (evita bucle 301).
 RewriteEngine On
 RewriteCond %{HTTPS} off
+RewriteCond %{HTTP:X-Forwarded-Proto} !https
 RewriteCond %{HTTP_HOST} ^casalai\.alwaysdata\.net$ [NC]
 RewriteRule ^(.*)$ https://casalai.alwaysdata.net/$1 [R=301,L]
 
-# Cabeceras de seguridad (HSTS solo tiene efecto cuando la petición es HTTPS).
+# Cabeceras de seguridad. HSTS solo cuando la petición llega por HTTPS
+# (patrón env= compatible con Apache 2.2+/LiteSpeed).
 <IfModule mod_headers.c>
     Header always set X-Content-Type-Options "nosniff"
     Header always set X-Frame-Options "SAMEORIGIN"
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
     Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
-    <If "%{HTTPS} == 'on'">
-        Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
-    </If>
+</IfModule>
+<IfModule mod_rewrite.c>
+    RewriteCond %{HTTPS} on [OR]
+    RewriteCond %{HTTP:X-Forwarded-Proto} https
+    RewriteRule .* - [E=HSTS_ENABLED:1]
+</IfModule>
+<IfModule mod_headers.c>
+    Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" env=HSTS_ENABLED
 </IfModule>
 
 # Mantener privados los archivos locales de entorno.

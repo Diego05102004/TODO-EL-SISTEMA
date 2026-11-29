@@ -1,6 +1,10 @@
 import { useState, useEffect } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { InvocarMetodo } from '../utils/comunicadorApi';
 import { buildProductImageUrl } from '../config/apiConfig';
+import { isOfflineError } from '../utils/api';
+
+const PRODUCTS_CACHE_KEY = '@casalai/products_cache_v1';
 
 // Mapeo de imágenes de productos
 const productImages = {
@@ -244,10 +248,28 @@ export const useProducts = ({ page, perPage } = {}) => {
   const [pagination, setPagination] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [isOffline, setIsOffline] = useState(false);
+  const [isStale, setIsStale] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let isActive = true;
+
+    // Hidratación offline: mostrar el último catálogo conocido mientras llega
+    // la red, para que la app no quede vacía en zonas sin cobertura.
+    const hydrateFromCache = async () => {
+      try {
+        const raw = await AsyncStorage.getItem(PRODUCTS_CACHE_KEY);
+        if (!raw || !isActive) return;
+        const cached = JSON.parse(raw);
+        if (cached?.products && typeof cached.products === 'object') {
+          setProducts(cached.products);
+          setIsStale(true);
+        }
+      } catch (cacheError) {
+        console.warn('[useProducts] No se pudo leer la caché de productos:', cacheError?.message);
+      }
+    };
 
     const fetchProducts = async () => {
       setLoading(true);
@@ -278,6 +300,15 @@ export const useProducts = ({ page, perPage } = {}) => {
         if (isActive) {
           setProducts(groupedProducts);
           setPagination(response?.data?.pagination ?? null);
+          setIsStale(false);
+          setIsOffline(false);
+          // Persistir catálogo para uso offline (solo la primera página completa).
+          if (!requestParams.page || requestParams.page === 1) {
+            AsyncStorage.setItem(
+              PRODUCTS_CACHE_KEY,
+              JSON.stringify({ products: groupedProducts, savedAt: Date.now() })
+            ).catch(() => {});
+          }
         }
         console.log('[useProducts] Productos recibidos:', {
           total: adaptedProducts.length + adaptedCombos.length,
@@ -290,6 +321,9 @@ export const useProducts = ({ page, perPage } = {}) => {
         console.error('[useProducts] Error al cargar productos desde la API:', err);
         if (isActive) {
           setError(message);
+          // Sin conexión: conservar la caché y marcar estado offline/stale.
+          setIsOffline(isOfflineError(err));
+          setIsStale(true);
         }
       } finally {
         if (isActive) {
@@ -298,6 +332,7 @@ export const useProducts = ({ page, perPage } = {}) => {
       }
     };
 
+    hydrateFromCache();
     fetchProducts();
 
     return () => {
@@ -325,7 +360,9 @@ export const useProducts = ({ page, perPage } = {}) => {
     products, 
     pagination,
     loading, 
-    error, 
+    error,
+    isOffline,
+    isStale,
     refetch,
     filterProducts 
   };

@@ -11,12 +11,22 @@
     "preview": {
       "environment": "preview",
       "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://casalai.alwaysdata.net/api",
+        "EXPO_PUBLIC_RECAPTCHA_DOMAIN": "https://casalai.alwaysdata.net",
+        "EXPO_PUBLIC_SSL_PINS": "lAHmcK7RVjjXpun0tC05L3sISH63CHcuiG/kw4QXDTA=,s/tdAOmUzd8syaTuqfgGvFcn6DzA5Cmb+Vby1ST+U3Y="
+      },
       "android": {
         "buildType": "apk"
       }
     },
     "production": {
-      "autoIncrement": true
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://casalai.alwaysdata.net/api",
+        "EXPO_PUBLIC_RECAPTCHA_DOMAIN": "https://casalai.alwaysdata.net",
+        "EXPO_PUBLIC_SSL_PINS": "lAHmcK7RVjjXpun0tC05L3sISH63CHcuiG/kw4QXDTA=,s/tdAOmUzd8syaTuqfgGvFcn6DzA5Cmb+Vby1ST+U3Y="
+      }
     }
   },
   "submit": {

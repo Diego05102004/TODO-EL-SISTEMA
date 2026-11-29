@@ -2,19 +2,11 @@
 # Keep Config/.env out of Git and deny direct HTTP access to it.
 Options -Indexes
 
-# Los archivos de Config/ (clases, credenciales, .env, contadores de rate limit)
-# no deben ser accesibles directamente por HTTP; solo se incluyen desde PHP.
+# Bloquear acceso HTTP directo a Config/ (clases, credenciales, .env,
+# contadores de rate limit). Solo se incluyen desde PHP.
 <IfModule mod_rewrite.c>
     RewriteEngine On
     RewriteRule ^Config(/|$) - [F,L]
-</IfModule>
-
-<IfModule mod_headers.c>
-    Header always set X-Content-Type-Options "nosniff"
-    Header always set X-Frame-Options "DENY"
-    <If "%{HTTPS} == 'on'">
-        Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
-    </If>
 </IfModule>
 
 <FilesMatch "^\.env">

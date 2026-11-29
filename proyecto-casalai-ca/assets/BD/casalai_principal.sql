@@ -28,7 +28,7 @@ DELIMITER $$
 -- Procedimientos
 --
 DROP PROCEDURE IF EXISTS `sp_anular_despacho`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_anular_despacho` (IN `p_id_despacho` INT, IN `p_id_usuario_auditor` INT)   BEGIN
+CREATE  PROCEDURE `sp_anular_despacho` (IN `p_id_despacho` INT, IN `p_id_usuario_auditor` INT)   BEGIN
 
     DECLARE v_estado_anterior VARCHAR(20);
 
@@ -135,7 +135,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_anular_despacho` (IN `p_id_despa
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_anular_orden_despacho`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_anular_orden_despacho` (IN `p_id_orden` INT, IN `p_id_usuario_auditor` INT)   BEGIN
+CREATE  PROCEDURE `sp_anular_orden_despacho` (IN `p_id_orden` INT, IN `p_id_usuario_auditor` INT)   BEGIN
 
     -- 1. Declaración de variables locales para auditoría e integridad
 
@@ -252,7 +252,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_anular_orden_despacho` (IN `p_id
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_anular_recepcion`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_anular_recepcion` (IN `p_correlativo` VARCHAR(255), IN `p_id_usuario_auditor` INT, OUT `p_resultado` INT)   BEGIN
+CREATE  PROCEDURE `sp_anular_recepcion` (IN `p_correlativo` VARCHAR(255), IN `p_id_usuario_auditor` INT, OUT `p_resultado` INT)   BEGIN
 
     DECLARE v_id_recepcion INT DEFAULT NULL;
 
@@ -372,7 +372,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_anular_recepcion` (IN `p_correla
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_buscar_clientes_compra_presencial`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_buscar_clientes_compra_presencial` (IN `p_query` VARCHAR(50))   BEGIN
+CREATE  PROCEDURE `sp_buscar_clientes_compra_presencial` (IN `p_query` VARCHAR(50))   BEGIN
     SELECT id_clientes, nombre, cedula, telefono
     FROM tbl_clientes
     WHERE activo = 1
@@ -388,7 +388,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_buscar_clientes_compra_presencia
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_cambiar_estado_cuenta`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_cambiar_estado_cuenta` (IN `p_id_cuenta` INT, IN `p_nuevo_estado` ENUM('habilitado','inhabilitado'), IN `p_id_usuario_auditor` INT)   BEGIN
+CREATE  PROCEDURE `sp_cambiar_estado_cuenta` (IN `p_id_cuenta` INT, IN `p_nuevo_estado` ENUM('habilitado','inhabilitado'), IN `p_id_usuario_auditor` INT)   BEGIN
 
     DECLARE v_nombre_banco VARCHAR(255);
 
@@ -471,7 +471,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_cambiar_estado_cuenta` (IN `p_id
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_cambiar_estado_despacho`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_cambiar_estado_despacho` (IN `p_id_despacho` INT, IN `p_nuevo_estado` VARCHAR(20), IN `p_id_usuario_auditor` INT)   BEGIN
+CREATE  PROCEDURE `sp_cambiar_estado_despacho` (IN `p_id_despacho` INT, IN `p_nuevo_estado` VARCHAR(20), IN `p_id_usuario_auditor` INT)   BEGIN
 
     DECLARE v_estado_anterior VARCHAR(20);
 
@@ -592,7 +592,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_cambiar_estado_despacho` (IN `p_
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_cambiar_estado_orden_despacho`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_cambiar_estado_orden_despacho` (IN `p_id_orden` INT, IN `p_nuevo_estado` ENUM('Por Entregar','Entregada'), IN `p_id_usuario_auditor` INT)   BEGIN
+CREATE  PROCEDURE `sp_cambiar_estado_orden_despacho` (IN `p_id_orden` INT, IN `p_nuevo_estado` ENUM('Por Entregar','Entregada'), IN `p_id_usuario_auditor` INT)   BEGIN
 
     -- 1. Declaración de variables locales
 
@@ -799,7 +799,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_cambiar_estado_orden_despacho` (
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_cambiar_estado_proveedor`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_cambiar_estado_proveedor` (IN `p_id_proveedor` INT, IN `p_nuevo_estado` ENUM('habilitado','inhabilitado'), IN `p_id_usuario_auditor` INT)   BEGIN
+CREATE  PROCEDURE `sp_cambiar_estado_proveedor` (IN `p_id_proveedor` INT, IN `p_nuevo_estado` ENUM('habilitado','inhabilitado'), IN `p_id_usuario_auditor` INT)   BEGIN
 
     DECLARE v_nombre_proveedor VARCHAR(2048);
 
@@ -882,7 +882,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_cambiar_estado_proveedor` (IN `p
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_consultar_cliente`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_consultar_cliente` ()   BEGIN
+CREATE  PROCEDURE `sp_consultar_cliente` ()   BEGIN
 
     -- Manejador general de excepciones
 
@@ -921,7 +921,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_consultar_cliente` ()   BEGIN
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_consultar_compras_presenciales`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_consultar_compras_presenciales` ()   BEGIN
+CREATE  PROCEDURE `sp_consultar_compras_presenciales` ()   BEGIN
     DROP TEMPORARY TABLE IF EXISTS tmp_comprafisica_compras;
     CREATE TEMPORARY TABLE tmp_comprafisica_compras (
         clave_compra VARCHAR(32) NOT NULL,
@@ -1077,7 +1077,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_consultar_compras_presenciales` 
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_consultar_cuenta`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_consultar_cuenta` ()   BEGIN
+CREATE  PROCEDURE `sp_consultar_cuenta` ()   BEGIN
 
     DECLARE EXIT HANDLER FOR SQLEXCEPTION
 
@@ -1096,7 +1096,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_consultar_cuenta` ()   BEGIN
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_consultar_despachos_activos`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_consultar_despachos_activos` ()   BEGIN
+CREATE  PROCEDURE `sp_consultar_despachos_activos` ()   BEGIN
 
     SELECT 
 
@@ -1133,7 +1133,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_consultar_despachos_activos` () 
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_consultar_marcas`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_consultar_marcas` ()   BEGIN
+CREATE  PROCEDURE `sp_consultar_marcas` ()   BEGIN
 
     SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;
 
@@ -1156,7 +1156,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_consultar_marcas` ()   BEGIN
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_consultar_modelos`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_consultar_modelos` ()   BEGIN
+CREATE  PROCEDURE `sp_consultar_modelos` ()   BEGIN
 
     -- Selección estructurada con INNER JOIN y ordenamiento descendente por ID
 
@@ -1181,7 +1181,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_consultar_modelos` ()   BEGIN
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_consultar_ordenes_despacho`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_consultar_ordenes_despacho` ()   BEGIN
+CREATE  PROCEDURE `sp_consultar_ordenes_despacho` ()   BEGIN
 
     DECLARE EXIT HANDLER FOR SQLEXCEPTION 
 
@@ -1224,7 +1224,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_consultar_ordenes_despacho` ()  
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_consultar_productos_recepcion`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_consultar_productos_recepcion` ()   BEGIN
+CREATE  PROCEDURE `sp_consultar_productos_recepcion` ()   BEGIN
 
     SELECT p.id_producto, p.nombre_producto, m.nombre_modelo, mar.nombre_marca, p.serial
 
@@ -1239,7 +1239,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_consultar_productos_recepcion` (
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_consultar_proveedores`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_consultar_proveedores` ()   BEGIN
+CREATE  PROCEDURE `sp_consultar_proveedores` ()   BEGIN
 
     DECLARE EXIT HANDLER FOR SQLEXCEPTION 
 
@@ -1284,7 +1284,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_consultar_proveedores` ()   BEGI
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_consultar_proveedores_recepcion`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_consultar_proveedores_recepcion` ()   BEGIN
+CREATE  PROCEDURE `sp_consultar_proveedores_recepcion` ()   BEGIN
 
     SELECT id_proveedor, nombre_proveedor
 
@@ -1295,7 +1295,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_consultar_proveedores_recepcion`
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_consultar_recepciones`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_consultar_recepciones` (IN `p_id_recepcion` INT, IN `p_correlativo` VARCHAR(255), IN `p_id_proveedor` INT, IN `p_fecha_inicio` DATE, IN `p_fecha_fin` DATE, IN `p_estado` VARCHAR(20), IN `p_pagina` INT, IN `p_limite` INT, OUT `p_total` INT)   BEGIN
+CREATE  PROCEDURE `sp_consultar_recepciones` (IN `p_id_recepcion` INT, IN `p_correlativo` VARCHAR(255), IN `p_id_proveedor` INT, IN `p_fecha_inicio` DATE, IN `p_fecha_fin` DATE, IN `p_estado` VARCHAR(20), IN `p_pagina` INT, IN `p_limite` INT, OUT `p_total` INT)   BEGIN
 
     DECLARE v_offset INT DEFAULT 0;
 
@@ -1362,7 +1362,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_consultar_recepciones` (IN `p_id
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_eliminar_categoria`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_eliminar_categoria` (IN `p_id_categoria` INT, IN `p_nombre_tabla` VARCHAR(255), IN `p_id_usuario_auditor` INT)   BEGIN
+CREATE  PROCEDURE `sp_eliminar_categoria` (IN `p_id_categoria` INT, IN `p_nombre_tabla` VARCHAR(255), IN `p_id_usuario_auditor` INT)   BEGIN
 
     -- 1. DECLARACIÓN DE VARIABLES LOCALES AL INICIO ESTRICTO
 
@@ -1657,7 +1657,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_eliminar_categoria` (IN `p_id_ca
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_eliminar_cliente`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_eliminar_cliente` (IN `p_id_cliente` INT, IN `p_id_usuario_auditor` INT)   BEGIN
+CREATE  PROCEDURE `sp_eliminar_cliente` (IN `p_id_cliente` INT, IN `p_id_usuario_auditor` INT)   BEGIN
 
     DECLARE v_nombre_eliminado VARCHAR(255);
 
@@ -1752,7 +1752,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_eliminar_cliente` (IN `p_id_clie
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_eliminar_cuenta`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_eliminar_cuenta` (IN `p_id_cuenta` INT, IN `p_id_usuario_auditor` INT)   BEGIN
+CREATE  PROCEDURE `sp_eliminar_cuenta` (IN `p_id_cuenta` INT, IN `p_id_usuario_auditor` INT)   BEGIN
 
     DECLARE v_nombre_banco_eliminar VARCHAR(255);
 
@@ -1849,7 +1849,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_eliminar_cuenta` (IN `p_id_cuent
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_eliminar_marca`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_eliminar_marca` (IN `p_id_marca` INT, IN `p_id_usuario_auditor` INT)   BEGIN
+CREATE  PROCEDURE `sp_eliminar_marca` (IN `p_id_marca` INT, IN `p_id_usuario_auditor` INT)   BEGIN
 
     DECLARE v_nombre_marca_eliminar VARCHAR(25);
 
@@ -1928,7 +1928,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_eliminar_marca` (IN `p_id_marca`
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_eliminar_modelo`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_eliminar_modelo` (IN `p_id_modelo` INT, IN `p_id_usuario_auditor` INT)   BEGIN
+CREATE  PROCEDURE `sp_eliminar_modelo` (IN `p_id_modelo` INT, IN `p_id_usuario_auditor` INT)   BEGIN
 
     DECLARE v_nombre_modelo_eliminar VARCHAR(25);
 
@@ -2011,7 +2011,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_eliminar_modelo` (IN `p_id_model
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_eliminar_producto`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_eliminar_producto` (IN `p_id_producto` INT, IN `p_id_usuario_auditor` INT)   BEGIN
+CREATE  PROCEDURE `sp_eliminar_producto` (IN `p_id_producto` INT, IN `p_id_usuario_auditor` INT)   BEGIN
 
     DECLARE v_nombre_producto_eliminar VARCHAR(255);
 
@@ -2106,7 +2106,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_eliminar_producto` (IN `p_id_pro
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_eliminar_proveedor`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_eliminar_proveedor` (IN `p_id_proveedor` INT, IN `p_id_usuario_auditor` INT)   BEGIN
+CREATE  PROCEDURE `sp_eliminar_proveedor` (IN `p_id_proveedor` INT, IN `p_id_usuario_auditor` INT)   BEGIN
 
     DECLARE v_nombre_proveedor_eliminar VARCHAR(50);
 
@@ -2203,7 +2203,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_eliminar_proveedor` (IN `p_id_pr
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_listar_productos_compra_presencial`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_listar_productos_compra_presencial` ()   BEGIN
+CREATE  PROCEDURE `sp_listar_productos_compra_presencial` ()   BEGIN
     SELECT
         p.id_producto,
         p.nombre_producto,
@@ -2218,7 +2218,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_listar_productos_compra_presenci
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_modificar_categoria`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_modificar_categoria` (IN `p_id_categoria` INT, IN `p_nuevo_nombre` VARCHAR(255), IN `p_caracteristicas` JSON, IN `p_id_usuario_auditor` INT)   BEGIN
+CREATE  PROCEDURE `sp_modificar_categoria` (IN `p_id_categoria` INT, IN `p_nuevo_nombre` VARCHAR(255), IN `p_caracteristicas` JSON, IN `p_id_usuario_auditor` INT)   BEGIN
 
     DECLARE v_nombre_actual VARCHAR(255);
 
@@ -2587,7 +2587,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_modificar_categoria` (IN `p_id_c
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_modificar_cliente`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_modificar_cliente` (IN `p_id_cliente` INT, IN `p_nombre` VARCHAR(400), IN `p_cedula` VARCHAR(10), IN `p_direccion` TEXT, IN `p_telefono` VARCHAR(400), IN `p_correo` VARCHAR(550), IN `p_activo` TINYINT, IN `p_id_usuario_auditor` INT)   BEGIN
+CREATE  PROCEDURE `sp_modificar_cliente` (IN `p_id_cliente` INT, IN `p_nombre` VARCHAR(400), IN `p_cedula` VARCHAR(10), IN `p_direccion` TEXT, IN `p_telefono` VARCHAR(400), IN `p_correo` VARCHAR(550), IN `p_activo` TINYINT, IN `p_id_usuario_auditor` INT)   BEGIN
 
     -- Declaración estricta de variables de respaldo histórico al inicio
 
@@ -2692,7 +2692,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_modificar_cliente` (IN `p_id_cli
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_modificar_cuenta`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_modificar_cuenta` (IN `p_id_cuenta` INT, IN `p_nombre_banco` VARCHAR(500), IN `p_numero_cuenta` VARCHAR(25), IN `p_rif_cuenta` VARCHAR(15), IN `p_telefono_cuenta` VARCHAR(500), IN `p_correo_cuenta` VARCHAR(500), IN `p_metodos` SET('Pago Movil','Transferencia','Zelle','Efectivo','Efectivo $'), IN `p_id_usuario_auditor` INT)   BEGIN
+CREATE  PROCEDURE `sp_modificar_cuenta` (IN `p_id_cuenta` INT, IN `p_nombre_banco` VARCHAR(500), IN `p_numero_cuenta` VARCHAR(25), IN `p_rif_cuenta` VARCHAR(15), IN `p_telefono_cuenta` VARCHAR(500), IN `p_correo_cuenta` VARCHAR(500), IN `p_metodos` SET('Pago Movil','Transferencia','Zelle','Efectivo','Efectivo $'), IN `p_id_usuario_auditor` INT)   BEGIN
 
     -- Agrupación estricta de declaraciones de variables al inicio del bloque
 
@@ -2799,7 +2799,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_modificar_cuenta` (IN `p_id_cuen
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_modificar_marca`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_modificar_marca` (IN `p_id_marca` INT, IN `p_nombre_marca` VARCHAR(25), IN `p_id_usuario_auditor` INT)   BEGIN
+CREATE  PROCEDURE `sp_modificar_marca` (IN `p_id_marca` INT, IN `p_nombre_marca` VARCHAR(25), IN `p_id_usuario_auditor` INT)   BEGIN
 
     -- Variables para almacenar estados anteriores y validaciones
 
@@ -2880,7 +2880,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_modificar_marca` (IN `p_id_marca
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_modificar_modelo`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_modificar_modelo` (IN `p_id_modelo` INT, IN `p_nombre_modelo` VARCHAR(25), IN `p_id_marca` INT, IN `p_id_usuario_auditor` INT)   BEGIN
+CREATE  PROCEDURE `sp_modificar_modelo` (IN `p_id_modelo` INT, IN `p_nombre_modelo` VARCHAR(25), IN `p_id_marca` INT, IN `p_id_usuario_auditor` INT)   BEGIN
 
     DECLARE v_nombre_modelo_viejo VARCHAR(25);
 
@@ -2965,7 +2965,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_modificar_modelo` (IN `p_id_mode
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_modificar_producto`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_modificar_producto` (IN `p_id_producto` INT, IN `p_serial` VARCHAR(20), IN `p_nombre_producto` VARCHAR(20), IN `p_descripcion_producto` VARCHAR(255), IN `p_id_modelo` INT(11), IN `p_stock` INT(3), IN `p_stock_minimo` INT(3), IN `p_stock_maximo` INT(3), IN `p_clausula_garantia` VARCHAR(255), IN `p_precio` FLOAT(10,2), IN `p_estado` VARCHAR(20), IN `p_nombre_categoria` VARCHAR(20), IN `p_id_usuario_auditor` INT, IN `p_caracteristicas` JSON, IN `p_imagen` VARCHAR(255), OUT `p_resultado` INT)   BEGIN
+CREATE  PROCEDURE `sp_modificar_producto` (IN `p_id_producto` INT, IN `p_serial` VARCHAR(20), IN `p_nombre_producto` VARCHAR(20), IN `p_descripcion_producto` VARCHAR(255), IN `p_id_modelo` INT(11), IN `p_stock` INT(3), IN `p_stock_minimo` INT(3), IN `p_stock_maximo` INT(3), IN `p_clausula_garantia` VARCHAR(255), IN `p_precio` FLOAT(10,2), IN `p_estado` VARCHAR(20), IN `p_nombre_categoria` VARCHAR(20), IN `p_id_usuario_auditor` INT, IN `p_caracteristicas` JSON, IN `p_imagen` VARCHAR(255), OUT `p_resultado` INT)   BEGIN
 
     DECLARE v_id_categoria INT;
 
@@ -3268,7 +3268,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_modificar_producto` (IN `p_id_pr
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_modificar_proveedor`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_modificar_proveedor` (IN `p_id_proveedor` INT, IN `p_nombre_proveedor` VARCHAR(2048), IN `p_rif_proveedor` VARCHAR(15), IN `p_nombre_representante` VARCHAR(2048), IN `p_rif_representante` VARCHAR(15), IN `p_correo_proveedor` VARCHAR(2048), IN `p_direccion_proveedor` VARCHAR(2048), IN `p_telefono_1` VARCHAR(2048), IN `p_telefono_2` VARCHAR(2048), IN `p_observacion` TEXT, IN `p_id_usuario_auditor` INT)   BEGIN
+CREATE  PROCEDURE `sp_modificar_proveedor` (IN `p_id_proveedor` INT, IN `p_nombre_proveedor` VARCHAR(2048), IN `p_rif_proveedor` VARCHAR(15), IN `p_nombre_representante` VARCHAR(2048), IN `p_rif_representante` VARCHAR(15), IN `p_correo_proveedor` VARCHAR(2048), IN `p_direccion_proveedor` VARCHAR(2048), IN `p_telefono_1` VARCHAR(2048), IN `p_telefono_2` VARCHAR(2048), IN `p_observacion` TEXT, IN `p_id_usuario_auditor` INT)   BEGIN
 
     -- Variables para la extracción forense de los datos anteriores
 
@@ -3415,7 +3415,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_modificar_proveedor` (IN `p_id_p
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_obtener_cliente_por_id`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_obtener_cliente_por_id` (IN `p_id_cliente` INT)   BEGIN
+CREATE  PROCEDURE `sp_obtener_cliente_por_id` (IN `p_id_cliente` INT)   BEGIN
 
     -- Manejador de fallas generales con mensaje personalizado
 
@@ -3440,7 +3440,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_obtener_cliente_por_id` (IN `p_i
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_obtener_cuenta_por_id`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_obtener_cuenta_por_id` (IN `p_id_cuenta` INT)   BEGIN
+CREATE  PROCEDURE `sp_obtener_cuenta_por_id` (IN `p_id_cuenta` INT)   BEGIN
 
     -- Manejador de fallas generales con mensaje personalizado
 
@@ -3465,7 +3465,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_obtener_cuenta_por_id` (IN `p_id
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_obtener_despacho_por_id`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_obtener_despacho_por_id` (IN `p_id_despacho` INT)   BEGIN
+CREATE  PROCEDURE `sp_obtener_despacho_por_id` (IN `p_id_despacho` INT)   BEGIN
 
     SELECT 
 
@@ -3502,7 +3502,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_obtener_despacho_por_id` (IN `p_
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_obtener_detalle_despacho`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_obtener_detalle_despacho` (IN `p_id_despacho` INT)   BEGIN
+CREATE  PROCEDURE `sp_obtener_detalle_despacho` (IN `p_id_despacho` INT)   BEGIN
 
     SELECT 
 
@@ -3537,7 +3537,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_obtener_detalle_despacho` (IN `p
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_obtener_marca_por_id`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_obtener_marca_por_id` (IN `p_id_marca` INT)   BEGIN
+CREATE  PROCEDURE `sp_obtener_marca_por_id` (IN `p_id_marca` INT)   BEGIN
 
     -- Manejador de fallas generales con mensaje personalizado
 
@@ -3562,7 +3562,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_obtener_marca_por_id` (IN `p_id_
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_obtener_modelo_por_id`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_obtener_modelo_por_id` (IN `p_id_modelo` INT)   BEGIN
+CREATE  PROCEDURE `sp_obtener_modelo_por_id` (IN `p_id_modelo` INT)   BEGIN
 
     SELECT 
 
@@ -3587,7 +3587,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_obtener_modelo_por_id` (IN `p_id
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_obtener_orden_despacho_por_id`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_obtener_orden_despacho_por_id` (IN `p_id_orden` INT)   BEGIN
+CREATE  PROCEDURE `sp_obtener_orden_despacho_por_id` (IN `p_id_orden` INT)   BEGIN
 
     DECLARE EXIT HANDLER FOR SQLEXCEPTION 
 
@@ -3610,7 +3610,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_obtener_orden_despacho_por_id` (
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_obtener_productos_factura_despacho`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_obtener_productos_factura_despacho` (IN `p_id_factura` INT)   BEGIN
+CREATE  PROCEDURE `sp_obtener_productos_factura_despacho` (IN `p_id_factura` INT)   BEGIN
 
     DECLARE EXIT HANDLER FOR SQLEXCEPTION 
 
@@ -3657,7 +3657,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_obtener_productos_factura_despac
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_obtener_productos_recepcion`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_obtener_productos_recepcion` (IN `p_id_recepcion` INT)   BEGIN
+CREATE  PROCEDURE `sp_obtener_productos_recepcion` (IN `p_id_recepcion` INT)   BEGIN
 
     SELECT p.id_producto AS codigo, p.nombre_producto AS nombre_producto,
 
@@ -3680,7 +3680,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_obtener_productos_recepcion` (IN
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_obtener_proveedor_por_id`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_obtener_proveedor_por_id` (IN `p_id_proveedor` INT)   BEGIN
+CREATE  PROCEDURE `sp_obtener_proveedor_por_id` (IN `p_id_proveedor` INT)   BEGIN
 
     DECLARE EXIT HANDLER FOR SQLEXCEPTION 
 
@@ -3703,7 +3703,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_obtener_proveedor_por_id` (IN `p
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_obtener_recepcion_por_correlativo`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_obtener_recepcion_por_correlativo` (IN `p_correlativo` VARCHAR(255))   BEGIN
+CREATE  PROCEDURE `sp_obtener_recepcion_por_correlativo` (IN `p_correlativo` VARCHAR(255))   BEGIN
 
     SELECT r.id_recepcion, r.id_proveedor, p.nombre_proveedor, r.fecha, r.correlativo, r.estado,
 
@@ -3726,7 +3726,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_obtener_recepcion_por_correlativ
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_obtener_ultima_recepcion`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_obtener_ultima_recepcion` ()   BEGIN
+CREATE  PROCEDURE `sp_obtener_ultima_recepcion` ()   BEGIN
 
     SELECT r.id_recepcion, r.id_proveedor, p.nombre_proveedor, r.fecha, r.correlativo, r.estado,
 
@@ -3747,7 +3747,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_obtener_ultima_recepcion` ()   B
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_registrar_categoria`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_registrar_categoria` (IN `p_nombre_categoria` VARCHAR(255), IN `p_caracteristicas` JSON, IN `p_id_usuario_auditor` INT)   BEGIN
+CREATE  PROCEDURE `sp_registrar_categoria` (IN `p_nombre_categoria` VARCHAR(255), IN `p_caracteristicas` JSON, IN `p_id_usuario_auditor` INT)   BEGIN
 
     DECLARE v_nuevo_id_categoria INT;
 
@@ -3906,7 +3906,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_registrar_categoria` (IN `p_nomb
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_registrar_cliente`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_registrar_cliente` (IN `p_nombre` VARCHAR(400), IN `p_cedula` VARCHAR(10), IN `p_direccion` TEXT, IN `p_telefono` VARCHAR(400), IN `p_correo` VARCHAR(550), IN `p_activo` TINYINT(1), IN `p_id_usuario_auditor` INT)   BEGIN
+CREATE  PROCEDURE `sp_registrar_cliente` (IN `p_nombre` VARCHAR(400), IN `p_cedula` VARCHAR(10), IN `p_direccion` TEXT, IN `p_telefono` VARCHAR(400), IN `p_correo` VARCHAR(550), IN `p_activo` TINYINT(1), IN `p_id_usuario_auditor` INT)   BEGIN
 
     DECLARE v_nuevo_id_cliente INT;
 
@@ -3977,7 +3977,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_registrar_cliente` (IN `p_nombre
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_registrar_compra_presencial`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_registrar_compra_presencial` (IN `p_id_cliente` INT, IN `p_productos` JSON, IN `p_pagos` JSON, IN `p_fecha` DATE, IN `p_id_usuario_auditor` INT, OUT `p_resultado` JSON)   BEGIN
+CREATE  PROCEDURE `sp_registrar_compra_presencial` (IN `p_id_cliente` INT, IN `p_productos` JSON, IN `p_pagos` JSON, IN `p_fecha` DATE, IN `p_id_usuario_auditor` INT, OUT `p_resultado` JSON)   BEGIN
     -- Declaración de variables
     DECLARE v_id_despacho INT;
     DECLARE v_id_factura INT;
@@ -4236,7 +4236,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_registrar_compra_presencial` (IN
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_registrar_cuenta`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_registrar_cuenta` (IN `p_nombre_banco` VARCHAR(500), IN `p_numero_cuenta` VARCHAR(25), IN `p_rif_cuenta` VARCHAR(15), IN `p_telefono_cuenta` VARCHAR(500), IN `p_correo_cuenta` VARCHAR(500), IN `p_metodos` SET('Pago Movil','Transferencia','Zelle','Efectivo','Efectivo $'), IN `p_id_usuario_auditor` INT)   BEGIN
+CREATE  PROCEDURE `sp_registrar_cuenta` (IN `p_nombre_banco` VARCHAR(500), IN `p_numero_cuenta` VARCHAR(25), IN `p_rif_cuenta` VARCHAR(15), IN `p_telefono_cuenta` VARCHAR(500), IN `p_correo_cuenta` VARCHAR(500), IN `p_metodos` SET('Pago Movil','Transferencia','Zelle','Efectivo','Efectivo $'), IN `p_id_usuario_auditor` INT)   BEGIN
 
     DECLARE v_nueva_id_cuenta INT;
 
@@ -4311,7 +4311,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_registrar_cuenta` (IN `p_nombre_
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_registrar_marca`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_registrar_marca` (IN `p_nombre_marca` VARCHAR(25), IN `p_id_usuario_auditor` INT)   BEGIN
+CREATE  PROCEDURE `sp_registrar_marca` (IN `p_nombre_marca` VARCHAR(25), IN `p_id_usuario_auditor` INT)   BEGIN
 
     DECLARE v_id_marca INT;
 
@@ -4378,7 +4378,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_registrar_marca` (IN `p_nombre_m
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_registrar_modelo`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_registrar_modelo` (IN `p_nombre_modelo` VARCHAR(25), IN `p_id_marca` INT, IN `p_id_usuario_auditor` INT)   BEGIN
+CREATE  PROCEDURE `sp_registrar_modelo` (IN `p_nombre_modelo` VARCHAR(25), IN `p_id_marca` INT, IN `p_id_usuario_auditor` INT)   BEGIN
 
     DECLARE v_id_modelo INT;
 
@@ -4451,7 +4451,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_registrar_modelo` (IN `p_nombre_
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_registrar_producto`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_registrar_producto` (IN `p_serial` VARCHAR(20), IN `p_nombre_producto` VARCHAR(20), IN `p_descripcion_producto` VARCHAR(255), IN `p_id_modelo` INT(11), IN `p_stock` INT(3), IN `p_stock_minimo` INT(3), IN `p_stock_maximo` INT(3), IN `p_clausula_garantia` VARCHAR(255), IN `p_precio` FLOAT(10,2), IN `p_estado` VARCHAR(20), IN `p_nombre_categoria` VARCHAR(20), IN `p_id_usuario_auditor` INT, IN `p_caracteristicas` JSON, IN `p_imagen` VARCHAR(255), OUT `p_id_producto` INT)   BEGIN
+CREATE  PROCEDURE `sp_registrar_producto` (IN `p_serial` VARCHAR(20), IN `p_nombre_producto` VARCHAR(20), IN `p_descripcion_producto` VARCHAR(255), IN `p_id_modelo` INT(11), IN `p_stock` INT(3), IN `p_stock_minimo` INT(3), IN `p_stock_maximo` INT(3), IN `p_clausula_garantia` VARCHAR(255), IN `p_precio` FLOAT(10,2), IN `p_estado` VARCHAR(20), IN `p_nombre_categoria` VARCHAR(20), IN `p_id_usuario_auditor` INT, IN `p_caracteristicas` JSON, IN `p_imagen` VARCHAR(255), OUT `p_id_producto` INT)   BEGIN
 
     DECLARE v_id_categoria INT;
 
@@ -4606,7 +4606,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_registrar_producto` (IN `p_seria
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_registrar_proveedor`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_registrar_proveedor` (IN `p_nombre_proveedor` VARCHAR(2048), IN `p_rif_proveedor` VARCHAR(15), IN `p_nombre_representante` VARCHAR(2048), IN `p_rif_representante` VARCHAR(15), IN `p_correo_proveedor` VARCHAR(2048), IN `p_direccion_proveedor` VARCHAR(2048), IN `p_telefono_1` VARCHAR(2048), IN `p_telefono_2` VARCHAR(2048), IN `p_observacion` TEXT, IN `p_id_usuario_auditor` INT)   BEGIN
+CREATE  PROCEDURE `sp_registrar_proveedor` (IN `p_nombre_proveedor` VARCHAR(2048), IN `p_rif_proveedor` VARCHAR(15), IN `p_nombre_representante` VARCHAR(2048), IN `p_rif_representante` VARCHAR(15), IN `p_correo_proveedor` VARCHAR(2048), IN `p_direccion_proveedor` VARCHAR(2048), IN `p_telefono_1` VARCHAR(2048), IN `p_telefono_2` VARCHAR(2048), IN `p_observacion` TEXT, IN `p_id_usuario_auditor` INT)   BEGIN
 
     DECLARE v_nuevo_id INT;
 
@@ -4699,7 +4699,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_registrar_proveedor` (IN `p_nomb
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_registrar_recepcion`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_registrar_recepcion` (IN `p_id_proveedor` INT, IN `p_correlativo` VARCHAR(255), IN `p_estado` VARCHAR(20), IN `p_porcentaje_iva` DECIMAL(7,2), IN `p_productos` JSON, IN `p_id_usuario_auditor` INT, OUT `p_id_recepcion` INT)   BEGIN
+CREATE  PROCEDURE `sp_registrar_recepcion` (IN `p_id_proveedor` INT, IN `p_correlativo` VARCHAR(255), IN `p_estado` VARCHAR(20), IN `p_porcentaje_iva` DECIMAL(7,2), IN `p_productos` JSON, IN `p_id_usuario_auditor` INT, OUT `p_id_recepcion` INT)   BEGIN
 
     DECLARE v_fecha DATE;
 
@@ -4926,7 +4926,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_registrar_recepcion` (IN `p_id_p
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_reporte_productos_recepcion`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_reporte_productos_recepcion` (IN `p_fecha_inicio` DATE, IN `p_fecha_fin` DATE, IN `p_id_proveedor` INT)   BEGIN
+CREATE  PROCEDURE `sp_reporte_productos_recepcion` (IN `p_fecha_inicio` DATE, IN `p_fecha_fin` DATE, IN `p_id_proveedor` INT)   BEGIN
 
     SELECT pr.nombre_producto AS label, r.fecha, d.cantidad AS value, p.nombre_proveedor AS proveedor
 
@@ -4949,7 +4949,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_reporte_productos_recepcion` (IN
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_reporte_recepciones_mensuales`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_reporte_recepciones_mensuales` (IN `p_anio` INT)   BEGIN
+CREATE  PROCEDURE `sp_reporte_recepciones_mensuales` (IN `p_anio` INT)   BEGIN
 
     SELECT MONTH(r.fecha) AS mes_num, YEAR(r.fecha) AS anio, COUNT(*) AS value
 
@@ -4964,7 +4964,7 @@ CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_reporte_recepciones_mensuales` (
 END$$
 
 DROP PROCEDURE IF EXISTS `sp_reporte_recepciones_proveedor`$$
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_reporte_recepciones_proveedor` (IN `p_fecha_inicio` DATE, IN `p_fecha_fin` DATE)   BEGIN
+CREATE  PROCEDURE `sp_reporte_recepciones_proveedor` (IN `p_fecha_inicio` DATE, IN `p_fecha_fin` DATE)   BEGIN
 
     SELECT p.nombre_proveedor AS label, r.fecha, r.id_recepcion, 1 AS value
 
@@ -6653,7 +6653,7 @@ CREATE TABLE `vw_catalogo` (
 DROP TABLE IF EXISTS `vw_catalogo`;
 
 DROP VIEW IF EXISTS `vw_catalogo`;
-CREATE ALGORITHM=UNDEFINED DEFINER=`root`@`localhost` SQL SECURITY DEFINER VIEW `vw_catalogo`  AS SELECT 'producto' AS `tipo_item`, `p`.`id_producto` AS `id`, `p`.`nombre_producto` AS `nombre`, `p`.`descripcion_producto` AS `descripcion`, coalesce(`c`.`nombre_categoria`,'General') AS `categoria`, coalesce(`m`.`nombre_marca`,'Sin Marca') AS `marca`, `p`.`precio` AS `precio`, coalesce(`p`.`stock`,0) AS `stock`, CASE WHEN `p`.`estado` in ('1',1,'habilitado','activo') THEN '1' ELSE '0' END AS `estado`, `p`.`imagen` AS `imagen` FROM (((`tbl_productos` `p` left join `tbl_categoria` `c` on(`p`.`id_categoria` = `c`.`id_categoria`)) left join `tbl_modelos` `mo` on(`p`.`id_modelo` = `mo`.`id_modelo`)) left join `tbl_marcas` `m` on(`mo`.`id_marca` = `m`.`id_marca`))union all select 'combo' AS `tipo_item`,`cb`.`id_combo` AS `id`,`cb`.`nombre_combo` AS `nombre`,`cb`.`descripcion` AS `descripcion`,'Combos' AS `categoria`,'CasaLai' AS `marca`,coalesce(sum(`p`.`precio` * `cd`.`cantidad`),0) AS `precio`,1 AS `stock`,case when `cb`.`activo` = 1 then '1' else '0' end AS `estado`,NULL AS `imagen` from ((`tbl_combo` `cb` left join `tbl_combo_detalle` `cd` on(`cb`.`id_combo` = `cd`.`id_combo`)) left join `tbl_productos` `p` on(`cd`.`id_producto` = `p`.`id_producto`)) group by `cb`.`id_combo`,`cb`.`nombre_combo`,`cb`.`descripcion`,`cb`.`activo`  ;
+CREATE ALGORITHM=UNDEFINED  SQL SECURITY DEFINER VIEW `vw_catalogo`  AS SELECT 'producto' AS `tipo_item`, `p`.`id_producto` AS `id`, `p`.`nombre_producto` AS `nombre`, `p`.`descripcion_producto` AS `descripcion`, coalesce(`c`.`nombre_categoria`,'General') AS `categoria`, coalesce(`m`.`nombre_marca`,'Sin Marca') AS `marca`, `p`.`precio` AS `precio`, coalesce(`p`.`stock`,0) AS `stock`, CASE WHEN `p`.`estado` in ('1',1,'habilitado','activo') THEN '1' ELSE '0' END AS `estado`, `p`.`imagen` AS `imagen` FROM (((`tbl_productos` `p` left join `tbl_categoria` `c` on(`p`.`id_categoria` = `c`.`id_categoria`)) left join `tbl_modelos` `mo` on(`p`.`id_modelo` = `mo`.`id_modelo`)) left join `tbl_marcas` `m` on(`mo`.`id_marca` = `m`.`id_marca`))union all select 'combo' AS `tipo_item`,`cb`.`id_combo` AS `id`,`cb`.`nombre_combo` AS `nombre`,`cb`.`descripcion` AS `descripcion`,'Combos' AS `categoria`,'CasaLai' AS `marca`,coalesce(sum(`p`.`precio` * `cd`.`cantidad`),0) AS `precio`,1 AS `stock`,case when `cb`.`activo` = 1 then '1' else '0' end AS `estado`,NULL AS `imagen` from ((`tbl_combo` `cb` left join `tbl_combo_detalle` `cd` on(`cb`.`id_combo` = `cd`.`id_combo`)) left join `tbl_productos` `p` on(`cd`.`id_producto` = `p`.`id_producto`)) group by `cb`.`id_combo`,`cb`.`nombre_combo`,`cb`.`descripcion`,`cb`.`activo`  ;
 
 --
 -- Índices para tablas volcadas
@@ -7166,7 +7166,7 @@ DELIMITER $$
 -- Eventos
 --
 DROP EVENT IF EXISTS `evt_liberar_stock_borradores`$$
-CREATE DEFINER=`root`@`localhost` EVENT `evt_liberar_stock_borradores` ON SCHEDULE EVERY 5 MINUTE STARTS '2026-06-16 21:20:47' ON COMPLETION NOT PRESERVE ENABLE DO BEGIN
+CREATE  EVENT `evt_liberar_stock_borradores` ON SCHEDULE EVERY 5 MINUTE STARTS '2026-06-16 21:20:47' ON COMPLETION NOT PRESERVE ENABLE DO BEGIN
 
     -- 1. Devolver los productos al stock de las facturas en 'Borrador' vencidas (más de 2 horas)
 
