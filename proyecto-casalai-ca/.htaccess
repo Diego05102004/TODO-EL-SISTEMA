@@ -7,7 +7,25 @@
 php_flag display_errors Off
 php_flag log_errors On
 
+# Forzar HTTPS en producción (dominio público). En localhost/XAMPP se permite
+# HTTP para desarrollo; la condición por dominio evita romper el entorno local.
+RewriteEngine On
+RewriteCond %{HTTPS} off
+RewriteCond %{HTTP_HOST} ^casalai\.alwaysdata\.net$ [NC]
+RewriteRule ^(.*)$ https://casalai.alwaysdata.net/$1 [R=301,L]
+
+# Cabeceras de seguridad (HSTS solo tiene efecto cuando la petición es HTTPS).
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+    <If "%{HTTPS} == 'on'">
+        Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    </If>
+</IfModule>
+
 # Mantener privados los archivos locales de entorno.
-<FilesMatch "^\.env$">
+<FilesMatch "^\.env">
     Require all denied
 </FilesMatch>

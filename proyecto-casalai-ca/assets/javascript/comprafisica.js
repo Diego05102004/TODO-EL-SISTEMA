@@ -1,14 +1,3 @@
-if (window.jQuery && window.bootstrap && !window.jQuery.fn.modal) {
-    window.jQuery.fn.modal = function (command) {
-        return this.each(function () {
-            var modal = window.bootstrap.Modal.getOrCreateInstance(this);
-            if (command === 'show') modal.show();
-            else if (command === 'hide') modal.hide();
-            else if (command === 'toggle') modal.toggle();
-        });
-    };
-}
-
 function protegerSelects(selectIds, interval = 1000) {
     const originales = {};
 
@@ -160,56 +149,6 @@ function parsearListaDetalleVenta(valor) {
 }
 
 $(document).ready(function () {
-
-    var $tabla = $('#tablaConsultas');
-    if ($tabla.length) {
-        var tablaVenta;
-        if (!$.fn.DataTable.isDataTable('#tablaConsultas')) {
-            tablaVenta = $tabla.DataTable({
-                language: {
-                    url: 'assets/public/js/es-ES.json'
-                },
-                scrollX: true,
-                scrollCollapse: true,
-                order: [[0, 'desc']],
-                initComplete: function () {
-                    var api = this.api();
-                    var $wrapper = $(api.table().container());
-
-                    api.columns.adjust();
-
-                    var $filter = $wrapper.find('.dataTables_filter');
-                    if (!$filter.length) return;
-
-                    // Evitar duplicar el botón si ya existe
-                    if ($('#btnIncluirVenta').length) return;
-
-                    // Estilos flex para alinear label + buscador + botón
-                    $filter.css({
-                        display: 'flex',
-                        'align-items': 'center',
-                        'justify-content': 'flex-end',
-                        gap: '10px'
-                    });
-
-                    $filter.find('label').css({ 'margin-bottom': '0' });
-
-                    var $btnWrapper = $('<div>', { 'class': 'space-btn-incluir-comprafisica' });
-                    var $btn = $('<button>', {
-                        id: 'btnIncluirVenta',
-                        'class': 'btn-incluir',
-                        type: 'button',
-                        title: 'Incluir Venta Presencial'
-                    }).append($('<img>', { src: 'assets/img/plus.svg' }));
-
-                    $btnWrapper.append($btn);
-                    $filter.append($btnWrapper);
-                }
-            });
-        } else {
-            tablaVenta = $tabla.DataTable();
-        }
-    }
 
     protegerSelects(['tipo_0', 'cuenta_0']);
 
@@ -983,16 +922,14 @@ $(document).ready(function () {
         }
     });
 
-    $(document).on("click", "#modalp .close-2", function () {
-        $("#modalp").modal("hide");
-    });
-
     // Carga inicial de productos
     carga_productos();
 
     // Evento click para mostrar el modal de productos
     $("#listado").on("click", function () {
-        $("#modalp").modal("show");
+        if (window.compraFisicaNueva) {
+            window.compraFisicaNueva.openProductsModal();
+        }
     });
 
     // Validación del campo descripción
@@ -1100,15 +1037,28 @@ $(document).ready(function () {
             </ul>`
         ];
 
-        const tabla = $('#tablaConsultas').DataTable();
-        const rowIdx = tabla.row.add(nuevaFila).draw(false).index();
+        const tableElement = document.getElementById('tablaConsultas');
+        if (!tableElement || !tableElement.tBodies[0]) {
+            throw new Error('No se encontró la tabla de ventas presenciales.');
+        }
 
-        // Agregar atributo identificador a la fila
-        $(tabla.row(rowIdx).node()).attr('data-id', compra.id_factura);
+        let row;
+        if ($.fn.DataTable && $.fn.DataTable.isDataTable(tableElement)) {
+            const tabla = $(tableElement).DataTable();
+            const rowIdx = tabla.row.add(nuevaFila).draw(false).index();
+            row = tabla.row(rowIdx).node();
+            tabla.page('last').draw('page');
+        } else {
+            row = document.createElement('tr');
+            nuevaFila.forEach(function (contenido) {
+                const cell = document.createElement('td');
+                cell.innerHTML = contenido;
+                row.appendChild(cell);
+            });
+            tableElement.tBodies[0].appendChild(row);
+        }
 
-        // Mostrar siempre la última página
-        tabla.page('last').draw('page');
-        $(tabla.row(rowIdx).node()).find('.btn-detallar').data({
+        $(row).attr('data-id', compra.id_factura).find('.btn-detallar').data({
             productos: productos,
             pagos: pagos
         });
@@ -1659,8 +1609,17 @@ function enviaAjax(datos, callback) {
 function resetModalCompraFisica() {
     if (window.compraFisicaNueva) {
         window.compraFisicaNueva.closeRegisterModal();
+    } else if (window.jQuery && typeof window.jQuery.fn.modal === 'function') {
+        window.jQuery('#registrarCompraFisicaModal').modal('hide');
     } else {
-        $('#registrarCompraFisicaModal').modal('hide');
+        const modal = document.getElementById('registrarCompraFisicaModal');
+        if (modal) {
+            modal.style.display = 'none';
+            modal.setAttribute('aria-hidden', 'true');
+            if (!document.querySelector('.modal-container[style*="display: block"]')) {
+                document.body.classList.remove('modal-open');
+            }
+        }
     }
 
     const form = document.getElementById('ventaForm') || document.getElementById('f');
@@ -1682,8 +1641,14 @@ function resetModalCompraFisica() {
         agregarPagoBloque();
     }
 
-    calcularTotal();
+    recalcularTotalCompra();
     calcularCambio();
+}
+
+function recalcularTotalCompra() {
+    if (typeof window.calcularTotal === 'function') {
+        window.calcularTotal();
+    }
 }
 
 // Función para colocar productos en la tabla
@@ -1703,7 +1668,7 @@ function colocaproducto(linea) {
             }
             let nuevaCantidad = cantidadActual + 1;
             cantidadInput.val(String(nuevaCantidad));
-            calcularTotal();
+            recalcularTotalCompra();
             return false;
         }
     });
@@ -1730,15 +1695,15 @@ function colocaproducto(linea) {
             </tr>`;
         $("#recepcion1").append(l);
         $("#sproductos").text("");
-        calcularTotal();
+        recalcularTotalCompra();
     }
     
     marcarProductosAgregados();
 }
 
 // Recalcula el total al modificar productos/cantidades
-$(document).on('input change', 'input[name="cantidad[]"]', calcularTotal);
-$(document).on('DOMNodeInserted DOMNodeRemoved', '#recepcion1', calcularTotal);
+$(document).on('input change', 'input[name="cantidad[]"]', recalcularTotalCompra);
+$(document).on('DOMNodeInserted DOMNodeRemoved', '#recepcion1', recalcularTotalCompra);
 
 // Calcula el cambio cuando el usuario ingresa el monto recibido en efectivo
 $(document).on('change', 'input[id^="monto_"]', function() {
@@ -1790,7 +1755,7 @@ $(document).ready(function() {
 
 // Inicializa el total al cargar
 $(document).ready(function() {
-    calcularTotal();
+    recalcularTotalCompra();
 });
 
 /**
@@ -2188,6 +2153,9 @@ function calcularMontoTotalCancelado() {
     const form = document.getElementById('ventaForm');
     const modal = document.getElementById('registrarCompraFisicaModal');
     const detailsModal = document.getElementById('modalDetallesVenta');
+    const productsModal = document.getElementById('modalp');
+    const receiptModal = document.getElementById('modalComprobanteVenta');
+    const receiptImage = document.getElementById('imagenComprobanteVenta');
     const configElement = document.getElementById('comprafisica-config');
     if (!form || !modal) {
         console.error('No se pudo inicializar el formulario de ventas presenciales: faltan elementos requeridos.');
@@ -2214,6 +2182,20 @@ function calcularMontoTotalCancelado() {
         return document.getElementById(id);
     }
 
+    function resolverUrlImagen(ruta, carpetaPorDefecto) {
+        let valor = String(ruta == null ? '' : ruta).trim().replace(/\\/g, '/');
+        if (!valor) return '';
+        if (/^(?:https?:)?\/\//i.test(valor) || /^(?:data|blob):/i.test(valor)) return valor;
+
+        valor = valor.replace(/^(?:\.\.\/)+/, '').replace(/^(?:\.\/)+/, '');
+        if (/^\/assets\//i.test(valor)) valor = valor.slice(1);
+        if (/^img\//i.test(valor)) valor = 'assets/' + valor;
+        if (!/^assets\//i.test(valor)) {
+            valor = carpetaPorDefecto + valor.replace(/^\/+/, '');
+        }
+        return valor.split('/').map(encodeURIComponent).join('/');
+    }
+
     function escaparHtml(value) {
         return String(value == null ? '' : value).replace(/[&<>"']/g, function (char) {
             return {
@@ -2235,11 +2217,29 @@ function calcularMontoTotalCancelado() {
 
     function cerrarModal(element) {
         if (!element) return;
+        if (element === modal) limpiarVistasPreviasComprobante(form);
         element.style.display = 'none';
         element.setAttribute('aria-hidden', 'true');
         if (!document.querySelector('.modal-container[style*="display: block"]')) {
             document.body.classList.remove('modal-open');
         }
+    }
+
+    function mostrarComprobante(src) {
+        if (!receiptModal || !receiptImage) {
+            console.error('No se encontraron los elementos para mostrar el comprobante.');
+            return;
+        }
+        receiptImage.src = src;
+        receiptModal.classList.add('mostrar');
+        receiptModal.setAttribute('aria-hidden', 'false');
+    }
+
+    function cerrarComprobante() {
+        if (!receiptModal || !receiptImage) return;
+        receiptModal.classList.remove('mostrar');
+        receiptModal.setAttribute('aria-hidden', 'true');
+        receiptImage.removeAttribute('src');
     }
 
     function obtenerCuentas(metodo) {
@@ -2317,6 +2317,10 @@ function calcularMontoTotalCancelado() {
             campos += '<div class="envolver-form"><label for="comprobante_' + index + '">Comprobante (imagen)*</label>' +
                 '<input type="file" class="control-form comprobante-pago" name="pagos[' + index +
                 '][comprobante]" id="comprobante_' + index + '" accept="image/*" required>' +
+                '<div class="preview-comprobante" id="preview_comprobante_' + index + '" hidden>' +
+                '<img alt="Vista previa del comprobante seleccionado">' +
+                '<div class="preview-comprobante-info"><strong>Vista previa del comprobante</strong>' +
+                '<span class="preview-comprobante-nombre"></span></div></div>' +
                 '<span class="span-value" data-error-for="comprobante"></span></div>';
         } else {
             const comprobante = tipo === 'Efectivo'
@@ -2352,6 +2356,7 @@ function calcularMontoTotalCancelado() {
     function reiniciarPagos() {
         const container = byId('pagos-container');
         if (!container) return;
+        limpiarVistasPreviasComprobante(container);
         container.innerHTML = '';
         pagosCount = 0;
         agregarPago();
@@ -2361,9 +2366,56 @@ function calcularMontoTotalCancelado() {
         const index = select.id.split('_')[1];
         const campos = byId('campos_pago_' + index);
         if (!campos) return;
+        limpiarVistasPreviasComprobante(campos);
         campos.innerHTML = crearCamposPago(select.value, index);
         campos.style.display = select.value ? 'block' : 'none';
         if (window.calcularCambio) window.calcularCambio();
+    }
+
+    function limpiarVistaPreviaComprobante(preview) {
+        if (!preview) return;
+        const image = preview.querySelector('img');
+        if (image) {
+            if (image.dataset.objectUrl) {
+                URL.revokeObjectURL(image.dataset.objectUrl);
+                delete image.dataset.objectUrl;
+            }
+            image.removeAttribute('src');
+        }
+        const filename = preview.querySelector('.preview-comprobante-nombre');
+        if (filename) filename.textContent = '';
+        preview.hidden = true;
+    }
+
+    function limpiarVistasPreviasComprobante(container) {
+        if (!container) return;
+        container.querySelectorAll('.preview-comprobante').forEach(limpiarVistaPreviaComprobante);
+    }
+
+    function actualizarVistaPreviaComprobante(input) {
+        const wrapper = input.parentElement;
+        const preview = wrapper ? wrapper.querySelector('.preview-comprobante') : null;
+        if (!preview) {
+            console.error('No se encontró el contenedor de vista previa del comprobante.');
+            return;
+        }
+        limpiarVistaPreviaComprobante(preview);
+
+        const file = input.files && input.files[0];
+        if (!file || !file.type || !file.type.startsWith('image/')) return;
+
+        const image = preview.querySelector('img');
+        const filename = preview.querySelector('.preview-comprobante-nombre');
+        if (!image || !filename) {
+            console.error('Faltan elementos de imagen o nombre en la vista previa del comprobante.');
+            return;
+        }
+
+        const objectUrl = URL.createObjectURL(file);
+        image.dataset.objectUrl = objectUrl;
+        image.src = objectUrl;
+        filename.textContent = file.name;
+        preview.hidden = false;
     }
 
     function obtenerError(field) {
@@ -2622,6 +2674,22 @@ function calcularMontoTotalCancelado() {
         productos.forEach(function (producto) {
             const fila = document.createElement('tr');
             const total = (Number(producto.precio) || 0) * (Number(producto.cantidad) || 0);
+            const celdaImagen = document.createElement('td');
+            const urlImagen = resolverUrlImagen(producto.imagen, 'assets/img/productos/');
+            if (urlImagen) {
+                const imagen = document.createElement('img');
+                imagen.className = 'detalle-imagen-producto';
+                imagen.src = urlImagen;
+                imagen.alt = 'Imagen de ' + (producto.nombre || producto.nombre_producto || 'producto');
+                imagen.loading = 'lazy';
+                imagen.onerror = function () {
+                    celdaImagen.textContent = 'Imagen no disponible';
+                };
+                celdaImagen.appendChild(imagen);
+            } else {
+                celdaImagen.textContent = '-';
+            }
+            fila.appendChild(celdaImagen);
             [
                 producto.codigo || producto.id_producto,
                 producto.nombre || producto.nombre_producto,
@@ -2667,9 +2735,23 @@ function calcularMontoTotalCancelado() {
                 const boton = document.createElement('button');
                 boton.type = 'button';
                 boton.className = 'btn-ver-comprobante';
-                boton.textContent = 'Ver';
+                boton.setAttribute('aria-label', 'Ver comprobante de pago');
+                const urlComprobante = resolverUrlImagen(
+                    pago.comprobante,
+                    'assets/img/uploads/comprobantes/'
+                );
+                const imagen = document.createElement('img');
+                imagen.className = 'detalle-imagen-comprobante';
+                imagen.src = urlComprobante;
+                imagen.alt = 'Comprobante del pago';
+                imagen.loading = 'lazy';
+                imagen.onerror = function () {
+                    boton.textContent = 'Imagen no disponible';
+                    boton.disabled = true;
+                };
+                boton.appendChild(imagen);
                 boton.addEventListener('click', function () {
-                    window.open(encodeURI(pago.comprobante), 'Comprobante', 'width=600,height=600');
+                    mostrarComprobante(urlComprobante);
                 });
                 comprobante.appendChild(boton);
             } else {
@@ -2681,7 +2763,7 @@ function calcularMontoTotalCancelado() {
         if (!productos.length) {
             const fila = document.createElement('tr');
             const celda = document.createElement('td');
-            celda.colSpan = 8;
+            celda.colSpan = 9;
             celda.textContent = 'No hay productos registrados.';
             fila.appendChild(celda);
             productosBody.appendChild(fila);
@@ -2740,6 +2822,17 @@ function calcularMontoTotalCancelado() {
                 cerrarModal(detailsModal);
                 return;
             }
+            if (
+                event.target.closest('#cerrarModalComprobanteVenta') ||
+                event.target === receiptModal
+            ) {
+                cerrarComprobante();
+                return;
+            }
+            if (event.target.closest('#modalp .close-2')) {
+                cerrarModal(productsModal);
+                return;
+            }
             if (event.target.closest('#ventaForm .btn-cancel')) {
                 cerrarModal(modal);
                 return;
@@ -2751,12 +2844,18 @@ function calcularMontoTotalCancelado() {
             }
             if (event.target === modal) cerrarModal(modal);
             if (event.target === detailsModal) cerrarModal(detailsModal);
+            if (event.target === productsModal) cerrarModal(productsModal);
         });
 
         document.addEventListener('keydown', function (event) {
             if (event.key === 'Escape') {
+                if (receiptModal && receiptModal.classList.contains('mostrar')) {
+                    cerrarComprobante();
+                    return;
+                }
                 cerrarModal(modal);
                 cerrarModal(detailsModal);
+                cerrarModal(productsModal);
             }
         });
     }
@@ -2782,7 +2881,11 @@ function calcularMontoTotalCancelado() {
                 mostrarCamposPago(event.target);
                 validarCampo(event.target);
             }
-            if (event.target.matches('.comprobante-pago, .cuenta-pago')) validarCampo(event.target);
+            if (event.target.matches('.comprobante-pago')) {
+                actualizarVistaPreviaComprobante(event.target);
+                validarCampo(event.target);
+            }
+            if (event.target.matches('.cuenta-pago')) validarCampo(event.target);
             if (event.target.matches('.pago-monto')) validarCampo(event.target);
         });
         form.addEventListener('blur', validarTeclaArriba, true);
@@ -2791,7 +2894,9 @@ function calcularMontoTotalCancelado() {
         form.addEventListener('click', function (event) {
             const button = event.target.closest('.btn-quitar-pago');
             if (button) {
-                button.closest('.bloque-pago').remove();
+                const paymentBlock = button.closest('.bloque-pago');
+                limpiarVistasPreviasComprobante(paymentBlock);
+                if (paymentBlock) paymentBlock.remove();
                 if (window.calcularCambio) window.calcularCambio();
             }
         });
@@ -2801,6 +2906,13 @@ function calcularMontoTotalCancelado() {
     window.compraFisicaNueva = {
         openRegisterModal: abrirVentaModal,
         closeRegisterModal: function () { cerrarModal(modal); },
+        openProductsModal: function () {
+            mostrarModal(productsModal);
+            if (typeof window.marcarProductosAgregados === 'function') {
+                window.marcarProductosAgregados();
+            }
+        },
+        closeProductsModal: function () { cerrarModal(productsModal); },
         resetPayments: reiniciarPagos,
         clearValidation: limpiarValidacion,
         clearClient: limpiarCliente

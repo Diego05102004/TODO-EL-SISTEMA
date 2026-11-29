@@ -7,6 +7,7 @@ import { sanitizeForAPI } from '../sanitization';
 import { API_CONFIG as IMPORTED_API_CONFIG } from '../config/apiConfig';
 import { encryption } from './encryption';
 import { getStoredToken } from './jwt';
+import { pinnedFetch } from './sslPinning';
 
 // Configuración de la API (usando configuración centralizada)
 let API_CONFIG = { ...IMPORTED_API_CONFIG };
@@ -28,6 +29,85 @@ const createTimeoutSignal = (timeout) => {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeout);
   return { signal: controller.signal, timeoutId };
+};
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Estados que justifican reintento: rate limit del servidor y fallos transitorios.
+const isRetryableStatus = (status) => status === 429 || status >= 500;
+
+// Errores de transporte/red (timeout, sin conexión, DNS, etc.).
+const isNetworkError = (error) =>
+  error?.name === 'AbortError' ||
+  error?.name === 'TimeoutError' ||
+  /network|failed to fetch|networkerror|timed?\s*out|err_internet|err_network/i.test(error?.message || '');
+
+// Backoff exponencial con jitter; respeta Retry-After del servidor (429/503).
+const retryDelayMs = (attempt, response = null) => {
+  const retryAfter = response?.headers?.get?.('retry-after');
+  if (retryAfter) {
+    const seconds = Number.parseInt(retryAfter, 10);
+    if (Number.isFinite(seconds) && seconds > 0) {
+      return Math.min(seconds * 1000, 30000);
+    }
+  }
+  const base = 400 * Math.pow(2, attempt);
+  return base + Math.floor(Math.random() * 200);
+};
+
+// Clave de idempotencia por operación lógica: se reutiliza en todos los
+// reintentos de la misma llamada para que el backend pueda deduplicar.
+const generateIdempotencyKey = () =>
+  `idem-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+
+/**
+ * Ejecuta una petición con reintentos controlados (backoff exponencial).
+ * - GET/DELETE son idempotentes por naturaleza y se reintentan ante errores
+ *   de red, timeout, HTTP 429 y 5xx.
+ * - POST/PUT solo se reintentan si el llamador declara la operación idempotente
+ *   (requestOptions.idempotent = true) para evitar duplicar pagos/pedidos.
+ * Todas las peticiones que mutan estado llevan header Idempotency-Key.
+ */
+const executeRequest = async (url, { method, body, timeout, idempotent, retries }) => {
+  const maxAttempts = idempotent ? (retries ?? API_CONFIG.maxRetries ?? 0) + 1 : 1;
+  const idempotencyKey = method !== 'GET' ? generateIdempotencyKey() : null;
+  let lastError = null;
+
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const { signal, timeoutId } = createTimeoutSignal(timeout ?? API_CONFIG.timeout);
+
+    try {
+      const response = await pinnedFetch(url, {
+        method,
+        headers: {
+          ...(await getRequestHeaders()),
+          ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}),
+        },
+        body,
+        signal,
+      });
+      clearTimeout(timeoutId);
+
+      if (isRetryableStatus(response.status) && attempt < maxAttempts - 1) {
+        await sleep(retryDelayMs(attempt, response));
+        continue;
+      }
+
+      return await handleResponse(response);
+    } catch (error) {
+      clearTimeout(timeoutId);
+      if (error instanceof APIError) {
+        throw error;
+      }
+      lastError = error;
+      if (!isNetworkError(error) || attempt >= maxAttempts - 1) {
+        break;
+      }
+      await sleep(retryDelayMs(attempt));
+    }
+  }
+
+  throw handleAPIError(lastError);
 };
 
 /**
@@ -126,15 +206,11 @@ export const secureGet = async (endpoint, params = {}, schema = null) => {
       }
     });
 
-    const { signal, timeoutId } = createTimeoutSignal(API_CONFIG.timeout);
-    const response = await fetch(url.toString(), {
+    // GET es idempotente: reintenta con backoff ante fallos de red/intermitencia.
+    return await executeRequest(url.toString(), {
       method: 'GET',
-      headers: await getRequestHeaders(),
-      signal,
+      idempotent: true,
     });
-
-    clearTimeout(timeoutId);
-    return await handleResponse(response);
   } catch (error) {
     throw handleAPIError(error);
   }
@@ -147,7 +223,7 @@ export const secureGet = async (endpoint, params = {}, schema = null) => {
  * @param {Object} schema - Esquema de sanitización
  * @returns {Promise} - Respuesta de la API
  */
-export const securePost = async (endpoint, data = {}, schema = null, requestTimeout = API_CONFIG.timeout, encryptSensitive = true) => {
+export const securePost = async (endpoint, data = {}, schema = null, requestTimeout = API_CONFIG.timeout, encryptSensitive = true, requestOptions = {}) => {
   try {
     // Sanitizar datos y encriptar campos sensibles
     const sanitizedData = prepareAPIData(data, schema, encryptSensitive);
@@ -160,23 +236,15 @@ export const securePost = async (endpoint, data = {}, schema = null, requestTime
       encrypted: encryptSensitive,
     });
 
-    const { signal, timeoutId } = createTimeoutSignal(requestTimeout);
-    const response = await fetch(url, {
+    // POST no se reintenta por defecto (pagos/pedidos no son idempotentes);
+    // pasar requestOptions.idempotent = true solo si la operación es segura de repetir.
+    return await executeRequest(url, {
       method: 'POST',
-      headers: await getRequestHeaders(),
       body: JSON.stringify(sanitizedData),
-      signal,
+      timeout: requestTimeout,
+      idempotent: requestOptions.idempotent === true,
+      retries: requestOptions.retries,
     });
-
-    clearTimeout(timeoutId);
-    console.log('API POST Response:', {
-      status: response.status,
-      ok: response.ok,
-      statusText: response.statusText,
-      headers: Object.fromEntries(response.headers.entries())
-    });
-
-    return await handleResponse(response);
   } catch (error) {
     console.error('API POST Error:', error);
     console.error('Error details:', {
@@ -195,21 +263,17 @@ export const securePost = async (endpoint, data = {}, schema = null, requestTime
  * @param {Object} schema - Esquema de sanitización
  * @returns {Promise} - Respuesta de la API
  */
-export const securePut = async (endpoint, data = {}, schema = null, encryptSensitive = true) => {
+export const securePut = async (endpoint, data = {}, schema = null, encryptSensitive = true, requestOptions = {}) => {
   try {
     // Sanitizar datos y encriptar campos sensibles
     const sanitizedData = prepareAPIData(data, schema, encryptSensitive);
 
-    const { signal, timeoutId } = createTimeoutSignal(API_CONFIG.timeout);
-    const response = await fetch(`${API_CONFIG.baseURL}${endpoint}`, {
+    return await executeRequest(`${API_CONFIG.baseURL}${endpoint}`, {
       method: 'PUT',
-      headers: await getRequestHeaders(),
       body: JSON.stringify(sanitizedData),
-      signal,
+      idempotent: requestOptions.idempotent === true,
+      retries: requestOptions.retries,
     });
-
-    clearTimeout(timeoutId);
-    return await handleResponse(response);
   } catch (error) {
     throw handleAPIError(error);
   }
@@ -235,15 +299,11 @@ export const secureDelete = async (endpoint, params = {}, schema = null) => {
       }
     });
 
-    const { signal, timeoutId } = createTimeoutSignal(API_CONFIG.timeout);
-    const response = await fetch(url.toString(), {
+    // DELETE es idempotente: se reintenta con backoff ante fallos transitorios.
+    return await executeRequest(url.toString(), {
       method: 'DELETE',
-      headers: await getRequestHeaders(),
-      signal,
+      idempotent: true,
     });
-
-    clearTimeout(timeoutId);
-    return await handleResponse(response);
   } catch (error) {
     throw handleAPIError(error);
   }

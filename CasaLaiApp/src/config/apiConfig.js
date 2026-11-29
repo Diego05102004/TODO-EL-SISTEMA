@@ -165,6 +165,7 @@ export const buildPaymentImageUrl = (imageValue) => {
 export const API_CONFIG = {
   baseURL: API_BASE_URL,
   timeout: 10000, // 10 segundos
+  maxRetries: 2, // Reintentos con backoff exponencial ante fallos de red/5xx/429
   headers: {
     'Content-Type': 'application/json',
     'Accept': 'application/json',

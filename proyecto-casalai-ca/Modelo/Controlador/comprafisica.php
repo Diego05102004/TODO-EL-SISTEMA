@@ -300,14 +300,16 @@ if (is_file("Vista/" . $pagina . ".php")) {
 
     // vista inicial
     $compras = $k->getCompras();
-    $proveedores = $k->obtenercliente();
-    $productos = $k->consultarproductos();
 
     $permisos = new Permisos();
     $permisosUsuarioEntrar = $permisos->getPermisosPorRolModulo();
     $listadocuentas = $cuentaModel->consultarCuentabanco();
     $vistaNueva = "Vista/VistaNew/" . $pagina . ".php";
     $vistaLegacy = "Vista/" . $pagina . ".php";
+    if (!is_file($vistaNueva)) {
+        $proveedores = $k->obtenercliente();
+        $productos = $k->consultarproductos();
+    }
     require_once(is_file($vistaNueva) ? $vistaNueva : $vistaLegacy);
     if (!defined('SKIP_SIDE_EFFECTS') && isset($_SESSION['id_usuario'])) {
         $bitacoraModel = new Bitacora();

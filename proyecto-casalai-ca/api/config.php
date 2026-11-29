@@ -35,11 +35,35 @@ if ($origin !== '') {
 }
 
 header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, Cache-Control');
+header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, Cache-Control, Idempotency-Key');
+header('Access-Control-Expose-Headers: X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset, Retry-After');
 header('Access-Control-Max-Age: 86400');
 header('Access-Control-Allow-Private-Network: true');
 header('Vary: Origin');
 header('Content-Type: application/json; charset=UTF-8');
+
+// Cabeceras de seguridad. HSTS solo se envía cuando la petición ya llega por HTTPS;
+// si el servidor fuerza HTTPS a nivel Apache, el navegador recordará esta política.
+$isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+    || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
+    || (int) ($_SERVER['SERVER_PORT'] ?? 0) === 443;
+
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: DENY');
+header('Referrer-Policy: no-referrer');
+header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+if ($isHttps) {
+    header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+}
+
+// En producción, la API solo responde por HTTPS. En localhost/XAMPP se permite HTTP
+// para desarrollo; el redirect nunca aplica a hosts de loopback.
+if ($isProduction && !$isHttps) {
+    $host = $_SERVER['HTTP_HOST'] ?? '';
+    $path = $_SERVER['REQUEST_URI'] ?? '/';
+    header('Location: https://' . $host . $path, true, 301);
+    exit;
+}
 
 function apiEnvironmentValue($name) {
     $value = getenv($name);
@@ -82,6 +106,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     exit;
 }
 require_once __DIR__ . '/api_config.php';
+require_once __DIR__ . '/Config/RateLimiter.php';
+
+// Rate limiting antes de abrir conexiones a base de datos.
+(new RateLimiter())->enforce();
 
 // Log para debugging sin consumir php://input.
 // El cuerpo JSON solo puede leerse una vez y getRequestData() es quien debe procesarlo.
