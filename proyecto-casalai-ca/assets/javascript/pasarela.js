@@ -596,10 +596,10 @@ function actualizarFilaPago(pago) {
         actionCell.replaceChildren();
         if (estatus === 'Pago Procesado') {
             const message = document.createElement('span');
-            message.className = 'text-success';
+            message.className = 'text-muted';
             message.style.pointerEvents = 'none';
             const strong = document.createElement('strong');
-            strong.textContent = estatus;
+            strong.textContent = 'NO DISPONIBLE';
             message.appendChild(strong);
             actionCell.appendChild(message);
         } else {
