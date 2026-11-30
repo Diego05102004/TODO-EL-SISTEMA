@@ -28,6 +28,7 @@ $modulos = [
     'Catalogo' => ['gestionarcatalogo', '?pagina=catalogo'],
     'Pedidos' => ['gestionarpedidos', '?pagina=gestionarfactura'],
     'Despacho' => ['gestionardespachos', '?pagina=despacho'],
+    'Ordenes de despacho' => ['gestionarordendespacho', '?pagina=ordendespacho'],
     'ReporteVentas' => ['reporteventas', '?pagina=reporteVentas'],
     'CuentasBancarias' => ['gestionarcuentas', '?pagina=cuenta'],
     'IngresosEgresos' => ['gestionaringresos', '?pagina=finanza'],
@@ -48,7 +49,9 @@ if ($nombre_rol === 'SuperUsuario') {
     }
 } else {
     foreach ($modulos as $moduloBD => $info) {
-        $permisosConsulta[$moduloBD] = $permisosObj->getPermisosUsuarioModulo($id_rol, $moduloBD)['ingresar'] ?? false;
+        $permisosModulo = $permisosObj->getPermisosUsuarioModulo($id_rol, $moduloBD);
+        $accionMenu = $moduloBD === 'Ordenes de despacho' ? 'consultar' : 'ingresar';
+        $permisosConsulta[$moduloBD] = $permisosModulo[$accionMenu] ?? false;
     }
 }
 ?>
@@ -206,7 +209,7 @@ if ($nombre_rol === 'SuperUsuario') {
         <?php endif; ?>
 
         <!-- Administrar Ventas -->
-        <?php if ($permisosConsulta['Catalogo'] ?? false || $permisosConsulta['Pedidos'] ?? false || $permisosConsulta['Despacho'] ?? false || $permisosConsulta['ReporteVentas'] ?? false): ?>
+        <?php if ($permisosConsulta['Catalogo'] ?? false || $permisosConsulta['Pedidos'] ?? false || $permisosConsulta['Despacho'] ?? false || $permisosConsulta['Ordenes de despacho'] ?? false || $permisosConsulta['ReporteVentas'] ?? false): ?>
         <div class="nav-item">
             <a href="#" class="nav-link accordion-toggle" data-target="ventas-menu">
                 <span class="nav-icon"><i class="fas fa-shopping-cart"></i></span>
@@ -243,6 +246,12 @@ if ($nombre_rol === 'SuperUsuario') {
                 <a href="?pagina=despacho" class="nav-link <?php echo ($pagina_actual ?? '') === 'despacho' ? 'active' : ''; ?>">
                     <span class="nav-icon"><i class="fas fa-chevron-right"></i></span>
                     <span class="nav-text">Gestionar Despachos</span>
+                </a>
+                <?php endif; ?>
+                <?php if ($permisosConsulta['Ordenes de despacho'] ?? false): ?>
+                <a href="?pagina=ordendespacho" class="nav-link <?php echo ($pagina_actual ?? '') === 'ordendespacho' ? 'active' : ''; ?>">
+                    <span class="nav-icon"><i class="fas fa-chevron-right"></i></span>
+                    <span class="nav-text">Gestionar Órdenes de Despacho</span>
                 </a>
                 <?php endif; ?>
                 <?php if ($permisosConsulta['ReporteVentas'] ?? false): ?>

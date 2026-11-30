@@ -567,6 +567,139 @@ class Factura extends BD
         });
     }
 
+    public function obtenerPedidosListado(?string $cedula = null): array {
+        return $this->ejecutarConConexionSegura(function($pdo) use ($cedula) {
+            $sql = "SELECT
+                        f.id_factura,
+                        f.fecha,
+                        COALESCE(c.nombre, 'Cliente no registrado') AS cliente,
+                        c.cedula,
+                        c.telefono,
+                        c.direccion,
+                        f.estatus,
+                        f.descuento,
+                        fd.id AS id_detalle,
+                        fd.id_producto,
+                        fd.cantidad,
+                        fd.id_combo,
+                        cb.nombre_combo,
+                        p.nombre_producto AS producto,
+                        m.nombre_modelo,
+                        mar.nombre_marca,
+                        CASE
+                            WHEN fd.precio_unitario IS NULL
+                                OR (fd.id_combo IS NULL AND fd.precio_unitario = 0)
+                            THEN p.precio
+                            ELSE fd.precio_unitario
+                        END AS precio
+                    FROM tbl_facturas f
+                    LEFT JOIN tbl_clientes c ON c.id_clientes = f.cliente
+                    LEFT JOIN tbl_factura_detalle fd ON fd.factura_id = f.id_factura
+                    LEFT JOIN tbl_productos p ON p.id_producto = fd.id_producto
+                    LEFT JOIN tbl_combo cb ON cb.id_combo = fd.id_combo
+                    LEFT JOIN tbl_modelos m ON m.id_modelo = p.id_modelo
+                    LEFT JOIN tbl_marcas mar ON mar.id_marca = m.id_marca";
+            $parametros = [];
+            if ($cedula !== null) {
+                $sql .= " WHERE c.cedula = :cedula";
+                $parametros[':cedula'] = $cedula;
+            }
+            $sql .= " ORDER BY f.id_factura DESC, fd.id ASC";
+
+            $stmt = $pdo->prepare($sql);
+            $stmt->execute($parametros);
+            $filas = $this->descifrarDatosCliente($stmt->fetchAll(PDO::FETCH_ASSOC));
+
+            $facturas = [];
+            foreach ($filas as $fila) {
+                $idFactura = (int)$fila['id_factura'];
+                if (!isset($facturas[$idFactura])) {
+                    $facturas[$idFactura] = [
+                        'id_factura' => $idFactura,
+                        'fecha' => $fila['fecha'],
+                        'cliente' => $fila['cliente'],
+                        'cedula' => $fila['cedula'],
+                        'telefono' => $fila['telefono'],
+                        'direccion' => $fila['direccion'],
+                        'estatus' => $fila['estatus'],
+                        'descuento' => (float)($fila['descuento'] ?? 0),
+                        'productos' => [],
+                        'pagos' => []
+                    ];
+                }
+
+                if ($fila['id_detalle'] !== null) {
+                    $facturas[$idFactura]['productos'][] = [
+                        'producto' => $fila['producto'],
+                        'modelo' => $fila['nombre_modelo'],
+                        'marca' => $fila['nombre_marca'],
+                        'cantidad' => (int)$fila['cantidad'],
+                        'precio' => (float)$fila['precio'],
+                        'id_combo' => $fila['id_combo'],
+                        'nombre_combo' => $fila['nombre_combo']
+                    ];
+                }
+            }
+
+            if ($facturas !== []) {
+                $idsFactura = array_keys($facturas);
+                $placeholders = implode(',', array_fill(0, count($idsFactura), '?'));
+                $stmtPagos = $pdo->prepare(
+                    "SELECT id_factura, estatus, observaciones
+                    FROM tbl_detalles_pago
+                    WHERE id_factura IN ($placeholders)
+                    ORDER BY id_detalles ASC"
+                );
+                $stmtPagos->execute($idsFactura);
+                foreach ($stmtPagos->fetchAll(PDO::FETCH_ASSOC) as $pago) {
+                    $idFactura = (int)$pago['id_factura'];
+                    if (isset($facturas[$idFactura])) {
+                        $facturas[$idFactura]['pagos'][] = [
+                            'estatus' => $pago['estatus'],
+                            'observaciones' => $pago['observaciones']
+                        ];
+                    }
+                }
+            }
+
+            $listado = [];
+            foreach ($facturas as $factura) {
+                $estatus = (string)$factura['estatus'];
+                $pagos = $factura['pagos'];
+                $esPagadaPresencialmente = $estatus === 'Pagada Presencialmente';
+                $todosLosPagosProcesados = true;
+                foreach ($pagos as $pago) {
+                    if ($pago['estatus'] !== 'Pago Procesado') {
+                        $todosLosPagosProcesados = false;
+                        break;
+                    }
+                }
+
+                if ($esPagadaPresencialmente && $pagos !== [] && !$todosLosPagosProcesados) {
+                    continue;
+                }
+
+                $pagoActual = $pagos === [] ? null : $pagos[count($pagos) - 1];
+                $factura['estatus_pago'] = $pagoActual['estatus'] ?? null;
+                $factura['observaciones_pago'] = $pagoActual['observaciones'] ?? null;
+                $factura['estatus_resumen'] = $estatus;
+                if (stripos($estatus, 'anul') === false &&
+                    stripos($estatus, 'cancel') === false &&
+                    $factura['estatus_pago'] &&
+                    $factura['estatus_pago'] !== 'Pago Procesado') {
+                    $factura['estatus_resumen'] = $factura['estatus_pago'];
+                }
+                $listado[] = $factura;
+            }
+
+            $tasa = (new DolarService())->obtenerPrecioDolar();
+            return [
+                'facturas' => $listado,
+                'tasa' => (float)$tasa
+            ];
+        });
+    }
+
     public function obtenerMontosTotalesFacturas(array $idsFacturas): array {
         $idsFacturas = array_values(array_unique(array_filter(
             array_map('intval', $idsFacturas),

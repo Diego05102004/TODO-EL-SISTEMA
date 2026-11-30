@@ -30,22 +30,33 @@ error_log("Datos recibidos en descargarOrdenDespacho.php: " . print_r($orden, tr
 $datosOrden = $orden;
 
 class PDF extends FPDF {
+    function toPdfText($text) {
+        $text = (string)$text;
+        if (function_exists('mb_convert_encoding')) {
+            return mb_convert_encoding($text, 'ISO-8859-1', 'UTF-8');
+        }
+        if (function_exists('iconv')) {
+            return iconv('UTF-8', 'ISO-8859-1//TRANSLIT', $text) ?: $text;
+        }
+        return $text;
+    }
+
     function Header() {
         $this->SetFont('Arial', 'B', 14);
-        $this->Cell(0, 7, utf8_decode('MULTISERVICIOS CASA LAI, C.A.'), 0, 1, 'C');
+        $this->Cell(0, 7, $this->toPdfText('MULTISERVICIOS CASA LAI, C.A.'), 0, 1, 'C');
         $this->SetFont('Arial', '', 10);
-        $this->Cell(0, 5, utf8_decode('CARRERA 32 ENTRE CALLES 32 Y 33 Nº 32-42 BARQUISIMETO ESTADO LARA'), 0, 1, 'C');
-        $this->Cell(0, 5, utf8_decode('04245483493, 04123661369, 04245483493, 04123661369.'), 0, 1, 'C');
-        $this->Cell(0, 5, utf8_decode('ORDEN DE DESPACHO'), 0, 1, 'C');
+        $this->Cell(0, 5, $this->toPdfText('CARRERA 32 ENTRE CALLES 32 Y 33 Nº 32-42 BARQUISIMETO ESTADO LARA'), 0, 1, 'C');
+        $this->Cell(0, 5, $this->toPdfText('04245483493, 04123661369, 04245483493, 04123661369.'), 0, 1, 'C');
+        $this->Cell(0, 5, $this->toPdfText('ORDEN DE DESPACHO'), 0, 1, 'C');
         $this->Ln(5);
     }
 
     function Footer() {
         $this->SetY(-15);
         $this->SetFont('Arial', 'I', 8);
-        $this->Cell(0, 5, utf8_decode('Documento generado el ' . date('d/m/Y H:i:s')), 0, 0, 'C');
+        $this->Cell(0, 5, $this->toPdfText('Documento generado el ' . date('d/m/Y H:i:s')), 0, 0, 'C');
         $this->Ln(3);
-        $this->Cell(0, 5, utf8_decode('Página ') . $this->PageNo() . ' de {nb}', 0, 0, 'C');
+        $this->Cell(0, 5, $this->toPdfText('Página ') . $this->PageNo() . ' de {nb}', 0, 0, 'C');
     }
 }
 
@@ -71,17 +82,14 @@ if (!empty($orden) && is_array($orden)) {
     $pdf->Ln(5);
     
     $pdf->SetFont('Arial', '', 10);
-    $pdf->Cell(40, 5, utf8_decode('Número de Orden:'), 0, 0);
+    $pdf->Cell(40, 5, $pdf->toPdfText('Número de Orden:'), 0, 0);
     $pdf->Cell(0, 5, $datosOrden['id_orden_despachos'], 0, 1);
     
-    $pdf->Cell(40, 5, utf8_decode('Número de Factura:'), 0, 0);
+    $pdf->Cell(40, 5, $pdf->toPdfText('Número de Factura:'), 0, 0);
     $pdf->Cell(0, 5, $datosOrden['id_factura'], 0, 1);
     
     $pdf->Cell(40, 5, 'Fecha de Despacho:', 0, 0);
-    $pdf->Cell(0, 5, date('d/m/Y H:i:s', strtotime($datosOrden['fecha_despacho'])), 0, 1);
-    
-    $pdf->Cell(40, 5, 'Estado:', 0, 0);
-    $pdf->Cell(0, 5, $datosOrden['estado'], 0, 1);
+    $pdf->Cell(0, 5, date('d/m/Y', strtotime($datosOrden['fecha_despacho'])), 0, 1);
     
     $pdf->Ln(5);
     
@@ -93,7 +101,7 @@ if (!empty($orden) && is_array($orden)) {
     $pdf->Cell(40, 5, 'Nombre:', 0, 0);
     $pdf->Cell(0, 5, $cliente['cliente'], 0, 1);
     
-    $pdf->Cell(40, 5, utf8_decode('Cédula/RIF:'), 0, 0);
+    $pdf->Cell(40, 5, $pdf->toPdfText('Cédula/RIF:'), 0, 0);
     $pdf->Cell(0, 5, $cliente['cedula'], 0, 1);
     
     $pdf->Ln(5);
@@ -104,8 +112,8 @@ if (!empty($orden) && is_array($orden)) {
     
     // Encabezado de la tabla de productos
     $pdf->SetFont('Arial', 'B', 9);
-    $pdf->Cell(25, 7, utf8_decode('Código'), 1, 0, 'C');
-    $pdf->Cell(80, 7, utf8_decode('Descripción'), 1, 0, 'C');
+    $pdf->Cell(25, 7, $pdf->toPdfText('Código'), 1, 0, 'C');
+    $pdf->Cell(80, 7, $pdf->toPdfText('Descripción'), 1, 0, 'C');
     $pdf->Cell(25, 7, 'Cantidad', 1, 0, 'C');
     $pdf->Cell(30, 7, 'Precio', 1, 0, 'C');
     $pdf->Cell(30, 7, 'Total', 1, 1, 'C');
@@ -114,14 +122,15 @@ if (!empty($orden) && is_array($orden)) {
     $total = isset($datosOrden['total']) ? $datosOrden['total'] : 0;
     
     // Verificar si hay productos en la orden
-    if (isset($datosOrden['productos']) && is_array($datosOrden['productos'])) {
+    if (!empty($datosOrden['productos']) && is_array($datosOrden['productos'])) {
         foreach ($datosOrden['productos'] as $producto) {
-            $subtotal = $producto['cantidad'] * $producto['precio'];
+            $precio = (float)($producto['precio'] ?? 0);
+            $subtotal = (float)($producto['subtotal'] ?? ($producto['cantidad'] * $precio));
             
-            $pdf->Cell(25, 7, $producto['codigo'], 1, 0, 'C');
-            $pdf->Cell(80, 7, utf8_decode($producto['producto']), 1, 0);
-            $pdf->Cell(25, 7, $producto['cantidad'], 1, 0, 'C');
-            $pdf->Cell(30, 7, number_format($producto['precio'], 2, ',', '.') . ' BS', 1, 0, 'R');
+            $pdf->Cell(25, 7, (string)($producto['codigo'] ?? ''), 1, 0, 'C');
+            $pdf->Cell(80, 7, $pdf->toPdfText($producto['producto'] ?? ''), 1, 0);
+            $pdf->Cell(25, 7, (string)($producto['cantidad'] ?? 0), 1, 0, 'C');
+            $pdf->Cell(30, 7, number_format($precio, 2, ',', '.') . ' BS', 1, 0, 'R');
             $pdf->Cell(30, 7, number_format($subtotal, 2, ',', '.') . ' BS', 1, 1, 'R');
         }
     } else {
