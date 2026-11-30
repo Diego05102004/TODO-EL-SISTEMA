@@ -154,45 +154,23 @@ $(document).ready(function () {
 
     // Formatea número a formato 1.000,50
     function formatearNumero(numero, decimales = 2, esMoneda = true) {
-        if (isNaN(numero) || numero === null || numero === undefined || numero === "") {
+        if (numero === null || numero === undefined || numero === "") {
             return esMoneda ? '0,00' : '0';
         }
         
-        // Convertir a número
-        // Acepta strings en formato "1,234.56" eliminando comas de miles
-        numero = typeof numero === 'string' ? parseFloat(numero.replace(/,/g, '')) : parseFloat(numero);
+        numero = typeof numero === 'string'
+            ? parsearNumeroFormateado(numero)
+            : Number(numero);
         
-        if (isNaN(numero)) {
+        if (!Number.isFinite(numero)) {
             return esMoneda ? '0,00' : '0';
         }
 
-        // Para números enteros (sin decimales)
-        if (!esMoneda && numero % 1 === 0) {
-            // Formato con coma para miles
-            return numero.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-        }
-
-        // Para números con decimales
-        const opciones = {
+        return numero.toLocaleString('es-VE', {
             minimumFractionDigits: esMoneda ? decimales : 0,
             maximumFractionDigits: decimales,
             useGrouping: true
-        };
-
-        // Usar en-US para coma de miles y punto decimal
-        let formateado = numero.toLocaleString('en-US', opciones);
-        
-        // Asegurar que siempre tenga los decimales especificados para moneda
-        if (esMoneda) {
-            const partes = formateado.split('.');
-            if (partes.length === 1) {
-                formateado += '.' + '0'.repeat(decimales);
-            } else if (partes[1].length < decimales) {
-                formateado = partes[0] + '.' + partes[1] + '0'.repeat(decimales - partes[1].length);
-            }
-        }
-
-        return formateado;
+        });
     }
     // Exponer al ámbito global para uso fuera de este closure
     window.formatearNumero = formatearNumero;
@@ -460,6 +438,11 @@ $(document).ready(function () {
             
             this.clienteSeleccionadoDiv.style.display = 'block';
             this.searchInput.style.display = 'none';
+            const nuevoClienteButton = document.getElementById('btnNuevoCliente');
+            if (nuevoClienteButton) {
+                nuevoClienteButton.hidden = true;
+                nuevoClienteButton.style.display = 'none';
+            }
             this.ocultarDropdown();
             
             // Validar el campo cliente después de seleccionar
@@ -475,6 +458,11 @@ $(document).ready(function () {
             this.clienteIdInput.value = '';
             this.clienteSeleccionadoDiv.style.display = 'none';
             this.searchInput.style.display = 'block';
+            const nuevoClienteButton = document.getElementById('btnNuevoCliente');
+            if (nuevoClienteButton) {
+                nuevoClienteButton.hidden = false;
+                nuevoClienteButton.style.display = '';
+            }
             this.searchInput.value = '';
             this.searchInput.focus();
             this.ocultarDropdown();
@@ -805,6 +793,31 @@ $(document).ready(function () {
             }
         });
     }
+
+    function actualizarMensajeProductosVacios() {
+        const tbody = document.getElementById('recepcion1');
+        if (!tbody) return;
+        const tieneProductos = Boolean(tbody.querySelector('input[name="producto[]"]'));
+        const mensaje = tbody.querySelector('[data-empty-products]');
+
+        if (tieneProductos) {
+            if (mensaje) mensaje.remove();
+            return;
+        }
+
+        if (!mensaje) {
+            const fila = document.createElement('tr');
+            fila.dataset.emptyProducts = '';
+            const celda = document.createElement('td');
+            celda.colSpan = 7;
+            celda.className = 'text-center';
+            celda.textContent = 'No hay productos agregados';
+            fila.appendChild(celda);
+            tbody.appendChild(fila);
+        }
+    }
+    window.actualizarMensajeProductosVacios = actualizarMensajeProductosVacios;
+
     setInterval(marcarProductosAgregados, 500); // Revisa cada 2 segundos
 
     // Evento para agregar productos desde el modal
@@ -851,6 +864,7 @@ $(document).ready(function () {
         }
 
         filaProducto.remove();
+        actualizarMensajeProductosVacios();
         recalcularTotalCompra();
         marcarProductosAgregados();
     });
@@ -885,7 +899,7 @@ $(document).ready(function () {
     };
 
     // Evento para el botón de nuevo cliente
-    $("#btnNuevoCliente").on("click", function() {
+    $(document).on("click", "#btnNuevoCliente", function() {
         window.location.href = "?pagina=cliente&accion=registrar";
     });
 
@@ -973,7 +987,9 @@ $(document).ready(function () {
         $('input[name^="pagos"][name$="[monto]"]').each(function () {
             const monto = parsearNumeroFormateado($(this).val()) || 0;
             const tipo = $(this).closest('.bloque-pago').find('.tipo-pago').val();
-            $(this).val(tipo === 'Efectivo' ? String(Math.trunc(monto)) : monto.toFixed(2));
+            $(this).val(tipo === 'Efectivo'
+                ? String(Math.trunc(monto))
+                : monto.toFixed(2).replace('.', ','));
         });
 
         $("#accion").val("registrar");
@@ -1012,7 +1028,8 @@ $(document).ready(function () {
             });
         }
         const tasaDolar = parseFloat($('#tasa').val()) || 0;
-        const montoTotalBsActual = montoTotal * tasaDolar;
+        const montoTotalBsActual = Number(compra.total_bs) || montoTotal * tasaDolar;
+        const cambio = Number(compra.cambio) || 0;
 
         const escaparHtml = valor => String(valor ?? '').replace(/[&<>"']/g, caracter => ({
             '&': '&amp;',
@@ -1041,7 +1058,9 @@ $(document).ready(function () {
                     data-cedula="${escaparHtml(compra.cedula)}"
                     data-telefono="${escaparHtml(compra.telefono)}"
                     data-correo="${escaparHtml(compra.correo)}"
-                    data-fecha="${escaparHtml(fechaOriginal)}">
+                    data-fecha="${escaparHtml(fechaOriginal)}"
+                    data-total-bs="${escaparHtml(montoTotalBsActual)}"
+                    data-cambio="${escaparHtml(cambio)}">
                     <img src="assets/img/eye.svg">
                 </button>
             </ul>`
@@ -1157,10 +1176,10 @@ $(document).ready(function () {
     // Calcular cambio para efectivo
     $(document).on('input', '#monto_efectivo', function() {
         const montoRecibido = parseFloat($(this).val()) || 0;
-        const totalCompra = parseFloat($('#totalCompra').val().replace('Bs. ', '')) || 0;
+        const totalCompra = parsearNumeroFormateado($('#totalCompra').val().replace('Bs. ', '')) || 0;
         const cambio = montoRecibido - totalCompra;
         
-        $('#cambio_efectivo').val(cambio.toFixed(2));
+        $('#cambio_efectivo').val(formatearNumero(cambio));
     });
 
     // Ocultar todos los campos de métodos de pago al cargar
@@ -1217,14 +1236,14 @@ $(document).ready(function () {
         }
 
         // 2. Validar que hay al menos un producto en la tabla
-        const filasProductos = document.querySelectorAll("#recepcion1 tr");
+        const filasProductos = document.querySelectorAll('#recepcion1 input[name="producto[]"]');
         if (filasProductos.length === 0) {
             mensajesError.push("Debe agregar al menos un producto a la compra.");
             formValido = false;
         }
 
         // 3. Validar pagos
-        let montoTotal = parseFloat(document.querySelector("#monto_total").value) || 0;
+        let montoTotal = parsearNumeroFormateado(document.querySelector("#monto_total").value) || 0;
         let montoPagado = 0;
         let pagoCompleto = false;
 
@@ -1271,7 +1290,7 @@ $(document).ready(function () {
 
         // 4. Validar que monto pagado sea igual o mayor al monto total
         if (montoPagado < montoTotal) {
-            mensajesError.push(`El monto pagado (${montoPagado.toFixed(2)}) no puede ser menor al monto total (${montoTotal.toFixed(2)}).`);
+            mensajesError.push(`El monto pagado (${formatearNumero(montoPagado)}) no puede ser menor al monto total (${formatearNumero(montoTotal)}).`);
             formValido = false;
         }
 
@@ -1303,11 +1322,7 @@ $(document).ready(function () {
 
     // Función para verificar si hay productos seleccionados
     function verificaproductos() {
-        var existe = false;
-        if ($("#recepcion1 tr").length > 0) {
-            existe = true;
-        }
-        return existe;
+            return $("#recepcion1 input[name='producto[]']").length > 0;
     }
 
     setInterval(calcularTotal, 1000); // Recalcula el total cada segundo
@@ -1316,6 +1331,9 @@ $(document).ready(function () {
     // Función para limpiar el formulario
     function borrar() {
         $("#recepcion1 tr").remove();
+        if (typeof window.actualizarMensajeProductosVacios === 'function') {
+            window.actualizarMensajeProductosVacios();
+        }
         $("#descripcion").val("");
     }
 
@@ -1434,7 +1452,17 @@ function enviaAjax(datos, callback) {
                 } else {
                     switch (lee.resultado) {
                         case "listado":
-                            $("#listadop").html(lee.mensaje);
+                            var listadoProductos = document.createElement('tbody');
+                            listadoProductos.innerHTML = lee.mensaje;
+                            listadoProductos.querySelectorAll('tr').forEach(function (fila) {
+                                const celdaPrecio = fila.cells[fila.cells.length - 1];
+                                if (celdaPrecio && window.formatearNumero && window.parsearNumeroFormateado) {
+                                    celdaPrecio.textContent = window.formatearNumero(
+                                        window.parsearNumeroFormateado(celdaPrecio.textContent)
+                                    );
+                                }
+                            });
+                            $("#listadop").html(listadoProductos.innerHTML);
                             $("#modalp .modal-dialog")
                                 .removeClass("modal-md modal-lg modal-xl")
                                 .addClass(lee.modalSize);
@@ -1637,10 +1665,13 @@ function resetModalCompraFisica() {
 
     $('#recepcion1').empty();
 
-    $('#monto_total').val('0.00');
-    $('#monto_faltante').val('0.00');
-    $('#cambio_efectivo').val('0.00');
-    $('#totalCompra').val('Bs. 0.00');
+    $('#monto_total').val('0,00');
+    $('#monto_faltante').val('0,00');
+    $('#cambio_efectivo').val('0,00');
+    $('#totalCompra').val('Bs. 0,00');
+    if (typeof window.actualizarMensajeProductosVacios === 'function') {
+        window.actualizarMensajeProductosVacios();
+    }
 
     if (window.compraFisicaNueva) {
         window.compraFisicaNueva.resetPayments();
@@ -1684,6 +1715,7 @@ function colocaproducto(linea) {
     });
 
     if (!encontro) {
+        $('#recepcion1 [data-empty-products]').remove();
         var l = `
             <tr>
                 <td style="display: flex; justify-content: center;">
@@ -1708,6 +1740,9 @@ function colocaproducto(linea) {
         recalcularTotalCompra();
     }
     
+    if (typeof window.actualizarMensajeProductosVacios === 'function') {
+        window.actualizarMensajeProductosVacios();
+    }
     marcarProductosAgregados();
 }
 
@@ -1719,10 +1754,10 @@ $(document).on('DOMNodeInserted DOMNodeRemoved', '#recepcion1', recalcularTotalC
 $(document).on('change', 'input[id^="monto_"]', function() {
     // Solo si es efectivo
     if ($(this).attr('id').includes('efectivo')) {
-        const montoRecibido = parseFloat($(this).val()) || 0;
-        const total = parseFloat($("#monto_total").val()) || 0;
+    const montoRecibido = parsearNumeroFormateado($(this).val()) || 0;
+    const total = parsearNumeroFormateado($("#monto_total").val()) || 0;
         const cambio = montoRecibido - total;
-        $("#cambio_efectivo").val(cambio.toFixed(2));
+        $("#cambio_efectivo").val(formatearNumero(cambio));
     }
 });
 
@@ -1779,7 +1814,7 @@ function validarFormularioCompra() {
     }
     if (!validarPagos()) return false;
     // 2. Validar que al menos hay un producto
-    if ($('#recepcion1 tr').length === 0) {
+    if ($('#recepcion1 input[name="producto[]"]').length === 0) {
         Swal.fire('Error', 'Debe agregar al menos un producto', 'error');
         return false;
     }
@@ -2502,9 +2537,33 @@ function calcularMontoTotalCancelado() {
         byId('cliente_id').value = '';
         byId('buscarCliente').value = '';
         byId('buscarCliente').style.display = '';
+        byId('btnNuevoCliente').hidden = false;
+        byId('btnNuevoCliente').style.display = '';
         byId('clienteSeleccionado').style.display = 'none';
         byId('clientesDropdown').style.display = 'none';
         byId('scliente').textContent = '';
+    }
+
+    function validarMontoFaltante(mostrarError) {
+        const error = byId('smonto_faltante');
+        const input = byId('monto_faltante');
+        if (!error || !input) return true;
+        if (!mostrarError && !error.textContent.trim()) return true;
+
+        const montoTotal = window.parsearNumeroFormateado(
+            byId('totalCompra').value.replace(/^Bs\.\s*/, '')
+        ) || 0;
+        const montoPagado = window.calcularMontoTotalCancelado
+            ? window.calcularMontoTotalCancelado()
+            : 0;
+        const faltante = Math.max(0, Math.round((montoTotal - montoPagado) * 100) / 100);
+        const incompleto = faltante > 0;
+        error.textContent = incompleto
+            ? 'El pago está incompleto. Faltan ' + window.formatearNumero(faltante) + ' Bs.'
+            : '';
+        input.classList.toggle('is-invalid', incompleto);
+        input.setAttribute('aria-invalid', String(incompleto));
+        return !incompleto;
     }
 
     function validarFormulario() {
@@ -2517,9 +2576,9 @@ function calcularMontoTotalCancelado() {
             byId('scliente').textContent = '';
         }
 
-        const rows = document.querySelectorAll('#recepcion1 tr');
-        byId('sproductos').textContent = rows.length ? '' : 'Debe agregar al menos un producto.';
-        if (!rows.length) valido = false;
+        const productos = document.querySelectorAll('#recepcion1 input[name="producto[]"]');
+        byId('sproductos').textContent = productos.length ? '' : 'Debe agregar al menos un producto.';
+        if (!productos.length) valido = false;
         form.querySelectorAll('.cantidad-venta').forEach(function (field) {
             if (!validarCampo(field)) valido = false;
         });
@@ -2546,6 +2605,8 @@ function calcularMontoTotalCancelado() {
             });
         });
 
+        if (!validarMontoFaltante(true)) valido = false;
+
         return valido;
     }
 
@@ -2560,7 +2621,9 @@ function calcularMontoTotalCancelado() {
                 const hidden = block.querySelector('input[name$="[monto]"]');
                 if (hidden) hidden.value = (monto * (Number(byId('tasa').value) || 0)).toFixed(2);
             } else {
-                montoInput.value = tipo === 'Efectivo' ? String(Math.trunc(monto)) : monto.toFixed(2);
+                montoInput.value = tipo === 'Efectivo'
+                    ? String(Math.trunc(monto))
+                    : monto.toFixed(2).replace('.', ',');
             }
         });
     }
@@ -2588,6 +2651,14 @@ function calcularMontoTotalCancelado() {
         try {
             const formData = new FormData(form);
             formData.set('accion', 'registrar');
+            formData.set(
+                'monto_total',
+                window.parsearNumeroFormateado(byId('monto_total').value).toFixed(2)
+            );
+            formData.set(
+                'cambio_efectivo',
+                window.parsearNumeroFormateado(byId('cambio_efectivo').value).toFixed(2)
+            );
             const response = await fetch(window.location.href.split('#')[0], {
                 method: 'POST',
                 body: formData,
@@ -2602,6 +2673,10 @@ function calcularMontoTotalCancelado() {
                 throw new Error('No se pudo actualizar la lista de ventas.');
             }
 
+            result.venta.cambio = window.parsearNumeroFormateado(byId('cambio_efectivo').value);
+            result.venta.total_bs = window.parsearNumeroFormateado(
+                byId('totalCompra').value.replace(/^Bs\.\s*/, '')
+            );
             window.agregarFilaVenta(result.venta);
             await window.Swal.fire({
                 icon: 'success',
@@ -2631,6 +2706,9 @@ function calcularMontoTotalCancelado() {
         form.reset();
         const productosBody = byId('recepcion1');
         if (productosBody) productosBody.innerHTML = '';
+        if (typeof window.actualizarMensajeProductosVacios === 'function') {
+            window.actualizarMensajeProductosVacios();
+        }
         limpiarCliente();
         limpiarValidacion();
         reiniciarPagos();
@@ -2656,9 +2734,35 @@ function calcularMontoTotalCancelado() {
             telefono: venta.telefono || obtenerDato('telefono'),
             correo: venta.correo || obtenerDato('correo'),
             fecha_factura: venta.fecha_factura || obtenerDato('fecha'),
+            cambio: venta.cambio != null ? venta.cambio : obtenerDato('cambio'),
+            total_bs: venta.total_bs != null ? venta.total_bs : obtenerDato('total-bs'),
             productos: parsearListaDetalleVenta(obtenerDato('productos') ?? venta.productos),
             pagos: parsearListaDetalleVenta(obtenerDato('pagos') ?? venta.pagos)
         });
+        const cambioExplicito = venta.cambio !== undefined && venta.cambio !== null && venta.cambio !== '';
+        const pagos = venta.pagos;
+        const totalPagado = pagos.reduce(function (total, pago) {
+            return total + (window.parsearNumeroFormateado(pago.monto) || 0);
+        }, 0);
+        const totalBs = Number(venta.total_bs);
+        const cambio = cambioExplicito
+            ? Math.max(0, window.parsearNumeroFormateado(venta.cambio) || 0)
+            : Number.isFinite(totalBs) && totalBs > 0
+                ? Math.max(0, totalPagado - totalBs)
+                : 0;
+        let cambioPendiente = cambio;
+        const pagosMostrados = pagos.map(function (pago) {
+            return Object.assign({}, pago, {
+                monto: window.parsearNumeroFormateado(pago.monto) || 0
+            });
+        });
+        for (let index = pagosMostrados.length - 1; index >= 0 && cambioPendiente > 0.009; index -= 1) {
+            const tipo = String(pagosMostrados[index].tipo || '').trim().toLowerCase();
+            if (tipo !== 'efectivo' && tipo !== 'efectivo en $') continue;
+            const descuento = Math.min(pagosMostrados[index].monto, cambioPendiente);
+            pagosMostrados[index].monto -= descuento;
+            cambioPendiente -= descuento;
+        }
 
         const setText = function (id, value) {
             const element = byId(id);
@@ -2706,8 +2810,8 @@ function calcularMontoTotalCancelado() {
                 producto.marca,
                 producto.serial,
                 producto.cantidad,
-                producto.precio,
-                total.toFixed(2)
+                window.formatearNumero(Number(producto.precio) || 0),
+                window.formatearNumero(total)
             ].forEach(function (valor) {
                 const celda = document.createElement('td');
                 celda.textContent = valor == null ? '' : String(valor);
@@ -2722,16 +2826,15 @@ function calcularMontoTotalCancelado() {
             return;
         }
         pagosBody.replaceChildren();
-        const pagos = venta.pagos;
         const cantidadPagos = byId('cantidadDetallePagos');
-        if (cantidadPagos) cantidadPagos.textContent = pagos.length + ' pago(s)';
-        pagos.forEach(function (pago) {
+        if (cantidadPagos) cantidadPagos.textContent = pagosMostrados.length + ' pago(s)';
+        pagosMostrados.forEach(function (pago) {
             const fila = document.createElement('tr');
             [
                 pago.tipo,
                 pago.cuenta,
                 pago.referencia,
-                pago.monto == null ? '' : window.formatearNumero(Number(pago.monto)),
+                pago.monto == null ? '' : window.formatearNumero(pago.monto),
                 pago.fecha ? (window.formatearFecha ? window.formatearFecha(pago.fecha) : pago.fecha) : '',
                 pago.estatus
             ].forEach(function (valor) {
@@ -2741,10 +2844,6 @@ function calcularMontoTotalCancelado() {
             });
             const comprobante = document.createElement('td');
             if (pago.comprobante) {
-                const boton = document.createElement('button');
-                boton.type = 'button';
-                boton.className = 'btn-ver-comprobante';
-                boton.setAttribute('aria-label', 'Ver comprobante de pago');
                 const urlComprobante = resolverUrlImagen(
                     pago.comprobante,
                     'assets/img/uploads/comprobantes/'
@@ -2754,15 +2853,28 @@ function calcularMontoTotalCancelado() {
                 imagen.src = urlComprobante;
                 imagen.alt = 'Comprobante del pago';
                 imagen.loading = 'lazy';
-                imagen.onerror = function () {
-                    boton.textContent = 'Imagen no disponible';
-                    boton.disabled = true;
-                };
-                boton.appendChild(imagen);
-                boton.addEventListener('click', function () {
-                    mostrarComprobante(urlComprobante);
-                });
-                comprobante.appendChild(boton);
+                const tipoPago = String(pago.tipo || '').trim().toLowerCase();
+                if (tipoPago === 'efectivo' || tipoPago === 'efectivo en $') {
+                    imagen.classList.add('comprobante-no-interactivo');
+                    imagen.onerror = function () {
+                        comprobante.textContent = 'Imagen no disponible';
+                    };
+                    comprobante.appendChild(imagen);
+                } else {
+                    const boton = document.createElement('button');
+                    boton.type = 'button';
+                    boton.className = 'btn-ver-comprobante';
+                    boton.setAttribute('aria-label', 'Ver comprobante de pago');
+                    imagen.onerror = function () {
+                        boton.textContent = 'Imagen no disponible';
+                        boton.disabled = true;
+                    };
+                    boton.appendChild(imagen);
+                    boton.addEventListener('click', function () {
+                        mostrarComprobante(urlComprobante);
+                    });
+                    comprobante.appendChild(boton);
+                }
             } else {
                 comprobante.textContent = '-';
             }
@@ -2777,7 +2889,7 @@ function calcularMontoTotalCancelado() {
             fila.appendChild(celda);
             productosBody.appendChild(fila);
         }
-        if (!pagos.length) {
+        if (!pagosMostrados.length) {
             const fila = document.createElement('tr');
             const celda = document.createElement('td');
             celda.colSpan = 7;
@@ -2885,6 +2997,16 @@ function calcularMontoTotalCancelado() {
         form.addEventListener('keypress', validarTecla);
         form.addEventListener('keyup', validarTeclaArriba);
         form.addEventListener('input', validarTeclaArriba);
+        form.addEventListener('input', function () {
+            if (byId('smonto_faltante').textContent.trim()) {
+                window.setTimeout(function () { validarMontoFaltante(false); }, 0);
+            }
+        });
+        form.addEventListener('change', function () {
+            if (byId('smonto_faltante').textContent.trim()) {
+                window.setTimeout(function () { validarMontoFaltante(false); }, 0);
+            }
+        });
         form.addEventListener('change', function (event) {
             if (event.target.matches('.tipo-pago')) {
                 mostrarCamposPago(event.target);

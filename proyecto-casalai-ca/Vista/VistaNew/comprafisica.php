@@ -366,8 +366,18 @@ ob_start();
         display: block;
         width: 60px;
         height: 60px;
+        margin: 0 auto;
         object-fit: contain;
         border-radius: 6px;
+    }
+    #modalDetallesVenta #detallePagos td:last-child {
+        text-align: center;
+        vertical-align: middle;
+    }
+    #modalDetallesVenta .comprobante-no-interactivo {
+        pointer-events: none;
+        cursor: default;
+        transition: none;
     }
     .btn-more{
         background: linear-gradient(135deg, #a8e7f7 0%, #059cf3 100%);
@@ -443,8 +453,8 @@ ob_start();
                         </td>
                         <td>
                             <span class="campo-texto">
-                                <strong style="color: green;"><?= number_format($montoTotalUsd, 2, '.', ',') ?> $</strong>
-                                <strong>/ <?= number_format($montoTotalBsActual, 2, '.', ',') ?> Bs</strong>
+                                <strong style="color: green;"><?= number_format($montoTotalUsd, 2, ',', '.') ?> $</strong>
+                                <strong>/ <?= number_format($montoTotalBsActual, 2, ',', '.') ?> Bs</strong>
                             </span>
                         </td>
                         <td class="action-buttons">
@@ -456,6 +466,7 @@ ob_start();
                                 data-id="<?= htmlspecialchars($compra['id_factura']) ?>"
                                 data-productos="<?= htmlspecialchars(json_encode($compra['productos'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>"
                                 data-pagos="<?= htmlspecialchars(json_encode($compra['pagos'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>"
+                                data-total-bs="<?= number_format($montoTotalBsActual, 2, '.', '') ?>"
                                 data-cliente="<?= htmlspecialchars($compra['nombre_cliente']) ?>"
                                 data-cedula="<?= htmlspecialchars($compra['cedula']) ?>"
                                 data-telefono="<?= htmlspecialchars($compra['telefono'] ?? '') ?>"  
@@ -515,7 +526,7 @@ ob_start();
                                         <strong id="clienteNombre"></strong>
                                         <strong id="clienteCedula"></strong>
                                         <button type="button" id="btnCambiarCliente" class="btn-confirmar btn-more" title="Seleccionar otro cliente">
-                                            <i class="fas fa-retorne"></i> Cambiar Cliente
+                                            <i class="fas fa-exchange-alt"></i> Cambiar Cliente
                                         </button>
                                     </div>
                                 </div>
@@ -550,6 +561,9 @@ ob_start();
                                     </tr>
                                 </thead>
                                 <tbody class="" id="recepcion1">
+                                    <tr data-empty-products>
+                                        <td colspan="7" class="text-center">No hay productos agregados</td>
+                                    </tr>
                                 </tbody>
                             </table>
                         </div>
@@ -575,15 +589,16 @@ ob_start();
                         <div class="form-row">
                             <div class="form-group">
                                 <label for="monto_total" class="form-label">Monto total Cancelado</label>
-                                <input type="text" id="monto_total" name="monto_total" class="input-textnum bloqueo" value="0.00" style="cursor: default;" readonly>
+                                <input type="text" id="monto_total" name="monto_total" class="input-textnum bloqueo" value="0,00" style="cursor: default;" readonly>
                             </div>
                             <div class="form-group">
                                 <label for="monto_faltante" class="form-label">Monto Faltante</label>
-                                <input type="text" id="monto_faltante" name="monto_faltante" class="input-textnum bloqueo" value="0.00" style="cursor: default;" readonly>
+                                <input type="text" id="monto_faltante" name="monto_faltante" class="input-textnum bloqueo" value="0,00" style="cursor: default;" readonly>
+                                <span id="smonto_faltante" class="span-value" role="alert" aria-live="polite"></span>
                             </div>
                             <div class="form-group">
                                 <label for="cambio_efectivo" class="form-label">Cambio</label>
-                                <input type="text" id="cambio_efectivo" name="cambio_efectivo" class="input-textnum bloqueo" value="0.00" style="cursor: default;" readonly>
+                                <input type="text" id="cambio_efectivo" name="cambio_efectivo" class="input-textnum bloqueo" value="0,00" style="cursor: default;" readonly>
                             </div>
                         </div>
 
