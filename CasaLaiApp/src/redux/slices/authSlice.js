@@ -168,6 +168,22 @@ export const loginUser = createAsyncThunk(
         const token = pickFirstDefined(response.data?.token, response.token, '');
         const payload = response.data?.payload || (token ? decodeJwtPayload(token).payload : null);
 
+        // La app es exclusiva para clientes (id_rol = 3). Otros roles válidos
+        // en el sistema administrativo no pueden quedar autenticados aquí.
+        const idRol = Number(
+          rawUser.id_rol ??
+          payload?.id_rol ??
+          (typeof payload?.role === 'object' ? payload?.role?.id_rol : payload?.role)
+        );
+        const CLIENT_ROLE_ID = 3;
+        if (Number.isFinite(idRol) && idRol !== CLIENT_ROLE_ID) {
+          await clearStoredAuthSession();
+          return rejectWithValue({
+            code: 'ROLE_NOT_ALLOWED',
+            message: 'Estimado Usuario esta APP, es para uso exclusivo de los Clientes, los otros roles no estan permitidos en la APP, por favor use el sistema administrativo',
+          });
+        }
+
         const baseUser = {
           id: pickFirstDefined(rawUser.id_usuario, rawUser.id, payload?.id_usuario, payload?.sub, null),
           email: pickFirstDefined(

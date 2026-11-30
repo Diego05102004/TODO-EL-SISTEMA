@@ -1065,6 +1065,45 @@ public function facturaConsultarMovil($data = [])
                 ];
             }
 
+            // Paginación opcional a nivel de factura (no de fila de detalle).
+            // Sin 'page'/'per_page' se conserva el comportamiento anterior.
+            $page = isset($data['page']) ? (int)$data['page'] : 0;
+            $perPage = isset($data['per_page']) ? (int)$data['per_page'] : 0;
+            $pagination = null;
+            $facturaIdsPage = null;
+
+            if ($page >= 1 && $perPage >= 1) {
+                $perPage = min($perPage, 100);
+                $page = min($page, 10000);
+                $offset = ($page - 1) * $perPage;
+
+                $stmtCount = $pdo->prepare("SELECT COUNT(*) FROM tbl_facturas WHERE cliente = :id_cliente");
+                $stmtCount->bindValue(':id_cliente', $idClienteEncontrado, PDO::PARAM_INT);
+                $stmtCount->execute();
+                $totalItems = (int)$stmtCount->fetchColumn();
+
+                $stmtIds = $pdo->prepare(
+                    "SELECT id_factura FROM tbl_facturas
+                     WHERE cliente = :id_cliente
+                     ORDER BY id_factura DESC
+                     LIMIT :lim OFFSET :off"
+                );
+                $stmtIds->bindValue(':id_cliente', $idClienteEncontrado, PDO::PARAM_INT);
+                $stmtIds->bindValue(':lim', $perPage, PDO::PARAM_INT);
+                $stmtIds->bindValue(':off', $offset, PDO::PARAM_INT);
+                $stmtIds->execute();
+                $facturaIdsPage = array_map('intval', $stmtIds->fetchAll(PDO::FETCH_COLUMN));
+
+                $pagination = [
+                    'page' => $page,
+                    'per_page' => $perPage,
+                    'total_items' => $totalItems,
+                    'total_pages' => (int)ceil($totalItems / $perPage),
+                    'has_next' => ($offset + count($facturaIdsPage)) < $totalItems,
+                ];
+
+            }
+
             $sql = "
                 SELECT
                     f.id_factura,
@@ -1091,8 +1130,15 @@ public function facturaConsultarMovil($data = [])
                 JOIN tbl_modelos m ON m.id_modelo = p.id_modelo
                 JOIN tbl_marcas mar ON mar.id_marca = m.id_marca
                 WHERE c.id_clientes = :id_cliente
-                ORDER BY f.id_factura DESC
             ";
+
+            // Los ids vienen de la propia BD (enteros): es seguro incrustarlos.
+            if ($facturaIdsPage !== null) {
+                $sql .= count($facturaIdsPage)
+                    ? " AND f.id_factura IN (" . implode(',', $facturaIdsPage) . ")"
+                    : " AND 1 = 0";
+            }
+            $sql .= " ORDER BY f.id_factura DESC";
 
             $stmt = $pdo->prepare($sql);
             $stmt->bindParam(':id_cliente', $idClienteEncontrado, PDO::PARAM_INT);
@@ -1168,12 +1214,15 @@ public function facturaConsultarMovil($data = [])
                 ];
             }
 
+            $responseData = ['facturas' => $facturas];
+            if ($pagination !== null) {
+                $responseData['pagination'] = $pagination;
+            }
+
             return [
                 'status' => 'success',
                 'message' => 'Listado de facturas obtenido correctamente.',
-                'data' => [
-                    'facturas' => $facturas
-                ]
+                'data' => $responseData
             ];
         } catch (Throwable $e) {
             return [

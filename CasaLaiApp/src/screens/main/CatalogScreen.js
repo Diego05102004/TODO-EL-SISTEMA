@@ -23,7 +23,7 @@ import { Ionicons } from '@expo/vector-icons';
 const CatalogScreen = ({ route }) => {
   const navigation = useNavigation();
   const { category: categoryParam } = route.params || {};
-  const { products, loading } = useProducts();
+  const { products, loading, loadMore, hasMore, loadingMore } = useProducts({ perPage: 24 });
   const { items: cartItems, addItem, updateItemQuantity, isMutating, refreshCart } = useCart();
   const { isOnline } = useConnectivity();
 
@@ -201,7 +201,7 @@ const CatalogScreen = ({ route }) => {
                   color={cartQuantity === 1 ? COLORS.danger : COLORS.primary}
                 />
               </TouchableOpacity>
-              <Text style={styles.quantityText}>
+              <Text style={styles.quantityText} numberOfLines={1}>
                 {cartQuantity} en el carrito
               </Text>
               <TouchableOpacity
@@ -258,40 +258,44 @@ const CatalogScreen = ({ route }) => {
         </Text>
       </View>
 
-      {/* Filtros horizontales */}
-      <ScrollView
-        style={styles.filtersContainer}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-      >
+      {/* Filtros: una fila por grupo, cada una con su propio scroll horizontal.
+          Evita ScrollViews horizontales anidados, que en Android impiden que
+          el texto de los chips se pinte hasta la primera interacción. */}
+      <View style={styles.filtersContainer}>
         {brands.length > 0 && (
-          <View style={styles.filterGroup}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.filterRow}
+          >
             <Text style={styles.filterGroupLabel}>Marca:</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <TouchableOpacity
+              style={[styles.filterChip, !selectedBrand && styles.filterChipActive]}
+              onPress={() => setSelectedBrand('')}
+            >
+              <Text style={[styles.filterChipText, !selectedBrand && styles.filterChipTextActive]}>
+                Todas
+              </Text>
+            </TouchableOpacity>
+            {brands.map((brand) => (
               <TouchableOpacity
-                style={[styles.filterChip, !selectedBrand && styles.filterChipActive]}
-                onPress={() => setSelectedBrand('')}
+                key={brand}
+                style={[styles.filterChip, selectedBrand === brand && styles.filterChipActive]}
+                onPress={() => setSelectedBrand(brand)}
               >
-                <Text style={[styles.filterChipText, !selectedBrand && styles.filterChipTextActive]}>
-                  Todas
+                <Text style={[styles.filterChipText, selectedBrand === brand && styles.filterChipTextActive]}>
+                  {brand}
                 </Text>
               </TouchableOpacity>
-              {brands.map((brand) => (
-                <TouchableOpacity
-                  key={brand}
-                  style={[styles.filterChip, selectedBrand === brand && styles.filterChipActive]}
-                  onPress={() => setSelectedBrand(brand)}
-                >
-                  <Text style={[styles.filterChipText, selectedBrand === brand && styles.filterChipTextActive]}>
-                    {brand}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          </View>
+            ))}
+          </ScrollView>
         )}
 
-        <View style={styles.priceFilterGroup}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filterRow}
+        >
           <Text style={styles.filterGroupLabel}>Precio:</Text>
           <View style={styles.priceInputs}>
             <TextInput
@@ -312,8 +316,8 @@ const CatalogScreen = ({ route }) => {
               keyboardType="decimal-pad"
             />
           </View>
-        </View>
-      </ScrollView>
+        </ScrollView>
+      </View>
 
       {searchFilteredProducts.length === 0 ? (
         <View style={styles.emptyState}>
@@ -329,6 +333,15 @@ const CatalogScreen = ({ route }) => {
           contentContainerStyle={styles.productList}
           numColumns={2}
           columnWrapperStyle={styles.row}
+          onEndReached={() => {
+            if (isOnline && hasMore && !loadingMore) {
+              loadMore();
+            }
+          }}
+          onEndReachedThreshold={0.4}
+          ListFooterComponent={loadingMore ? (
+            <ActivityIndicator size="small" color={COLORS.primary} style={styles.footerLoader} />
+          ) : null}
         />
       )}
     </View>
@@ -426,10 +439,11 @@ const styles = StyleSheet.create({
   filterChipTextActive: {
     color: COLORS.white,
   },
-  filterGroup: {
+  filterRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginLeft: theme.spacing.md,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: 4,
   },
   filterGroupLabel: {
     ...theme.typography.caption,
@@ -437,22 +451,17 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     marginRight: theme.spacing.sm,
   },
-  priceFilterGroup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginLeft: theme.spacing.md,
-  },
   priceInputs: {
     flexDirection: 'row',
     alignItems: 'center',
   },
   priceInput: {
-    width: 60,
-    height: 32,
+    width: 76,
+    height: 48,
     borderWidth: 1,
     borderColor: COLORS.lightGray,
     borderRadius: 6,
-    paddingHorizontal: theme.spacing.sm,
+    paddingHorizontal: 4,
     ...theme.typography.caption,
     color: COLORS.text,
     textAlign: 'center',
@@ -469,6 +478,9 @@ const styles = StyleSheet.create({
   },
   productCard: {
     flex: 1,
+    // Alto fijo: la sección de acciones queda siempre abajo, alineada
+    // entre tarjetas sin importar el largo de nombre/descripción.
+    height: 400,
     backgroundColor: COLORS.white,
     borderRadius: 12,
     marginBottom: theme.spacing.md,
@@ -507,6 +519,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
   productInfo: {
+    flex: 1,
     padding: theme.spacing.md,
   },
   productName: {
@@ -574,6 +587,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    alignSelf: 'stretch',
   },
   quantityButton: {
     width: 36,
@@ -590,6 +604,8 @@ const styles = StyleSheet.create({
     ...theme.typography.caption,
     color: COLORS.text,
     fontWeight: 'bold',
+    flexShrink: 1,
+    textAlign: 'center',
   },
   emptyState: {
     alignItems: 'center',
@@ -604,6 +620,9 @@ const styles = StyleSheet.create({
     ...theme.typography.body,
     color: COLORS.textSecondary,
     marginTop: theme.spacing.xs,
+  },
+  footerLoader: {
+    marginVertical: theme.spacing.md,
   },
 });
 
