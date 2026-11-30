@@ -242,18 +242,20 @@ if ($nombre_rol === 'SuperUsuario') {
                 </a>
                 <?php endif; ?>
 
+                <?php if ($permisosConsulta['Ordenes de despacho'] ?? false): ?>
+                <a href="?pagina=ordendespacho" class="nav-link <?php echo ($pagina_actual ?? '') === 'ordendespacho' ? 'active' : ''; ?>">
+                    <span class="nav-icon"><i class="fas fa-chevron-right"></i></span>
+                    <span class="nav-text">Gestionar Ordenes de Despacho</span>
+                </a>
+                <?php endif; ?>
+
                 <?php if ($permisosConsulta['Despacho'] ?? false): ?>
                 <a href="?pagina=despacho" class="nav-link <?php echo ($pagina_actual ?? '') === 'despacho' ? 'active' : ''; ?>">
                     <span class="nav-icon"><i class="fas fa-chevron-right"></i></span>
                     <span class="nav-text">Gestionar Despachos</span>
                 </a>
                 <?php endif; ?>
-                <?php if ($permisosConsulta['Ordenes de despacho'] ?? false): ?>
-                <a href="?pagina=ordendespacho" class="nav-link <?php echo ($pagina_actual ?? '') === 'ordendespacho' ? 'active' : ''; ?>">
-                    <span class="nav-icon"><i class="fas fa-chevron-right"></i></span>
-                    <span class="nav-text">Gestionar Órdenes de Despacho</span>
-                </a>
-                <?php endif; ?>
+                
                 <?php if ($permisosConsulta['ReporteVentas'] ?? false): ?>
                 <a href="?pagina=reporteVentas" class="nav-link <?php echo ($pagina_actual ?? '') === 'reporteVentas' ? 'active' : ''; ?>">
                     <span class="nav-icon"><i class="fas fa-chevron-right"></i></span>
@@ -337,22 +339,6 @@ if ($nombre_rol === 'SuperUsuario') {
             <a href="?pagina=dashboard" class="nav-link <?php echo ($pagina_actual ?? '') === 'dashboard' ? 'active' : ''; ?>">
                 <span class="nav-icon"><i class="fas fa-chart-line"></i></span>
                 <span class="nav-text">Panel Principal</span>
-            </a>
-        </div>
-
-        <!-- Notificaciones -->
-        <div class="nav-item">
-            <a href="?pagina=notificacion" class="nav-link <?php echo ($pagina_actual ?? '') === 'notificacion' ? 'active' : ''; ?>">
-                <span class="nav-icon"><i class="fas fa-bell"></i></span>
-                <span class="nav-text">Notificaciones</span>
-            </a>
-        </div>
-
-        <!-- Perfil -->
-        <div class="nav-item">
-            <a href="?pagina=perfil" class="nav-link <?php echo ($pagina_actual ?? '') === 'perfil' ? 'active' : ''; ?>">
-                <span class="nav-icon"><i class="fas fa-user"></i></span>
-                <span class="nav-text">Perfil</span>
             </a>
         </div>
     </nav>

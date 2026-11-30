@@ -206,7 +206,7 @@ if (is_file("Vista/" . $pagina . ".php")) {
                     $mensaje = 'No se pudo registrar la venta. Inténtelo de nuevo o consulte al administrador.';
                     if (strpos($e->getMessage(), '1305') !== false &&
                         strpos($e->getMessage(), 'sp_registrar_compra_presencial') !== false) {
-                        $mensaje = 'La base de datos casalai_principal no tiene instalado el procedimiento sp_registrar_compra_presencial. Importe la versión actualizada de assets/BD/casalai_principal.sql y vuelva a intentar. La venta no fue registrada.';
+                        $mensaje = 'La base de datos casalai_principal no tiene instalado el procedimiento sp_registrar_compra_presencial. Importe la versión actualizada de assets/BD/casalai_principal.sql y vuelva a intentar. La venta no fue incluida.';
                     }
                     echo json_encode([
                         'resultado' => 'error',
@@ -235,7 +235,7 @@ if (is_file("Vista/" . $pagina . ".php")) {
                     $notificacionModel->crear(
                         $_SESSION['id_usuario'],
                         'despacho',
-                        'Nueva compra física registrada',
+                        'Nueva venta presencial inclida',
                         "Se ha registrado una nueva compra física #" . $correlativo . " con " . array_sum($cantidades) . " unidades por el usuario " . $_SESSION['name'],
                         null,
                         'media',
@@ -246,7 +246,7 @@ if (is_file("Vista/" . $pagina . ".php")) {
                     // Preparar respuesta exitosa
                     $response = [
                         'resultado' => 'registrar',
-                        'mensaje' => 'Venta registrada correctamente',
+                        'mensaje' => 'Venta incluida correctamente',
                         'venta' => $resultado // Asegurar que $resultado tenga la estructura correcta
                     ];
                 }

@@ -52,10 +52,6 @@ ob_start();
         font-weight: bold;
         cursor: not-allowed;
     }
-    #modalp .tablaConsultas tr:hover:not(.agregado) {
-        background: #f1f3f5;
-        cursor: pointer;
-    }
     #modalp .btn-agregar-prod {
         background: #198754;
         color: #fff;
@@ -515,15 +511,13 @@ ob_start();
                                 <span id="scliente" class="span-value"></span>
                                 <input type="hidden" name="cliente" id="cliente_id">
                                 <div id="clienteSeleccionado" class="cliente-info" style="display: none; margin-top: 10px; padding: 10px; background: #f8f9fa; border-radius: 4px;">
-                                    <strong id="clienteNombre"></strong>
-                                    <br>
-                                    <small id="clienteCedula"></small>
-                                    <button type="button" id="btnCambiarCliente" class="btn-cambiar-cliente" title="Seleccionar otro cliente">
-                                        <svg viewBox="0 0 24 24" width="14" height="14">
-                                            <path d="M19 8l-4 4h3c0 3.31-2.69 6-6 6-1.01 0-1.97-.25-2.8-.7l-1.46 1.46C8.97 19.54 10.43 20 12 20c4.42 0 8-3.58 8-8h3l-4-4zM6 12c0-3.31 2.69-6 6-6 1.01 0 1.97.25 2.8.7l1.46-1.46C15.03 4.46 13.57 4 12 4c-4.42 0-8 3.58-8 8H1l4 4 4-4H6z"/>
-                                        </svg>
-                                        Cambiar
-                                    </button>
+                                    <div class="form-row">
+                                        <strong id="clienteNombre"></strong>
+                                        <strong id="clienteCedula"></strong>
+                                        <button type="button" id="btnCambiarCliente" class="btn-confirmar btn-more" title="Seleccionar otro cliente">
+                                            <i class="fas fa-retorne"></i> Cambiar Cliente
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -575,9 +569,7 @@ ob_start();
                                 <label><strong>TOTAL DE LA COMPRA EN BS:</strong></label>
                                 <input class="input-textnum bloqueo" id="totalCompra" name="totalCompra" readonly>
                             </div>
-                            <div class="form-group">
-                                <button type="button" id="agregarPago" class="btn-confirmar btn-more"><i class="fa fa-plus-circle"></i> Agregar otro Pago</button>
-                            </div>
+                            <button type="button" id="agregarPago" class="btn-confirmar btn-more"><i class="fa fa-plus-circle"></i> Agregar otro Pago</button>
                         </div>
 
                         <div class="form-row">
@@ -600,7 +592,7 @@ ob_start();
                                 <i class="fas fa-times"></i> Cancelar
                             </button>
                             <button type="button" class="btn-confirmar btn-save">
-                                <i class="fas fa-check"></i> Registrar
+                                <i class="fas fa-check"></i> Incluir
                             </button>
                         </div>
                     </div>

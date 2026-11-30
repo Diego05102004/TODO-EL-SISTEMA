@@ -1025,15 +1025,17 @@ $(document).ready(function () {
         const fechaMostrada = fechaOriginal ? formatearFecha(fechaOriginal) : '';
 
         const nuevaFila = [
-            `<span class="campo-numeros">${escaparHtml(fechaMostrada)}</span>`,
-            `<span class="campo-nombres">${escaparHtml(compra.nombre_cliente)}</span>
-            <span class="campo-numeros">(${escaparHtml(compra.cedula)})</span>`,
-            `<strong>$ ${formatearNumero(montoTotal)}</strong>
-            <br><small>Bs. ${formatearNumero(montoTotalBsActual)}</small>`,
+            `<span class="campo-texto">${escaparHtml(fechaMostrada)}</span>`,
+            `<span class="campo-texto">${escaparHtml(compra.nombre_cliente)}</span><br>
+            <span class="campo-texto"><strong>(${escaparHtml(compra.cedula)})</strong></span>`,
+            `<span class="campo-texto">
+                <strong style="color: green;">${formatearNumero(montoTotal)} $</strong>
+                <strong>/ ${formatearNumero(montoTotalBsActual)} Bs</strong>
+            </span>`,
             `<ul>
-                <button type="button" class="btn-detallar ver-detalles"
+                <button type="button" class="btn-action btn-detallar"
                     data-user-action="details"
-                    title="Detallar"
+                    title="Detallar Ventas Presenciales"
                     data-id="${escaparHtml(compra.id_factura)}"
                     data-cliente="${escaparHtml(compra.nombre_cliente)}"
                     data-cedula="${escaparHtml(compra.cedula)}"
@@ -2280,19 +2282,18 @@ function calcularMontoTotalCancelado() {
         const label = esDolar ? 'Monto recibido ($)*' : 'Monto recibido (Bs)*';
         const input = esDolar
             ? '<input type="text" class="control-form monto-input-dolar pago-monto" name="pagos[' + index +
-                '][monto_dolar]" id="' + id + '" maxlength="10" inputmode="' +
+                '][monto_dolar]" id="' + id + '" maxlength="12" inputmode="' +
                 (permiteDecimales ? 'decimal' : 'numeric') + '" data-permite-decimales="' +
                 String(permiteDecimales) + '" required>' +
                 '<input type="hidden" name="pagos[' + index + '][monto]" id="monto_bs_' + index + '">'
             : '<input type="text" class="control-form monto-input pago-monto" name="pagos[' + index +
-                '][monto]" id="' + id + '" maxlength="10" inputmode="' +
+                '][monto]" id="' + id + '" maxlength="12" inputmode="' +
                 (permiteDecimales ? 'decimal' : 'numeric') + '" data-permite-decimales="' +
                 String(permiteDecimales) + '" required>';
 
         return '<div class="envolver-form"><label for="' + id + '">' + label + '</label>' + input +
-            '<span class="span-value" data-error-for="monto"></span>' +
-            '<span class="span-value bolivares-conversion" id="bolivares_' + index + '"></span>' +
-            (esDolar ? '<small class="text-muted">Se convertirá automáticamente a Bs con la tasa del día.</small>' : '') +
+            '<span class="text-muted bolivares-conversion" id="bolivares_' + index + '"></span>' +
+            '<br><span class="span-value" data-error-for="monto"></span>' +
             '</div>';
     }
 
@@ -2446,7 +2447,7 @@ function calcularMontoTotalCancelado() {
             mensaje = 'Ingrese al menos 2 caracteres para buscar un cliente.';
         } else if (field.classList.contains('cantidad-venta')) {
             valido = /^\d{1,9}$/.test(valor) && Number(valor) >= 1 && Number(valor) <= 999999999;
-            mensaje = 'La cantidad debe ser un entero entre 1 y 999999999.';
+            mensaje = 'La cantidad debe ser un entero positivo.';
         } else if (field.classList.contains('tipo-pago')) {
             valido = metodosPago.includes(valor);
             mensaje = 'Debe seleccionar un tipo de pago.';
@@ -2471,7 +2472,7 @@ function calcularMontoTotalCancelado() {
             valido = regexMonto.test(valor) && (window.parsearNumeroFormateado(valor) || 0) > 0;
             mensaje = decimales
                 ? 'Ingrese un monto mayor que cero, con hasta 2 decimales.'
-                : 'Ingrese un monto entero mayor que cero.';
+                : 'Ingrese un monto mayor que cero.';
         } else if (field.classList.contains('comprobante-pago')) {
             valido = Boolean(field.files && field.files.length);
             mensaje = 'Debe adjuntar una imagen como comprobante.';
@@ -2604,8 +2605,8 @@ function calcularMontoTotalCancelado() {
             window.agregarFilaVenta(result.venta);
             await window.Swal.fire({
                 icon: 'success',
-                title: 'Venta registrada',
-                text: result.mensaje || 'La venta presencial se registró correctamente.',
+                title: 'Venta incluida',
+                text: result.mensaje || 'La venta presencial se incluyó correctamente.',
                 confirmButtonText: 'Aceptar'
             });
             if (typeof window.resetModalCompraFisica === 'function') {
