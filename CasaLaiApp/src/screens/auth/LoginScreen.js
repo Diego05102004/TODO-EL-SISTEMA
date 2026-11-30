@@ -9,6 +9,7 @@ import {
   Platform,
   ScrollView,
   Image,
+  Modal,
 } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import { Ionicons } from '@expo/vector-icons';
@@ -36,6 +37,7 @@ const LoginScreen = ({ navigation }) => {
   const [passwordError, setPasswordError] = useState('');
   const [debugData, setDebugData] = useState(null);
   const [apiResponse, setApiResponse] = useState(null);
+  const [roleAlertVisible, setRoleAlertVisible] = useState(false);
   const loginSubmittingRef = useRef(false);
   const dispatch = useDispatch();
   const { loading, error, user } = useSelector((state) => state.auth);
@@ -55,6 +57,10 @@ const LoginScreen = ({ navigation }) => {
 
   useEffect(() => {
     try {
+      if (error && typeof error === 'object' && error.code === 'ROLE_NOT_ALLOWED') {
+        setRoleAlertVisible(true);
+        return;
+      }
       if (error && typeof error === 'object' && error.apiResponse) {
         setApiResponse(error.apiResponse);
       } else if (error) {
@@ -251,6 +257,35 @@ const LoginScreen = ({ navigation }) => {
           </View>
         </View>
       </ScrollView>
+
+      {/* Alerta de rol no permitido (estilo SweetAlert) */}
+      <Modal
+        visible={roleAlertVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setRoleAlertVisible(false)}
+      >
+        <View style={styles.alertOverlay}>
+          <View style={styles.alertCard}>
+            <View style={styles.alertIconCircle}>
+              <Ionicons name="lock-closed" size={34} color={COLORS.white} />
+            </View>
+            <Text style={styles.alertTitle}>Acceso restringido</Text>
+            <Text style={styles.alertMessage}>
+              Estimado Usuario esta APP, es para uso exclusivo de los Clientes, los otros roles no estan permitidos en la APP, por favor use el sistema administrativo
+            </Text>
+            <TouchableOpacity
+              style={styles.alertButton}
+              onPress={() => {
+                setRoleAlertVisible(false);
+                dispatch(clearError());
+              }}
+            >
+              <Text style={styles.alertButtonText}>Entendido</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </KeyboardAvoidingView>
   );
 };
@@ -402,6 +437,59 @@ const styles = StyleSheet.create({
     ...theme.typography.caption,
     color: COLORS.textSecondary,
     marginBottom: 2,
+  },
+  alertOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: theme.spacing.lg,
+  },
+  alertCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: 16,
+    paddingVertical: theme.spacing.xl,
+    paddingHorizontal: theme.spacing.lg,
+    width: '100%',
+    maxWidth: 380,
+    alignItems: 'center',
+    ...theme.shadow.lg,
+  },
+  alertIconCircle: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: COLORS.danger,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: theme.spacing.md,
+  },
+  alertTitle: {
+    ...theme.typography.h3,
+    color: COLORS.text,
+    fontWeight: 'bold',
+    marginBottom: theme.spacing.sm,
+    textAlign: 'center',
+  },
+  alertMessage: {
+    ...theme.typography.body,
+    color: COLORS.textSecondary,
+    textAlign: 'center',
+    lineHeight: 22,
+    marginBottom: theme.spacing.lg,
+  },
+  alertButton: {
+    backgroundColor: COLORS.primary,
+    paddingVertical: theme.spacing.sm + 4,
+    paddingHorizontal: theme.spacing.xl,
+    borderRadius: theme.radius.md,
+    minWidth: 140,
+    alignItems: 'center',
+  },
+  alertButtonText: {
+    ...theme.typography.body,
+    color: COLORS.white,
+    fontWeight: '600',
   },
   debugError: {
     ...theme.typography.caption,

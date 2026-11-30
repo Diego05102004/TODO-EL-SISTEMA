@@ -113,6 +113,30 @@ const ordersSlice = createSlice({
       state.isLoading = false;
       state.error = null;
     },
+    // Upsert de la primera página: refresca los pedidos más recientes sin
+    // descartar las páginas adicionales que el usuario ya cargó con scroll.
+    upsertPedidos: (state, action) => {
+      const fresh = Array.isArray(action.payload) ? action.payload : [];
+      const freshIds = new Set(fresh.map((pedido) => String(pedido.id)));
+      const olderLoaded = state.pedidos.filter(
+        (pedido) => !freshIds.has(String(pedido.id))
+      );
+      state.pedidos = [...fresh, ...olderLoaded];
+      state.lastFetch = new Date().toISOString();
+      state.isLoading = false;
+      state.error = null;
+    },
+    // Agrega una página nueva al final, reemplazando duplicados por id.
+    appendPedidos: (state, action) => {
+      const byId = new Map(state.pedidos.map((pedido) => [String(pedido.id), pedido]));
+      (Array.isArray(action.payload) ? action.payload : []).forEach((pedido) => {
+        byId.set(String(pedido.id), pedido);
+      });
+      state.pedidos = [...byId.values()];
+      state.lastFetch = new Date().toISOString();
+      state.isLoading = false;
+      state.error = null;
+    },
   },
 });
 
@@ -122,6 +146,8 @@ export const {
   setError,
   clearPedidos,
   forceUpdatePedidos,
+  upsertPedidos,
+  appendPedidos,
 } = ordersSlice.actions;
 
 export const selectPedidos = (state) => state.orders.pedidos;

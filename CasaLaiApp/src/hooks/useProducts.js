@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { InvocarMetodo } from '../utils/comunicadorApi';
 import { buildProductImageUrl } from '../config/apiConfig';
@@ -243,14 +243,44 @@ const sampleProducts = {
   ]
 };
 
+// Fusiona una página nueva de productos sobre los grupos ya cargados,
+// deduplicando por id para que un refetch de página no repita tarjetas.
+const mergeProductPages = (prevGroups, newProducts, newCombos = []) => {
+  const merged = { ...(prevGroups || {}) };
+
+  newProducts.forEach((product) => {
+    const category = String(product.category || 'otros').toLowerCase();
+    const list = Array.isArray(merged[category]) ? [...merged[category]] : [];
+    if (!list.some((item) => Number(item.id) === Number(product.id))) {
+      list.push(product);
+    }
+    merged[category] = list;
+  });
+
+  if (newCombos.length > 0) {
+    const existingIds = new Set(
+      (merged.combos || []).map((combo) => Number(combo.id))
+    );
+    merged.combos = [
+      ...(merged.combos || []),
+      ...newCombos.filter((combo) => !existingIds.has(Number(combo.id))),
+    ];
+  }
+
+  return merged;
+};
+
 export const useProducts = ({ page, perPage } = {}) => {
   const [products, setProducts] = useState({});
   const [pagination, setPagination] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState(null);
   const [isOffline, setIsOffline] = useState(false);
   const [isStale, setIsStale] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const loadMoreLock = useRef(false);
 
   useEffect(() => {
     let isActive = true;
@@ -278,9 +308,13 @@ export const useProducts = ({ page, perPage } = {}) => {
       try {
         console.log('[useProducts] Consultando productos en la API');
         // Paginación opcional: sin page/perPage la API devuelve el catálogo
-        // completo (contrato anterior). Con ellos devuelve 'pagination' meta.
+        // completo (contrato anterior). Con perPage se pide página por página
+        // y 'loadMore' va acumulando resultados.
+        const effectivePage = Number.isInteger(page) && page > 0
+          ? page
+          : (Number.isInteger(perPage) && perPage > 0 ? 1 : null);
         const requestParams = {};
-        if (Number.isInteger(page) && page > 0) requestParams.page = page;
+        if (effectivePage) requestParams.page = effectivePage;
         if (Number.isInteger(perPage) && perPage > 0) requestParams.per_page = perPage;
 
         const response = await InvocarMetodo('productos.php', 'default', requestParams);
@@ -299,11 +333,13 @@ export const useProducts = ({ page, perPage } = {}) => {
         groupedProducts.combos = adaptedCombos;
         if (isActive) {
           setProducts(groupedProducts);
-          setPagination(response?.data?.pagination ?? null);
+          const meta = response?.data?.pagination ?? null;
+          setPagination(meta);
+          setHasMore(Boolean(meta?.has_next));
           setIsStale(false);
           setIsOffline(false);
-          // Persistir catálogo para uso offline (solo la primera página completa).
-          if (!requestParams.page || requestParams.page === 1) {
+          // Persistir catálogo para uso offline (primera página / sin paginación).
+          if (!effectivePage || effectivePage === 1) {
             AsyncStorage.setItem(
               PRODUCTS_CACHE_KEY,
               JSON.stringify({ products: groupedProducts, savedAt: Date.now() })
@@ -342,6 +378,46 @@ export const useProducts = ({ page, perPage } = {}) => {
 
   const refetch = () => setReloadKey((currentKey) => currentKey + 1);
 
+  // Carga la siguiente página y la acumula sobre el catálogo ya visible.
+  // Solo aplica cuando el consumidor pidió perPage; sin paginación es no-op.
+  const loadMore = useCallback(async () => {
+    if (!Number.isInteger(perPage) || perPage <= 0) return;
+    if (loadMoreLock.current || !hasMore) return;
+
+    const nextPage = (pagination?.page ?? 0) + 1;
+    loadMoreLock.current = true;
+    setLoadingMore(true);
+
+    try {
+      const response = await InvocarMetodo('productos.php', 'default', {
+        page: nextPage,
+        per_page: perPage,
+      });
+      const apiProducts = response?.data?.productos;
+      const apiCombos = response?.data?.combos;
+
+      if (response?.status !== 'success' || !Array.isArray(apiProducts)) {
+        throw new Error(response?.message || 'La API no devolvio productos validos');
+      }
+
+      const meta = response?.data?.pagination ?? null;
+      setProducts((prev) => mergeProductPages(
+        prev,
+        apiProducts.map(adaptProduct),
+        Array.isArray(apiCombos) ? apiCombos.map(adaptCombo) : []
+      ));
+      setPagination(meta);
+      setHasMore(Boolean(meta?.has_next));
+    } catch (err) {
+      // Fallo al pedir una página extra: se conserva lo ya cargado y el
+      // usuario puede reintentar al volver a llegar al final de la lista.
+      console.warn('[useProducts] Error al cargar la siguiente página:', err?.message);
+    } finally {
+      loadMoreLock.current = false;
+      setLoadingMore(false);
+    }
+  }, [perPage, hasMore, pagination]);
+
   const filterProducts = (query, productsToFilter) => {
     if (!query) return productsToFilter;
     
@@ -356,15 +432,18 @@ export const useProducts = ({ page, perPage } = {}) => {
     return filtered;
   };
 
-  return { 
-    products, 
+  return {
+    products,
     pagination,
-    loading, 
+    loading,
+    loadingMore,
+    hasMore,
+    loadMore,
     error,
     isOffline,
     isStale,
     refetch,
-    filterProducts 
+    filterProducts
   };
 };
 

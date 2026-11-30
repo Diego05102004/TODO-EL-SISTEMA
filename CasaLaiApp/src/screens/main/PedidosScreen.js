@@ -27,7 +27,8 @@ import {
   setLoading,
   setError,
   clearPedidos,
-  forceUpdatePedidos,
+  upsertPedidos,
+  appendPedidos,
   selectPedidos,
   selectPedidosLoading,
   selectPedidosError,
@@ -177,6 +178,15 @@ const isFacturaDescargable = (estado = '') => {
     || normalized.includes('pagada');
 };
 
+const PEDIDOS_PER_PAGE = 20;
+
+const extractPaginationFromResponse = (payload) => (
+  payload?.data?.pagination
+  ?? payload?.pagination
+  ?? payload?.data?.data?.pagination
+  ?? null
+);
+
 const extractFacturasFromResponse = (payload) => {
   if (!payload) return [];
 
@@ -309,6 +319,9 @@ const PedidosScreen = () => {
   const [anularModalVisible, setAnularModalVisible] = useState(false);
   const [pedidoToAnular, setPedidoToAnular] = useState(null);
   const [anulando, setAnulando] = useState(false);
+  const [nextPage, setNextPage] = useState(1);
+  const [totalItems, setTotalItems] = useState(null);
+  const [loadingMore, setLoadingMore] = useState(false);
 
   const { user, jwtPayload } = useSelector((state) => state.auth);
   const pedidos = useSelector(selectPedidos);
@@ -341,7 +354,57 @@ const PedidosScreen = () => {
     }
   }, [dispatch]);
 
-  const cargarPedidos = useCallback(async (force = false) => {
+  const resolveCedulaUsuario = useCallback(() => (
+    user?.cedula ||
+    user?.cedula_usuario ||
+    user?.documento ||
+    jwtPayload?.cedula ||
+    jwtPayload?.cedula_usuario ||
+    jwtPayload?.documento ||
+    ''
+  ), [user, jwtPayload]);
+
+  // Descarga una página de pedidos y la normaliza. La paginación ocurre en el
+  // servidor a nivel de factura; si la API no devuelve meta de paginación se
+  // comporta como antes (lista completa en la primera página).
+  const fetchPedidosPage = useCallback(async (targetPage = 1) => {
+    const response = await InvocarMetodo('gestionarFactura.php', 'default', {
+      cedula: resolveCedulaUsuario(),
+      page: targetPage,
+      per_page: PEDIDOS_PER_PAGE,
+    });
+
+    const sourceList = extractFacturasFromResponse(response);
+    const pagination = extractPaginationFromResponse(response);
+
+    if (!sourceList.length) {
+      const data = response?.data ?? response;
+      const htmlFacturaList = typeof data?.mensaje === 'string' ? data.mensaje : '';
+      const parsedHtmlPedidos = extractPedidosDesdeHtml(htmlFacturaList);
+      if (parsedHtmlPedidos.length > 0) {
+        return {
+          normalized: parsedHtmlPedidos.map(normalizePedido).filter(Boolean),
+          pagination,
+        };
+      }
+    }
+
+    return {
+      normalized: sourceList.map(normalizePedido).filter(Boolean),
+      pagination,
+    };
+  }, [resolveCedulaUsuario]);
+
+  const applyPaginationMeta = useCallback((pagination, nextPageValue) => {
+    const meta = pagination && typeof pagination === 'object' ? pagination : null;
+    const total = Number(meta?.total_items);
+    setTotalItems(Number.isFinite(total) ? total : null);
+    // Acepta número o updater: el refresh de página 1 conserva las páginas
+    // extra que el usuario ya cargó (no retrocede nextPage).
+    setNextPage(typeof nextPageValue === 'function' ? nextPageValue : () => nextPageValue);
+  }, []);
+
+  const cargarPedidos = useCallback(async () => {
     if (!isScreenFocusedRef.current) return;
 
     try {
@@ -354,60 +417,37 @@ const PedidosScreen = () => {
       // No limpiar el error al inicio del poll: si la conexión es inestable el
       // banner parpadearía. Solo se limpia cuando una consulta tiene éxito.
 
-      const cedulaUsuario =
-        user?.cedula ||
-        user?.cedula_usuario ||
-        user?.documento ||
-        jwtPayload?.cedula ||
-        jwtPayload?.cedula_usuario ||
-        jwtPayload?.documento ||
-        '';
-
-      if (!cedulaUsuario) {
+      if (!resolveCedulaUsuario()) {
         dispatch(clearPedidos());
         dispatch(setError('No se pudo identificar la cédula del usuario para consultar sus pedidos.'));
         return;
       }
 
-      const response = await InvocarMetodo('gestionarFactura.php', 'default', {
-        cedula: cedulaUsuario,
-      });
+      const { normalized, pagination } = await fetchPedidosPage(1);
 
-      const sourceList = extractFacturasFromResponse(response);
-
-      if (!sourceList.length) {
-        const data = response?.data ?? response;
-        const htmlFacturaList = typeof data?.mensaje === 'string' ? data.mensaje : '';
-        const parsedHtmlPedidos = extractPedidosDesdeHtml(htmlFacturaList);
-
-        if (parsedHtmlPedidos.length > 0) {
-          const normalized = parsedHtmlPedidos.map(normalizePedido).filter(Boolean);
-          if (force) {
-            dispatch(forceUpdatePedidos(normalized));
-          } else {
-            dispatch(setPedidos(normalized));
-          }
-          dispatch(setError(null));
-          AsyncStorage.setItem(PEDIDOS_CACHE_KEY, JSON.stringify({
-            pedidos: normalized,
-            savedAt: Date.now(),
-          })).catch(() => {});
-          return;
-        }
-      }
-
-      const normalized = sourceList
-        .map(normalizePedido)
-        .filter(Boolean);
-
-      if (force) {
-        dispatch(forceUpdatePedidos(normalized));
+      // Página 1 vacía = el cliente no tiene facturas: limpiar la lista.
+      // upsertPedidos conserva las páginas extra ya cargadas por scroll.
+      if (normalized.length === 0) {
+        dispatch(clearPedidos());
       } else {
-        dispatch(setPedidos(normalized));
+        dispatch(upsertPedidos(normalized));
       }
       dispatch(setError(null));
+      applyPaginationMeta(pagination, (current) => Math.max(current, 2));
+
+      // Caché offline: guardar la lista completa conocida (página 1 fresca +
+      // páginas adicionales ya cargadas), replicando el merge de upsertPedidos.
+      const freshIds = new Set(normalized.map((pedido) => String(pedido.id)));
+      const mergedCache = normalized.length > 0
+        ? [
+            ...normalized,
+            ...(pedidosRef.current || []).filter(
+              (pedido) => !freshIds.has(String(pedido.id))
+            ),
+          ]
+        : [];
       AsyncStorage.setItem(PEDIDOS_CACHE_KEY, JSON.stringify({
-        pedidos: normalized,
+        pedidos: mergedCache,
         savedAt: Date.now(),
       })).catch(() => {});
     } catch (err) {
@@ -427,7 +467,29 @@ const PedidosScreen = () => {
       dispatch(setLoading(false));
       setRefreshing(false);
     }
-  }, [user, jwtPayload, dispatch]);
+  }, [resolveCedulaUsuario, fetchPedidosPage, applyPaginationMeta, dispatch, restorePedidosFromCache]);
+
+  const hasMorePedidos = totalItems !== null
+    && nextPage <= Math.ceil(totalItems / PEDIDOS_PER_PAGE);
+
+  // Scroll infinito: trae la siguiente página y la agrega al final de la lista.
+  const cargarMasPedidos = useCallback(async () => {
+    if (loadingMore || !hasMorePedidos || !isOnlineRef.current) return;
+
+    const targetPage = nextPage;
+    setLoadingMore(true);
+    try {
+      const { normalized, pagination } = await fetchPedidosPage(targetPage);
+      if (normalized.length > 0) {
+        dispatch(appendPedidos(normalized));
+      }
+      applyPaginationMeta(pagination, targetPage + 1);
+    } catch (err) {
+      console.warn('[Pedidos] Error al cargar más pedidos:', err?.message);
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [loadingMore, hasMorePedidos, nextPage, fetchPedidosPage, applyPaginationMeta, dispatch]);
 
   // Configurar polling para actualización en tiempo real
   const startPolling = useCallback(() => {
@@ -564,7 +626,7 @@ const PedidosScreen = () => {
             {
               text: 'OK',
               onPress: () => {
-                cargarPedidos(true); // Forzar actualización después de anular
+                cargarPedidos(); // Refrescar después de anular
               },
             },
           ]
@@ -730,11 +792,20 @@ const PedidosScreen = () => {
             refreshing={refreshing}
             onRefresh={() => {
               setRefreshing(true);
-              cargarPedidos(true); // Forzar actualización al hacer pull-to-refresh
+              cargarPedidos();
             }}
           />
         }
         contentContainerStyle={styles.listContent}
+        onEndReached={() => {
+          if (hasMorePedidos) {
+            cargarMasPedidos();
+          }
+        }}
+        onEndReachedThreshold={0.4}
+        ListFooterComponent={loadingMore ? (
+          <ActivityIndicator size="small" color={COLORS.primary} style={styles.footerLoader} />
+        ) : null}
         ListEmptyComponent={
           <View style={styles.emptyBox}>
             <Text style={styles.emptyText}>
@@ -974,6 +1045,9 @@ const styles = StyleSheet.create({
   emptyText: {
     color: COLORS.textSecondary,
     fontSize: 15,
+  },
+  footerLoader: {
+    marginVertical: 16,
   },
   groupSection: {
     marginBottom: 18,

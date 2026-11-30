@@ -403,6 +403,16 @@ const handleAPIError = (error) => {
       0
     );
   }
+
+  // Fallos de transporte (DNS, sin señal, timeout de socket, etc.): status 0
+  // para que isOfflineError() los reconozca y la UI muestre el aviso de
+  // "sin conexión" en lugar del mensaje técnico crudo.
+  if (isNetworkError(error)) {
+    return new APIError(
+      'Sin conexión con el servidor. Verifica tu wifi o los datos móviles.',
+      0
+    );
+  }
   
   return new APIError(error.message || 'Error desconocido', 500);
 };
