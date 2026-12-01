@@ -971,12 +971,19 @@ class Usuarios extends BD {
     }
 
     private function a_actualizarPerfil($id_usuario, $datos) {
-        return $this->ejecutarConConexionSegura(function($pdo) use ($id_usuario, $datos) {
+        // Campos que se almacenan cifrados, igual que en registrarCliente.
+        // 'username' se excluye: su columna varchar(255) truncaría el ciphertext.
+        $camposCifrables = ['nombres', 'apellidos', 'correo', 'telefono'];
+
+        return $this->ejecutarConConexionSegura(function($pdo) use ($id_usuario, $datos, $camposCifrables) {
             $params = [':id_usuario' => $id_usuario];
             $updates = [];
 
             foreach ($datos as $campo => $valor) {
                 if ($valor !== '' || $campo === 'password') {
+                    if ($campo !== 'password' && in_array($campo, $camposCifrables, true)) {
+                        $valor = $this->encryption->encrypt($valor);
+                    }
                     $updates[] = "$campo = :$campo";
                     $params[":$campo"] = ($campo === 'password') 
                         ? password_hash($valor, PASSWORD_BCRYPT) 
