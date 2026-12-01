@@ -1,11 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo} from 'react';
 import { View, Text, Image, StyleSheet, TouchableOpacity, Alert } from 'react-native';
 import { useCart } from '../hooks/useCart';
 import { calculateStockUsed } from '../utils/cart';
-import COLORS from '../constants/colors';
 import theme from '../constants/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { buildProductImageUrl } from '../config/apiConfig';
+import { useTheme } from '../context/ThemeContext';
 
 const getProductImage = (imageName) => {
   const imageMap = {
@@ -15,6 +15,8 @@ const getProductImage = (imageName) => {
 };
 
 const ProductCard = ({ product, onPress, onAddToCart }) => {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const { cartItems, addItem, isMutating } = useCart();
   const [quantity, setQuantity] = useState(1);
   const isCombo = Boolean(product?.isCombo || product?.type === 'combo');
@@ -108,7 +110,7 @@ const ProductCard = ({ product, onPress, onAddToCart }) => {
                     <Ionicons
                       name="remove"
                       size={16}
-                      color={quantity <= 1 ? '#94a3b8' : COLORS.primary}
+                      color={quantity <= 1 ? '#94a3b8' : colors.primary}
                     />
                   </TouchableOpacity>
                   <Text style={styles.quantityText}>{quantity}</Text>
@@ -122,7 +124,7 @@ const ProductCard = ({ product, onPress, onAddToCart }) => {
                     <Ionicons
                       name="add"
                       size={16}
-                      color={quantity >= availableStock ? '#94a3b8' : COLORS.primary}
+                      color={quantity >= availableStock ? '#94a3b8' : colors.primary}
                     />
                   </TouchableOpacity>
                 </View>
@@ -141,17 +143,17 @@ const ProductCard = ({ product, onPress, onAddToCart }) => {
         activeOpacity={0.8}
         disabled={isOutOfStock || isMutating}
       >
-        <Ionicons name="cart-outline" size={20} color={COLORS.white} />
+        <Ionicons name="cart-outline" size={20} color={colors.white} />
         <Text style={styles.addButtonText}>{isCombo ? 'Combo' : 'Agregar al carrito'}</Text>
       </TouchableOpacity>
     </View>
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors) => StyleSheet.create({
   card: {
     flex: 1,
-    backgroundColor: COLORS.white,
+    backgroundColor: colors.card,
     borderRadius: 8,
     width: '100%',
     shadowColor: '#000',
@@ -180,17 +182,17 @@ const styles = StyleSheet.create({
   },
   name: {
     ...theme.typography.subtitle,
-    color: COLORS.text,
+    color: colors.text,
     marginBottom: 4,
   },
   comboInfo: {
     ...theme.typography.caption,
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
     marginBottom: 4,
   },
   price: {
     ...theme.typography.bodyBold,
-    color: COLORS.primary,
+    color: colors.primary,
     fontSize: 16,
     marginBottom: 8,
   },
@@ -202,15 +204,15 @@ const styles = StyleSheet.create({
   },
   quantityLabel: {
     ...theme.typography.caption,
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
   },
   quantitySelector: {
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#cbd5e1',
+    borderColor: colors.border,
     borderRadius: 7,
-    backgroundColor: '#f8fafc',
+    backgroundColor: colors.lightGray,
   },
   quantityButton: {
     paddingHorizontal: 7,
@@ -222,30 +224,30 @@ const styles = StyleSheet.create({
   quantityText: {
     minWidth: 20,
     textAlign: 'center',
-    color: COLORS.text,
+    color: colors.text,
     fontSize: 13,
     fontWeight: '700',
   },
   stockText: {
     fontSize: 11,
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
     marginBottom: 8,
   },
   addButton: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: COLORS.primary,
+    backgroundColor: colors.primary,
     padding: 8,
     borderBottomLeftRadius: 8,
     borderBottomRightRadius: 8,
   },
   addButtonDisabled: {
-    backgroundColor: COLORS.gray || '#94a3b8',
+    backgroundColor: colors.gray || '#94a3b8',
   },
   addButtonText: {
     ...theme.typography.bodyBold,
-    color: COLORS.white,
+    color: colors.white,
     marginLeft: 4,
   },
 });

@@ -1,6 +1,6 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useMemo} from 'react';
 import { Animated, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import COLORS from '../../constants/colors';
+import { useTheme } from '../../context/ThemeContext';
 
 const SessionExpiryModal = ({
   visible,
@@ -10,6 +10,8 @@ const SessionExpiryModal = ({
   onClose,
   remainingExtensions = 0,
 }) => {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const scaleAnim = useRef(new Animated.Value(0.9)).current;
   const opacityAnim = useRef(new Animated.Value(0)).current;
 
@@ -84,7 +86,7 @@ const SessionExpiryModal = ({
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.65)',
@@ -95,7 +97,7 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: 420,
-    backgroundColor: '#fff',
+    backgroundColor: colors.card,
     borderRadius: 16,
     padding: 24,
     alignItems: 'center',
@@ -116,19 +118,19 @@ const styles = StyleSheet.create({
     width: 70,
     height: 70,
     borderRadius: 35,
-    backgroundColor: '#fff5dc',
+    backgroundColor: colors.warning + '22',
     justifyContent: 'center',
     alignItems: 'center',
   },
   progressText: {
     fontSize: 20,
     fontWeight: '700',
-    color: COLORS.primary,
+    color: colors.primary,
   },
   title: {
     fontSize: 22,
     fontWeight: '700',
-    color: COLORS.text || '#222',
+    color: colors.text || '#222',
     marginBottom: 10,
     textAlign: 'center',
   },
@@ -156,10 +158,10 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   primaryButton: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: colors.primary,
   },
   secondaryButton: {
-    backgroundColor: '#e53935',
+    backgroundColor: colors.danger,
   },
   buttonText: {
     color: '#fff',

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Modal,
   View,
@@ -11,7 +11,7 @@ import {
   Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import COLORS from '../constants/colors';
+import { useTheme } from '../context/ThemeContext';
 import theme from '../constants/theme';
 import { InvocarMetodo } from '../utils/comunicadorApi';
 
@@ -36,6 +36,8 @@ const ProductDetailModal = ({
   onAddToCart,
   onSelectProduct,
 }) => {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [quantity, setQuantity] = useState(1);
   const [detailProduct, setDetailProduct] = useState(null);
   const [error, setError] = useState(null);
@@ -105,7 +107,7 @@ const ProductDetailModal = ({
       >
         <View style={styles.overlay}>
           <View style={styles.errorModalCard}>
-            <Ionicons name="alert-circle-outline" size={48} color={COLORS.danger || '#dc2626'} />
+            <Ionicons name="alert-circle-outline" size={48} color={colors.danger || '#dc2626'} />
             <Text style={styles.errorTitle}>Error al detallar el producto/combo</Text>
             <Text style={styles.errorMessage}>{error}</Text>
             <TouchableOpacity style={styles.errorButton} onPress={onClose}>
@@ -184,7 +186,7 @@ const ProductDetailModal = ({
         <View style={styles.modalCard}>
           {/* Botón de Cierre */}
           <TouchableOpacity style={styles.closeButton} onPress={onClose} activeOpacity={0.7}>
-            <Ionicons name="close" size={24} color={COLORS.textSecondary || '#64748b'} />
+            <Ionicons name="close" size={24} color={colors.textSecondary || '#64748b'} />
           </TouchableOpacity>
 
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
@@ -195,7 +197,7 @@ const ProductDetailModal = ({
                   <Image source={mainImage} style={styles.productImage} resizeMode="contain" />
                 ) : (
                   <View style={styles.placeholderImage}>
-                    <Ionicons name="image-outline" size={48} color={COLORS.gray || '#cbd5e1'} />
+                    <Ionicons name="image-outline" size={48} color={colors.gray || '#cbd5e1'} />
                   </View>
                 )}
               </View>
@@ -242,7 +244,7 @@ const ProductDetailModal = ({
                       onPress={handleDecrement}
                       disabled={quantity <= 1}
                     >
-                      <Ionicons name="remove" size={16} color={quantity <= 1 ? '#94a3b8' : COLORS.primary} />
+                      <Ionicons name="remove" size={16} color={quantity <= 1 ? '#94a3b8' : colors.primary} />
                     </TouchableOpacity>
 
                     <Text style={styles.qtyText}>{quantity}</Text>
@@ -252,7 +254,7 @@ const ProductDetailModal = ({
                       onPress={handleIncrement}
                       disabled={quantity >= stock || stock <= 0}
                     >
-                      <Ionicons name="add" size={16} color={quantity >= stock || stock <= 0 ? '#94a3b8' : COLORS.primary} />
+                      <Ionicons name="add" size={16} color={quantity >= stock || stock <= 0 ? '#94a3b8' : colors.primary} />
                     </TouchableOpacity>
                   </View>
 
@@ -261,7 +263,7 @@ const ProductDetailModal = ({
                     onPress={handleAddToCart}
                     disabled={stock <= 0 || isAddingToCart}
                   >
-                    <Ionicons name="cart-outline" size={20} color={COLORS.white} style={{ marginRight: 6 }} />
+                    <Ionicons name="cart-outline" size={20} color={colors.white} style={{ marginRight: 6 }} />
                     <Text style={styles.addToCartText}>Agregar al carrito</Text>
                   </TouchableOpacity>
                 </View>
@@ -310,7 +312,7 @@ const ProductDetailModal = ({
                         {relImg ? (
                           <Image source={relImg} style={styles.relatedImage} resizeMode="contain" />
                         ) : (
-                          <Ionicons name="image-outline" size={32} color={COLORS.gray || '#cbd5e1'} />
+                          <Ionicons name="image-outline" size={32} color={colors.gray || '#cbd5e1'} />
                         )}
                         <Text style={styles.relatedTitle} numberOfLines={1}>
                           {relItem.nombre || relItem.name}
@@ -322,7 +324,7 @@ const ProductDetailModal = ({
                           style={styles.relatedViewBtn}
                           onPress={() => onSelectProduct && onSelectProduct(relItem)}
                         >
-                          <Ionicons name="eye-outline" size={14} color={COLORS.primary} style={{ marginRight: 4 }} />
+                          <Ionicons name="eye-outline" size={14} color={colors.primary} style={{ marginRight: 4 }} />
                           <Text style={styles.relatedViewText}>Ver</Text>
                         </TouchableOpacity>
                       </View>
@@ -338,7 +340,7 @@ const ProductDetailModal = ({
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(15, 23, 42, 0.6)',
@@ -349,7 +351,7 @@ const styles = StyleSheet.create({
   modalCard: {
     width: '100%',
     maxHeight: '90%',
-    backgroundColor: COLORS.white || '#ffffff',
+    backgroundColor: colors.card,
     borderRadius: 16,
     overflow: 'hidden',
     position: 'relative',
@@ -364,7 +366,7 @@ const styles = StyleSheet.create({
     top: 12,
     right: 12,
     zIndex: 10,
-    backgroundColor: '#f1f5f9',
+    backgroundColor: colors.lightGray,
     borderRadius: 20,
     padding: 6,
   },
@@ -379,12 +381,12 @@ const styles = StyleSheet.create({
   imageContainer: {
     width: '100%',
     height: 200,
-    backgroundColor: '#f8fafc',
+    backgroundColor: colors.lightGray,
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: colors.border,
   },
   productImage: {
     width: '90%',
@@ -400,16 +402,16 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 20,
     fontWeight: '700',
-    color: COLORS.text || '#0f172a',
+    color: colors.text || '#0f172a',
     marginBottom: 6,
   },
   metaText: {
     fontSize: 13,
-    color: COLORS.textSecondary || '#64748b',
+    color: colors.textSecondary || '#64748b',
     marginBottom: 4,
   },
   metaValue: {
-    color: COLORS.text || '#1e293b',
+    color: colors.text || '#1e293b',
     fontWeight: '600',
   },
   categoryRow: {
@@ -418,7 +420,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   categoryBadge: {
-    backgroundColor: '#e2e8f0',
+    backgroundColor: colors.borderLight,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 12,
@@ -430,7 +432,7 @@ const styles = StyleSheet.create({
   },
   description: {
     fontSize: 13,
-    color: COLORS.textSecondary || '#475569',
+    color: colors.textSecondary || '#475569',
     marginVertical: 6,
     lineHeight: 18,
   },
@@ -443,16 +445,16 @@ const styles = StyleSheet.create({
   priceUsd: {
     fontSize: 22,
     fontWeight: '800',
-    color: COLORS.text || '#0f172a',
+    color: colors.text || '#0f172a',
   },
   priceBs: {
     fontSize: 14,
-    color: COLORS.textSecondary || '#64748b',
+    color: colors.textSecondary || '#64748b',
     fontWeight: '500',
   },
   stockBadge: {
     alignSelf: 'flex-start',
-    backgroundColor: '#dcfce7',
+    backgroundColor: colors.success + '22',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
@@ -464,7 +466,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   outOfStockBadge: {
-    backgroundColor: '#fee2e2',
+    backgroundColor: colors.danger + '22',
   },
   outOfStockText: {
     color: '#b91c1c',
@@ -479,9 +481,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#cbd5e1',
+    borderColor: colors.border,
     borderRadius: 8,
-    backgroundColor: '#f8fafc',
+    backgroundColor: colors.lightGray,
   },
   qtyBtn: {
     padding: 8,
@@ -495,12 +497,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     fontSize: 14,
     fontWeight: '700',
-    color: COLORS.text || '#0f172a',
+    color: colors.text || '#0f172a',
   },
   addToCartBtn: {
     flex: 1,
     flexDirection: 'row',
-    backgroundColor: COLORS.primary || '#2563eb',
+    backgroundColor: colors.primary || '#2563eb',
     borderRadius: 8,
     paddingVertical: 10,
     paddingHorizontal: 12,
@@ -508,33 +510,33 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   addToCartDisabled: {
-    backgroundColor: '#94a3b8',
+    backgroundColor: colors.gray,
   },
   addToCartText: {
-    color: COLORS.white || '#ffffff',
+    color: colors.white || '#ffffff',
     fontWeight: '700',
     fontSize: 14,
   },
   warrantyText: {
     fontSize: 12,
-    color: COLORS.textSecondary || '#64748b',
+    color: colors.textSecondary || '#64748b',
   },
   sectionDivider: {
     height: 1,
-    backgroundColor: '#e2e8f0',
+    backgroundColor: colors.borderLight,
     marginVertical: 16,
   },
   sectionTitle: {
     fontSize: 16,
     fontWeight: '800',
-    color: COLORS.primary || '#2563eb',
+    color: colors.primary || '#2563eb',
     textAlign: 'center',
     marginBottom: 10,
     letterSpacing: 0.5,
   },
   featuresText: {
     fontSize: 13,
-    color: COLORS.text || '#334155',
+    color: colors.text || '#334155',
     lineHeight: 18,
   },
   featuresList: {
@@ -544,19 +546,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     borderBottomWidth: 1,
-    borderBottomColor: '#f1f5f9',
+    borderBottomColor: colors.borderLight,
     paddingBottom: 6,
   },
   featureLabel: {
     width: '42%',
     fontSize: 13,
-    color: COLORS.textSecondary || '#64748b',
+    color: colors.textSecondary || '#64748b',
     fontWeight: '700',
     textTransform: 'capitalize',
   },
   emptySectionText: {
     fontSize: 12,
-    color: COLORS.textSecondary || '#94a3b8',
+    color: colors.textSecondary || '#94a3b8',
     textAlign: 'center',
     fontStyle: 'italic',
   },
@@ -566,9 +568,9 @@ const styles = StyleSheet.create({
   },
   relatedCard: {
     width: 140,
-    backgroundColor: '#ffffff',
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: colors.border,
     borderRadius: 10,
     padding: 8,
     alignItems: 'center',
@@ -581,18 +583,18 @@ const styles = StyleSheet.create({
   relatedTitle: {
     fontSize: 12,
     fontWeight: '700',
-    color: COLORS.text || '#0f172a',
+    color: colors.text || '#0f172a',
     textAlign: 'center',
   },
   relatedBrand: {
     fontSize: 11,
-    color: COLORS.textSecondary || '#64748b',
+    color: colors.textSecondary || '#64748b',
     marginBottom: 4,
   },
   relatedPrice: {
     fontSize: 11,
     fontWeight: '700',
-    color: COLORS.primary || '#2563eb',
+    color: colors.primary || '#2563eb',
     marginBottom: 6,
   },
   relatedViewBtn: {
@@ -600,20 +602,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: COLORS.primary || '#2563eb',
+    borderColor: colors.primary || '#2563eb',
     borderRadius: 6,
     width: '100%',
     paddingVertical: 4,
   },
   relatedViewText: {
     fontSize: 12,
-    color: COLORS.primary || '#2563eb',
+    color: colors.primary || '#2563eb',
     fontWeight: '600',
   },
   errorModalCard: {
     width: '90%',
     maxWidth: 400,
-    backgroundColor: COLORS.white || '#ffffff',
+    backgroundColor: colors.card,
     borderRadius: 16,
     padding: 24,
     alignItems: 'center',
@@ -626,27 +628,27 @@ const styles = StyleSheet.create({
   errorTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: COLORS.text || '#0f172a',
+    color: colors.text || '#0f172a',
     marginTop: 12,
     marginBottom: 8,
     textAlign: 'center',
   },
   errorMessage: {
     fontSize: 14,
-    color: COLORS.textSecondary || '#64748b',
+    color: colors.textSecondary || '#64748b',
     textAlign: 'center',
     marginBottom: 20,
     lineHeight: 20,
   },
   errorButton: {
-    backgroundColor: COLORS.primary || '#2563eb',
+    backgroundColor: colors.primary || '#2563eb',
     borderRadius: 8,
     paddingVertical: 12,
     paddingHorizontal: 24,
     alignItems: 'center',
   },
   errorButtonText: {
-    color: COLORS.white || '#ffffff',
+    color: colors.white || '#ffffff',
     fontWeight: '700',
     fontSize: 15,
   },

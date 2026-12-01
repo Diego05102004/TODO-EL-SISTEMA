@@ -22,6 +22,11 @@
     "ios": {
       "supportsTablet": true
     },
+    "androidStatusBar": {
+      "backgroundColor": "#2c74f2",
+      "barStyle": "light-content",
+      "translucent": false
+    },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./src/assets/images/LOGO_ADAPTIVE.png",

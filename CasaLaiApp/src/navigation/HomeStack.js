@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { createStackNavigator } from '@react-navigation/stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { TouchableOpacity } from 'react-native';
@@ -8,6 +8,7 @@ import AmazonStyleHomeScreen from '../screens/main/AmazonStyleHomeScreen';
 import ProductDetailScreen from '../screens/product/ProductDetailScreen';
 import PaymentScreen from '../screens/main/PaymentScreen';
 import COLORS from '../constants/colors';
+import { useTheme } from '../context/ThemeContext';
 import ProfileScreen from '../screens/main/ProfileScreen';
 import CatalogScreen from '../screens/main/CatalogScreen';
 import ProductsScreen from '../screens/main/ProductsScreen';
@@ -32,12 +33,22 @@ const SafeAreaWrapper = ({ children }) => (
   </View>
 );
 
-// Botón de retroceder personalizado que navega a la pestaña Menu
+// Botón de retroceder personalizado que vuelve a la pantalla de inicio
+// (primer pantalla del HomeStack: AmazonStyleHomeScreen)
 const BackToMenuButton = ({ navigation }) => (
   <TouchableOpacity
     onPress={() => {
-      // Navegar a la pestaña Menu del BottomTabNavigator
-      navigation.getParent()?.navigate('Menu');
+      // Catalog y demás pantallas viven dentro de HomeStack: navegar a 'Home'
+      // regresa a la pantalla de inicio sin cambiar de pestaña.
+      try {
+        navigation.popToTop();
+      } catch (e) {
+        try {
+          navigation.navigate('Home');
+        } catch (e2) {
+          navigation.getParent()?.navigate('Inicio');
+        }
+      }
     }}
     style={{ marginLeft: 10 }}
   >
@@ -46,6 +57,7 @@ const BackToMenuButton = ({ navigation }) => (
 );
 
 const HomeStack = () => {
+  const { colors } = useTheme();
   return (
     <Stack.Navigator
       screenOptions={{
@@ -68,21 +80,19 @@ const HomeStack = () => {
           title: 'Detalles del Producto',
           headerBackTitle: 'Atrás',
           headerStyle: {
-            backgroundColor: '#fff',
+            backgroundColor: colors.card,
             elevation: 0,
             shadowOpacity: 0,
             borderBottomWidth: 0,
           },
-          headerTintColor: '#000',
+          headerTintColor: colors.text,
         }}
       />
       <Stack.Screen 
         name="Payment" 
         component={PaymentScreen}
         options={{
-          headerShown: true,
-          title: 'Pago',
-          headerBackTitle: 'Atrás',
+          headerShown: false,
         }}
       />
       <Stack.Screen

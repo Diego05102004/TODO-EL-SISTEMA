@@ -9,6 +9,7 @@ import { PersistGate } from 'redux-persist/integration/react';
 import { NavigationContainer } from '@react-navigation/native';
 import { store, persistor } from './src/redux/store';
 import { CartProvider } from './src/context/CartContext';
+import { ThemeProvider } from './src/context/ThemeContext';
 import AppNavigator from './src/navigation/AppNavigator';
 // import TestApiScreen from './src/components/TestApiScreen';
 import { checkAuth, refreshAuthSession } from './src/redux/slices/authSlice';
@@ -48,11 +49,13 @@ const App = () => {
     <Provider store={store}>
       <PersistGate loading={null} persistor={persistor}>
         <SafeAreaProvider>
-          <StatusBar style="light" backgroundColor={COLORS.primary} />
-          {Platform.OS === 'android' && <NavigationBar hidden />}
-          <NavigationContainer>
-            <AppContent />
-          </NavigationContainer>
+          <ThemeProvider>
+            <StatusBar style="light" backgroundColor={COLORS.primary} translucent={false} />
+            {Platform.OS === 'android' && <NavigationBar hidden />}
+            <NavigationContainer>
+              <AppContent />
+            </NavigationContainer>
+          </ThemeProvider>
         </SafeAreaProvider>
       </PersistGate>
     </Provider>

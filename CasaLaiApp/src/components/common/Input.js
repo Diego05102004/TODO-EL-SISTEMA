@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   View,
   TextInput,
@@ -6,9 +6,9 @@ import {
   StyleSheet,
   TouchableOpacity,
 } from 'react-native';
-import { COLORS } from '../../constants/colors';
 import theme from '../../constants/theme';
 import { sanitizeText } from '../../sanitization';
+import { useTheme } from '../../context/ThemeContext';
 
 const Input = ({
   label,
@@ -27,6 +27,8 @@ const Input = ({
   sanitize = true, // Nueva prop para habilitar/deshabilitar sanitización
   ...props
 }) => {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const showError = error && touched;
 
   const handleTextChange = (text) => {
@@ -54,7 +56,7 @@ const Input = ({
           value={value}
           onChangeText={handleTextChange}
           placeholder={placeholder}
-          placeholderTextColor={COLORS.placeholder}
+          placeholderTextColor={colors.placeholder}
           secureTextEntry={secureTextEntry}
           {...props}
         />
@@ -76,33 +78,33 @@ const Input = ({
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors) => StyleSheet.create({
   container: {
     marginBottom: theme.spacing.md,
   },
   label: {
     ...theme.typography.body,
-    color: COLORS.text,
+    color: colors.text,
     marginBottom: theme.spacing.xs,
     fontWeight: '500',
   },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.white,
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: colors.border,
     borderRadius: theme.radius.md,
     paddingHorizontal: theme.spacing.md,
   },
   inputContainerError: {
-    borderColor: COLORS.danger,
+    borderColor: colors.danger,
   },
   input: {
     flex: 1,
     height: 50,
     ...theme.typography.body,
-    color: COLORS.text,
+    color: colors.text,
     paddingVertical: 0,
   },
   rightIconContainer: {
@@ -110,7 +112,7 @@ const styles = StyleSheet.create({
   },
   errorText: {
     ...theme.typography.caption,
-    color: COLORS.danger,
+    color: colors.danger,
     marginTop: theme.spacing.xs,
   },
 });

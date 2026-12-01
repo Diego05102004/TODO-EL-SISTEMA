@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo} from 'react';
 import {
   View,
   Text,
@@ -12,8 +12,8 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import COLORS from '../../constants/colors';
 import theme from '../../constants/theme';
+import { useTheme } from '../../context/ThemeContext';
 
 /*if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -84,6 +84,8 @@ const helpSections = [
 ];
 
 const HelpScreen = () => {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const navigation = useNavigation();
   const [expandedId, setExpandedId] = useState(null);
 
@@ -101,7 +103,7 @@ const HelpScreen = () => {
     <Container style={styles.container} {...containerProps}>
       <View style={styles.header}>
         <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-          <Ionicons name="arrow-back" size={24} color={COLORS.white} />
+          <Ionicons name="arrow-back" size={24} color={colors.white} />
         </TouchableOpacity>
         <Text style={styles.title}>Manual de Usuario</Text>
         <View style={{ width: 24 }} />
@@ -109,7 +111,7 @@ const HelpScreen = () => {
 
       <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.introCard}>
-          <Ionicons name="help-buoy-outline" size={32} color={COLORS.primary} style={styles.introIcon} />
+          <Ionicons name="help-buoy-outline" size={32} color={colors.primary} style={styles.introIcon} />
           <View style={styles.introTextContainer}>
             <Text style={styles.introTitle}>¿Cómo utilizar la app?</Text>
             <Text style={styles.introSub}>
@@ -127,7 +129,7 @@ const HelpScreen = () => {
                 onPress={() => toggleSection(section.id)}
                 activeOpacity={0.7}
               >
-                <Ionicons name={section.icon} size={22} color={COLORS.primary} style={styles.sectionIcon} />
+                <Ionicons name={section.icon} size={22} color={colors.primary} style={styles.sectionIcon} />
                 <View style={styles.headerTextContainer}>
                   <Text style={styles.sectionTitle}>{section.title}</Text>
                   <Text style={styles.sectionSub}>{section.description}</Text>
@@ -135,7 +137,7 @@ const HelpScreen = () => {
                 <Ionicons
                   name={isExpanded ? 'chevron-up' : 'chevron-down'}
                   size={20}
-                  color={COLORS.textSecondary}
+                  color={colors.textSecondary}
                 />
               </TouchableOpacity>
 
@@ -159,13 +161,13 @@ const HelpScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: colors.background,
   },
   header: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: colors.primary,
     padding: theme.spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
@@ -183,7 +185,7 @@ const styles = StyleSheet.create({
   },
   title: {
     ...theme.typography.h3,
-    color: COLORS.white,
+    color: colors.white,
     fontWeight: 'bold',
   },
   content: {
@@ -193,12 +195,12 @@ const styles = StyleSheet.create({
   introCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.white,
+    backgroundColor: colors.card,
     padding: theme.spacing.md,
     borderRadius: 12,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: COLORS.lightGray,
+    borderColor: colors.lightGray,
   },
   introIcon: {
     marginRight: 12,
@@ -208,20 +210,20 @@ const styles = StyleSheet.create({
   },
   introTitle: {
     ...theme.typography.subtitle,
-    color: COLORS.text,
+    color: colors.text,
     fontWeight: 'bold',
   },
   introSub: {
     ...theme.typography.caption,
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
     marginTop: 2,
   },
   accordionContainer: {
-    backgroundColor: COLORS.white,
+    backgroundColor: colors.card,
     borderRadius: 10,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: COLORS.lightGray,
+    borderColor: colors.lightGray,
     overflow: 'hidden',
   },
   accordionHeader: {
@@ -231,8 +233,8 @@ const styles = StyleSheet.create({
   },
   accordionHeaderActive: {
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.lightGray,
-    backgroundColor: '#F8F9FA',
+    borderBottomColor: colors.lightGray,
+    backgroundColor: colors.lightGray,
   },
   sectionIcon: {
     marginRight: 12,
@@ -242,16 +244,16 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     ...theme.typography.bodyBold,
-    color: COLORS.text,
+    color: colors.text,
   },
   sectionSub: {
     ...theme.typography.caption,
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
     marginTop: 2,
   },
   accordionBody: {
     padding: 14,
-    backgroundColor: COLORS.white,
+    backgroundColor: colors.card,
   },
   stepRow: {
     flexDirection: 'row',
@@ -262,21 +264,21 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: COLORS.primary,
+    backgroundColor: colors.primary,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 10,
     marginTop: 1,
   },
   bulletText: {
-    color: COLORS.white,
+    color: colors.white,
     fontSize: 12,
     fontWeight: 'bold',
   },
   stepText: {
     ...theme.typography.body,
     flex: 1,
-    color: COLORS.text,
+    color: colors.text,
     fontSize: 13,
     lineHeight: 18,
   },

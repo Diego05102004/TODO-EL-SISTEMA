@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   View,
   Text,
@@ -14,10 +14,10 @@ import {
 import { useDispatch, useSelector } from 'react-redux';
 import { Ionicons } from '@expo/vector-icons';
 import { loginUser, clearError } from '../../redux/slices/authSlice';
-import COLORS from '../../constants/colors';
 import theme from '../../constants/theme';
 import { API_BASE_URL } from '../../config/apiConfig';
 import { filterKeyPress, validateField } from '../../validation/authValidation';
+import { useTheme } from '../../context/ThemeContext';
 
 // Intentar cargar la imagen
 let logoImage;
@@ -40,6 +40,8 @@ const LoginScreen = ({ navigation }) => {
   const [roleAlertVisible, setRoleAlertVisible] = useState(false);
   const loginSubmittingRef = useRef(false);
   const dispatch = useDispatch();
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const { loading, error, user } = useSelector((state) => state.auth);
 
   useEffect(() => {
@@ -178,8 +180,8 @@ const LoginScreen = ({ navigation }) => {
               onError={() => setImageError(true)}
             />
           ) : (
-            <View style={[styles.logo, { backgroundColor: COLORS.lightGray, justifyContent: 'center', alignItems: 'center' }]}>
-              <Text style={{ color: COLORS.primary }}>Logo no disponible</Text>
+            <View style={[styles.logo, { backgroundColor: colors.lightGray, justifyContent: 'center', alignItems: 'center' }]}>
+              <Text style={{ color: colors.primary }}>Logo no disponible</Text>
             </View>
           )}
           <Text style={styles.title}>Bienvenido</Text>
@@ -200,7 +202,7 @@ const LoginScreen = ({ navigation }) => {
             <TextInput
               style={[styles.input, usernameError && styles.inputError]}
               placeholder="Ingresa tu usuario"
-              placeholderTextColor={COLORS.placeholder}
+              placeholderTextColor={colors.placeholder}
               value={username}
               onChangeText={handleUsernameChange}
               keyboardType="default"
@@ -218,7 +220,7 @@ const LoginScreen = ({ navigation }) => {
               <TextInput
                 style={styles.passwordInput}
                 placeholder="Ingresa tu contraseña"
-                placeholderTextColor={COLORS.placeholder}
+                placeholderTextColor={colors.placeholder}
                 value={password}
                 onChangeText={handlePasswordChange}
                 secureTextEntry={!showPassword}
@@ -232,7 +234,7 @@ const LoginScreen = ({ navigation }) => {
                 <Ionicons
                   name={showPassword ? 'eye-off-outline' : 'eye-outline'}
                   size={22}
-                  color={COLORS.textSecondary || '#666'}
+                  color={colors.textSecondary || '#666'}
                 />
               </TouchableOpacity>
             </View>
@@ -268,7 +270,7 @@ const LoginScreen = ({ navigation }) => {
         <View style={styles.alertOverlay}>
           <View style={styles.alertCard}>
             <View style={styles.alertIconCircle}>
-              <Ionicons name="lock-closed" size={34} color={COLORS.white} />
+              <Ionicons name="lock-closed" size={34} color={colors.white} />
             </View>
             <Text style={styles.alertTitle}>Acceso restringido</Text>
             <Text style={styles.alertMessage}>
@@ -290,13 +292,16 @@ const LoginScreen = ({ navigation }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: colors.background,
   },
   scrollContainer: {
     flexGrow: 1,
+    // Centra el formulario verticalmente cuando el contenido cabe en pantalla;
+    // con teclado abierto el ScrollView sigue permitiendo desplazarse.
+    justifyContent: 'center',
     padding: theme.spacing.lg,
     paddingVertical: theme.spacing.xl,
   },
@@ -311,24 +316,24 @@ const styles = StyleSheet.create({
   },
   title: {
     ...theme.typography.h1,
-    color: COLORS.primary,
+    color: colors.primary,
     marginBottom: theme.spacing.xs,
   },
   subtitle: {
     ...theme.typography.body,
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
   },
   formContainer: {
     width: '100%',
   },
   errorContainer: {
-    backgroundColor: COLORS.danger + '20',
+    backgroundColor: colors.danger + '20',
     padding: theme.spacing.md,
     borderRadius: theme.radius.md,
     marginBottom: theme.spacing.lg,
   },
   errorText: {
-    color: COLORS.danger,
+    color: colors.danger,
     textAlign: 'center',
   },
   inputContainer: {
@@ -336,32 +341,32 @@ const styles = StyleSheet.create({
   },
   label: {
     ...theme.typography.body,
-    color: COLORS.text,
+    color: colors.text,
     marginBottom: theme.spacing.sm,
     fontWeight: '500',
   },
   input: {
-    backgroundColor: COLORS.white,
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: colors.border,
     borderRadius: theme.radius.md,
     padding: theme.spacing.md,
     ...theme.typography.body,
-    color: COLORS.text,
+    color: colors.text,
   },
   passwordInputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.white,
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: colors.border,
     borderRadius: theme.radius.md,
   },
   passwordInput: {
     flex: 1,
     padding: theme.spacing.md,
     ...theme.typography.body,
-    color: COLORS.text,
+    color: colors.text,
   },
   eyeButton: {
     paddingHorizontal: theme.spacing.md,
@@ -369,16 +374,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   inputError: {
-    borderColor: COLORS.danger,
+    borderColor: colors.danger,
   },
   fieldErrorText: {
     ...theme.typography.caption,
-    color: COLORS.danger,
+    color: colors.danger,
     marginTop: theme.spacing.xs,
     textAlign: 'center',
   },
   loginButton: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: colors.primary,
     padding: theme.spacing.md,
     borderRadius: theme.radius.md,
     alignItems: 'center',
@@ -390,7 +395,7 @@ const styles = StyleSheet.create({
   },
   loginButtonText: {
     ...theme.typography.body,
-    color: COLORS.white,
+    color: colors.white,
     fontWeight: '600',
   },
   footer: {
@@ -400,24 +405,24 @@ const styles = StyleSheet.create({
   },
   footerText: {
     ...theme.typography.body,
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
   },
   footerLink: {
     ...theme.typography.body,
-    color: COLORS.primary,
+    color: colors.primary,
     fontWeight: '600',
   },
   debugContainer: {
     marginTop: theme.spacing.xl,
     padding: theme.spacing.md,
-    backgroundColor: '#f5f5f5',
+    backgroundColor: colors.lightGray,
     borderRadius: theme.radius.md,
     borderWidth: 1,
-    borderColor: '#ddd',
+    borderColor: colors.border,
   },
   debugTitle: {
     ...theme.typography.subtitle,
-    color: COLORS.primary,
+    color: colors.primary,
     fontWeight: 'bold',
     marginBottom: theme.spacing.sm,
     textAlign: 'center',
@@ -426,27 +431,27 @@ const styles = StyleSheet.create({
     marginBottom: theme.spacing.md,
     paddingBottom: theme.spacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: '#ddd',
+    borderBottomColor: colors.border,
   },
   debugSectionTitle: {
     ...theme.typography.bodyBold,
-    color: COLORS.text,
+    color: colors.text,
     marginBottom: theme.spacing.xs,
   },
   debugText: {
     ...theme.typography.caption,
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
     marginBottom: 2,
   },
   alertOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+    backgroundColor: colors.overlay,
     justifyContent: 'center',
     alignItems: 'center',
     padding: theme.spacing.lg,
   },
   alertCard: {
-    backgroundColor: COLORS.white,
+    backgroundColor: colors.card,
     borderRadius: 16,
     paddingVertical: theme.spacing.xl,
     paddingHorizontal: theme.spacing.lg,
@@ -459,27 +464,27 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: COLORS.danger,
+    backgroundColor: colors.danger,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: theme.spacing.md,
   },
   alertTitle: {
     ...theme.typography.h3,
-    color: COLORS.text,
+    color: colors.text,
     fontWeight: 'bold',
     marginBottom: theme.spacing.sm,
     textAlign: 'center',
   },
   alertMessage: {
     ...theme.typography.body,
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
     textAlign: 'center',
     lineHeight: 22,
     marginBottom: theme.spacing.lg,
   },
   alertButton: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: colors.primary,
     paddingVertical: theme.spacing.sm + 4,
     paddingHorizontal: theme.spacing.xl,
     borderRadius: theme.radius.md,
@@ -488,12 +493,12 @@ const styles = StyleSheet.create({
   },
   alertButtonText: {
     ...theme.typography.body,
-    color: COLORS.white,
+    color: colors.white,
     fontWeight: '600',
   },
   debugError: {
     ...theme.typography.caption,
-    color: COLORS.danger,
+    color: colors.danger,
   },
 });
 

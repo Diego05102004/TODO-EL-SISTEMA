@@ -1,10 +1,12 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import CustomHeader from './CustomHeader';
-import COLORS from '../../constants/colors';
+import { useTheme } from '../../context/ThemeContext';
 
 const ScreenWithHeader = ({ children, onSearch, style, headerShown = true }) => {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   return (
     <View style={[styles.container, style]}>
       {headerShown && (
@@ -24,13 +26,13 @@ const ScreenWithHeader = ({ children, onSearch, style, headerShown = true }) => 
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: colors.background,
   },
   headerContainer: {
-    backgroundColor: COLORS.white,
+    backgroundColor: colors.card,
     zIndex: 1,
     // Sombra sutil que funciona en ambas plataformas
     shadowColor: '#000',

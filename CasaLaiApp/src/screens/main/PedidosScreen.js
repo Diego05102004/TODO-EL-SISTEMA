@@ -9,19 +9,23 @@ import {
   RefreshControl,
   Platform,
   Alert,
+  ScrollView,
+  Modal,
 } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
+import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { useSelector, useDispatch } from 'react-redux';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import COLORS from '../../constants/colors';
 import { API_BASE_URL } from '../../config/apiConfig';
 import { getStoredToken } from '../../utils/jwt';
 import { InvocarMetodo } from '../../utils/comunicadorApi';
 import { isOfflineError } from '../../utils/api';
 import { useConnectivity } from '../../hooks/useConnectivity';
 import ConfirmModal from '../../components/common/ConfirmModal';
+import { getTasaDolar } from '../../utils/tasa';
+import { useTheme } from '../../context/ThemeContext';
 import {
   setPedidos,
   setLoading,
@@ -38,6 +42,17 @@ import {
 const formatCurrency = (value) => {
   const numericValue = Number(value || 0);
 
+  // Los precios del catálogo están expresados en dólares (divisas), no en Bs.
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 2,
+  }).format(numericValue);
+};
+
+const formatBolivares = (valueUsd, tasa) => {
+  const numericValue = Number(valueUsd || 0) * Number(tasa || 0);
+  if (!numericValue) return null;
   return new Intl.NumberFormat('es-VE', {
     style: 'currency',
     currency: 'VES',
@@ -219,7 +234,9 @@ const extractFacturasFromResponse = (payload) => {
   return [];
 };
 
-const PedidoCard = React.memo(({ pedido, onPress, onDownload, onAnular }) => {
+const PedidoCard = React.memo(({ pedido, onPress, onDownload, onAnular, onViewProducts }) => {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const estado = String(pedido.estado || '').toLowerCase();
   const canDownload = isFacturaDescargable(pedido.estado);
   const isBorrador = estado.includes('borrador');
@@ -237,8 +254,7 @@ const PedidoCard = React.memo(({ pedido, onPress, onDownload, onAnular }) => {
 
   // Usar datos desencriptados de cliente_detalle si están disponibles
   const clienteNombre = pedido.clienteDetalle?.nombre || pedido.cliente || 'Cliente';
-  const clienteCedula = pedido.clienteDetalle?.cedula || '';
-  const clienteTelefono = pedido.clienteDetalle?.telefono || '';
+  const productCount = Array.isArray(pedido.items) ? pedido.items.length : 0;
 
   return (
     <View style={styles.card}>
@@ -249,8 +265,19 @@ const PedidoCard = React.memo(({ pedido, onPress, onDownload, onAnular }) => {
             <Text style={styles.numero}>{pedido.numero}</Text>
           </View>
 
-          <View style={[styles.statusBadge, { backgroundColor: getStatusColor(pedido.estado) }]}>
-            <Text style={styles.statusText}>{pedido.estado}</Text>
+          <View style={styles.headerActions}>
+            {productCount > 0 && (
+              <TouchableOpacity
+                style={styles.eyeButton}
+                onPress={() => onViewProducts?.(pedido)}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              >
+                <Ionicons name="eye-outline" size={20} color={colors.primary} />
+              </TouchableOpacity>
+            )}
+            <View style={[styles.statusBadge, { backgroundColor: getStatusColor(pedido.estado) }]}>
+              <Text style={styles.statusText}>{pedido.estado}</Text>
+            </View>
           </View>
         </View>
 
@@ -259,17 +286,10 @@ const PedidoCard = React.memo(({ pedido, onPress, onDownload, onAnular }) => {
           <Text style={styles.metaValue}>{clienteNombre}</Text>
         </View>
 
-        {clienteCedula && (
+        {productCount > 0 && (
           <View style={styles.metaRow}>
-            <Text style={styles.metaLabel}>Cédula:</Text>
-            <Text style={styles.metaValue}>{clienteCedula}</Text>
-          </View>
-        )}
-
-        {clienteTelefono && (
-          <View style={styles.metaRow}>
-            <Text style={styles.metaLabel}>Teléfono:</Text>
-            <Text style={styles.metaValue}>{clienteTelefono}</Text>
+            <Text style={styles.metaLabel}>Productos:</Text>
+            <Text style={styles.metaValue}>{productCount} en la factura</Text>
           </View>
         )}
 
@@ -281,7 +301,7 @@ const PedidoCard = React.memo(({ pedido, onPress, onDownload, onAnular }) => {
 
 
         <View style={styles.footerRow}>
-          <Text style={styles.totalLabel}>Total</Text>
+          <Text style={styles.totalLabel}>Total (USD)</Text>
           <Text style={styles.totalValue}>{formatCurrency(pedido.total)}</Text>
         </View>
       </TouchableOpacity>
@@ -315,6 +335,8 @@ const PedidoCard = React.memo(({ pedido, onPress, onDownload, onAnular }) => {
 const PedidosScreen = () => {
   const navigation = useNavigation();
   const dispatch = useDispatch();
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [refreshing, setRefreshing] = useState(false);
   const [anularModalVisible, setAnularModalVisible] = useState(false);
   const [pedidoToAnular, setPedidoToAnular] = useState(null);
@@ -322,6 +344,9 @@ const PedidosScreen = () => {
   const [nextPage, setNextPage] = useState(1);
   const [totalItems, setTotalItems] = useState(null);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [pedidoDetalle, setPedidoDetalle] = useState(null);
+  const [tasaDolar, setTasaDolar] = useState(null);
+  const [anularResult, setAnularResult] = useState(null); // {type:'success'|'error', message}
 
   const { user, jwtPayload } = useSelector((state) => state.auth);
   const pedidos = useSelector(selectPedidos);
@@ -566,8 +591,10 @@ const PedidosScreen = () => {
   ), [pedidos, estadoFilter]);
 
   useEffect(() => {
-    console.log('[Pedidos] estadosDisponibles:', estadosDisponibles, '| total pedidos:', pedidos.length);
-  }, [estadosDisponibles, pedidos.length]);
+    getTasaDolar().then((tasa) => {
+      if (tasa) setTasaDolar(tasa);
+    });
+  }, []);
 
   const pedidosAgrupados = useMemo(() => {
     return pedidosFiltrados.reduce((accumulator, item) => {
@@ -619,24 +646,20 @@ const PedidosScreen = () => {
       });
 
       if (response?.status === 'success' || response?.factura_id) {
-        Alert.alert(
-          'Éxito',
-          response?.message || 'El pedido ha sido anulado exitosamente.',
-          [
-            {
-              text: 'OK',
-              onPress: () => {
-                cargarPedidos(); // Refrescar después de anular
-              },
-            },
-          ]
-        );
+        setAnularResult({
+          type: 'success',
+          message: response?.message || 'El pedido ha sido anulado exitosamente.',
+        });
+        cargarPedidos(); // Refrescar después de anular
       } else {
         throw new Error(response?.message || 'No se pudo anular el pedido.');
       }
     } catch (error) {
       console.error('[Pedidos] Error al anular pedido:', error);
-      Alert.alert('Error', error?.message || 'No se pudo anular el pedido. Por favor, intente nuevamente.');
+      setAnularResult({
+        type: 'error',
+        message: error?.message || 'No se pudo anular el pedido. Por favor, intente nuevamente.',
+      });
     } finally {
       setAnulando(false);
       setPedidoToAnular(null);
@@ -694,7 +717,37 @@ const PedidosScreen = () => {
       await FileSystem.writeAsStringAsync(fileUri, base64, {
         encoding: FileSystem.EncodingType.Base64,
       });
-      await Sharing.shareAsync(fileUri, { mimeType: 'application/pdf' });
+
+      // Guardar directamente en el dispositivo (carpeta Descargas en Android)
+      // sin abrir el menú de compartir. Si el usuario lo cancela o no hay
+      // soporte SAF, se ofrece compartir como alternativa.
+      try {
+        const permissions = await FileSystem.StorageAccessFramework.requestDirectoryPermissionsAsync();
+        if (permissions.granted) {
+          const fileName = `factura-${idFactura}.pdf`;
+          const targetUri = await FileSystem.StorageAccessFramework.createFileAsync(
+            permissions.directoryUri,
+            fileName,
+            'application/pdf'
+          );
+          await FileSystem.StorageAccessFramework.writeAsStringAsync(
+            targetUri,
+            base64,
+            { encoding: FileSystem.EncodingType.Base64 }
+          );
+          Alert.alert('Factura descargada', `El archivo ${fileName} se guardó en tu dispositivo.`);
+          return;
+        }
+      } catch (safError) {
+        console.warn('[Pedidos] SAF no disponible, usando compartir:', safError?.message);
+      }
+
+      if (await Sharing.isAvailableAsync()) {
+        await Sharing.shareAsync(fileUri, { mimeType: 'application/pdf' });
+        return;
+      }
+
+      Alert.alert('Factura lista', 'El archivo se generó pero no se pudo guardar ni compartir en este dispositivo.');
     } catch (error) {
       console.error('[Pedidos] Error al descargar factura:', error);
       Alert.alert('No se pudo descargar la factura', error?.message || 'Inténtalo nuevamente.');
@@ -728,6 +781,7 @@ const PedidosScreen = () => {
             onPress={handlePedidoPress}
             onDownload={handleDownloadFactura}
             onAnular={handleAnularPedido}
+            onViewProducts={setPedidoDetalle}
           />
         ))}
       </View>
@@ -737,7 +791,7 @@ const PedidosScreen = () => {
   if (loading && pedidos.length === 0) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
+        <ActivityIndicator size="large" color={colors.primary} />
         <Text style={styles.loadingText}>Cargando tus pedidos...</Text>
       </View>
     );
@@ -746,8 +800,17 @@ const PedidosScreen = () => {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Mis Pedidos</Text>
-        <Text style={styles.headerSubtitle}>Historial de tus compras</Text>
+        <View style={styles.headerTopRow}>
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={() => navigation.navigate('Inicio')}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Ionicons name="arrow-back" size={24} color={colors.white} />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Mis Pedidos</Text>
+          <View style={styles.backButtonSpacer} />
+        </View>
       </View>
 
       {error ? (
@@ -760,26 +823,32 @@ const PedidosScreen = () => {
       ) : null}
 
       {estadosDisponibles.length > 0 && (
-        <View style={styles.filterContainer}>
-          <TouchableOpacity
-            style={[styles.filterChip, estadoFilter === null && styles.filterChipActive]}
-            onPress={() => setEstadoFilter(null)}
+        <View style={styles.filterBar}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.filterRow}
           >
-            <Text style={[styles.filterChipText, estadoFilter === null && styles.filterChipTextActive]}>
-              Todos
-            </Text>
-          </TouchableOpacity>
-          {estadosDisponibles.map((estado) => (
             <TouchableOpacity
-              key={estado}
-              style={[styles.filterChip, estadoFilter === estado && styles.filterChipActive]}
-              onPress={() => setEstadoFilter(estadoFilter === estado ? null : estado)}
+              style={[styles.filterChip, estadoFilter === null && styles.filterChipActive]}
+              onPress={() => setEstadoFilter(null)}
             >
-              <Text style={[styles.filterChipText, estadoFilter === estado && styles.filterChipTextActive]}>
-                {estado}
+              <Text style={[styles.filterChipText, estadoFilter === null && styles.filterChipTextActive]}>
+                Todos
               </Text>
             </TouchableOpacity>
-          ))}
+            {estadosDisponibles.map((estado) => (
+              <TouchableOpacity
+                key={estado}
+                style={[styles.filterChip, estadoFilter === estado && styles.filterChipActive]}
+                onPress={() => setEstadoFilter(estadoFilter === estado ? null : estado)}
+              >
+                <Text style={[styles.filterChipText, estadoFilter === estado && styles.filterChipTextActive]}>
+                  {estado}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
         </View>
       )}
 
@@ -804,7 +873,7 @@ const PedidosScreen = () => {
         }}
         onEndReachedThreshold={0.4}
         ListFooterComponent={loadingMore ? (
-          <ActivityIndicator size="small" color={COLORS.primary} style={styles.footerLoader} />
+          <ActivityIndicator size="small" color={colors.primary} style={styles.footerLoader} />
         ) : null}
         ListEmptyComponent={
           <View style={styles.emptyBox}>
@@ -825,62 +894,171 @@ const PedidosScreen = () => {
         onCancel={cancelarAnulacion}
         confirmText="Anular"
         cancelText="Cancelar"
+        icon="trash-outline"
+        iconColor={colors.danger}
       />
+
+      {/* Resultado de la anulación con estilo SweetAlert */}
+      <Modal
+        visible={!!anularResult}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setAnularResult(null)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.detailModalCard}>
+            <View style={[
+              styles.anularResultIcon,
+              { backgroundColor: anularResult?.type === 'success' ? '#E8F7EE' : '#FDECEC' },
+            ]}>
+              <Ionicons
+                name={anularResult?.type === 'success' ? 'checkmark-circle' : 'alert-circle'}
+                size={44}
+                color={anularResult?.type === 'success' ? colors.success : colors.danger}
+              />
+            </View>
+            <Text style={styles.anularResultTitle}>
+              {anularResult?.type === 'success' ? 'Pedido anulado' : 'No se pudo anular'}
+            </Text>
+            <Text style={styles.anularResultMessage}>{anularResult?.message}</Text>
+            <TouchableOpacity
+              style={[
+                styles.anularResultButton,
+                { backgroundColor: anularResult?.type === 'success' ? colors.success : colors.danger },
+              ]}
+              onPress={() => setAnularResult(null)}
+            >
+              <Text style={styles.anularResultButtonText}>Aceptar</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Modal con el detalle de productos de la factura */}
+      <Modal
+        visible={!!pedidoDetalle}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPedidoDetalle(null)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.detailModalCard}>
+            <View style={styles.detailModalHeader}>
+              <Text style={styles.detailModalTitle}>
+                Productos · {pedidoDetalle?.numero}
+              </Text>
+              <TouchableOpacity onPress={() => setPedidoDetalle(null)}>
+                <Ionicons name="close" size={22} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView style={styles.detailModalBody} showsVerticalScrollIndicator={false}>
+              {(pedidoDetalle?.items || []).length === 0 ? (
+                <Text style={styles.detailModalEmpty}>No hay detalle de productos disponible.</Text>
+              ) : (
+                pedidoDetalle.items.map((item, index) => (
+                  <View key={`${item.id_combo || item.producto}-${index}`} style={styles.detailItemRow}>
+                    <View style={styles.detailItemInfo}>
+                      <Text style={styles.detailItemName} numberOfLines={2}>
+                        {item.nombre_combo || item.producto || 'Producto'}
+                      </Text>
+                      {(item.modelo || item.marca) ? (
+                        <Text style={styles.detailItemMeta} numberOfLines={1}>
+                          {[item.marca, item.modelo].filter(Boolean).join(' · ')}
+                        </Text>
+                      ) : null}
+                    </View>
+                    <Text style={styles.detailItemQty}>x{item.cantidad ?? 1}</Text>
+                    <Text style={styles.detailItemPrice}>
+                      {formatCurrency(item.subtotal ?? ((item.precio ?? 0) * (item.cantidad ?? 1)))}
+                    </Text>
+                  </View>
+                ))
+              )}
+            </ScrollView>
+
+            {pedidoDetalle && (
+              <View style={styles.detailModalFooter}>
+                <Text style={styles.detailModalTotalLabel}>Total (USD)</Text>
+                <Text style={styles.detailModalTotalValue}>{formatCurrency(pedidoDetalle.total)}</Text>
+                {tasaDolar && formatBolivares(pedidoDetalle.total, tasaDolar) ? (
+                  <Text style={styles.detailModalBs}>
+                    ≈ {formatBolivares(pedidoDetalle.total, tasaDolar)} (equivalente en bolívares)
+                  </Text>
+                ) : null}
+              </View>
+            )}
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F5F7FA',
+    backgroundColor: colors.background,
   },
   header: {
     padding: 16,
-    backgroundColor: COLORS.primary,
+    backgroundColor: colors.primary,
+  },
+  headerTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  backButton: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 10,
+  },
+  backButtonSpacer: {
+    width: 32,
   },
   headerTitle: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: COLORS.white,
-  },
-  headerSubtitle: {
-    fontSize: 14,
-    color: COLORS.white,
-    opacity: 0.9,
-    marginTop: 4,
+    color: colors.white,
   },
   listContent: {
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
-  filterContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 12,
+  filterBar: {
+    backgroundColor: colors.card,
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
+    borderBottomColor: colors.border,
+  },
+  filterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
   },
   filterChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
     paddingHorizontal: 14,
-    paddingVertical: 7,
+    paddingVertical: 17,
     borderRadius: 999,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: colors.lightGray,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: colors.border,
+    marginRight: 8,
   },
   filterChipActive: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
   },
   filterChipText: {
-    fontSize: 13,
+    fontSize: 15,
     fontWeight: '600',
-    color: '#4B5563',
+    color: colors.text,
   },
   filterChipTextActive: {
     color: '#FFFFFF',
@@ -889,15 +1067,15 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#F5F7FA',
+    backgroundColor: colors.background,
   },
   loadingText: {
     marginTop: 12,
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
     fontSize: 14,
   },
   card: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.card,
     borderRadius: 14,
     padding: 16,
     marginVertical: 8,
@@ -915,7 +1093,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 12,
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
@@ -923,7 +1101,20 @@ const styles = StyleSheet.create({
     marginTop: 4,
     fontSize: 18,
     fontWeight: '700',
-    color: COLORS.text,
+    color: colors.text,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  eyeButton: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: colors.primary + '14',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   statusBadge: {
     borderRadius: 999,
@@ -943,33 +1134,33 @@ const styles = StyleSheet.create({
   },
   metaLabel: {
     fontSize: 13,
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
   },
   metaValue: {
     flex: 1,
     textAlign: 'right',
     fontSize: 13,
-    color: COLORS.text,
+    color: colors.text,
     fontWeight: '600',
   },
   footerRow: {
     marginTop: 12,
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: '#E5E7EB',
+    borderTopColor: colors.border,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
   totalLabel: {
     fontSize: 13,
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
     fontWeight: '600',
   },
   totalValue: {
     fontSize: 18,
     fontWeight: '800',
-    color: COLORS.primary,
+    color: colors.primary,
   },
   actionButton: {
     marginTop: 12,
@@ -984,21 +1175,21 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   primaryAction: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: colors.primary,
     flex: 1,
   },
   secondaryAction: {
-    backgroundColor: '#407aef',
+    backgroundColor: colors.primaryLight,
   },
   dangerAction: {
-    backgroundColor: COLORS.danger,
+    backgroundColor: colors.danger,
     flex: 1,
   },
   warningAction: {
     backgroundColor: '#F5B700',
   },
   successAction: {
-    backgroundColor: COLORS.success,
+    backgroundColor: colors.success,
   },
   actionText: {
     color: '#fff',
@@ -1007,7 +1198,7 @@ const styles = StyleSheet.create({
   },
   infoBox: {
     marginTop: 12,
-    backgroundColor: '#E8F3FF',
+    backgroundColor: colors.primary + '14',
     borderRadius: 8,
     padding: 10,
   },
@@ -1017,7 +1208,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   errorBox: {
-    backgroundColor: '#FDECEC',
+    backgroundColor: colors.danger + '14',
     borderRadius: 12,
     padding: 14,
     marginHorizontal: 12,
@@ -1029,7 +1220,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   retryButton: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: colors.primary,
     paddingVertical: 10,
     borderRadius: 8,
     alignItems: 'center',
@@ -1043,7 +1234,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   emptyText: {
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
     fontSize: 15,
   },
   footerLoader: {
@@ -1055,10 +1246,143 @@ const styles = StyleSheet.create({
   groupTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: COLORS.text,
+    color: colors.text,
     marginBottom: 8,
     marginLeft: 4,
     textTransform: 'capitalize',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  detailModalCard: {
+    backgroundColor: colors.card,
+    borderRadius: 16,
+    width: '100%',
+    maxWidth: 420,
+    maxHeight: '80%',
+    padding: 18,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 10,
+    elevation: 8,
+  },
+  detailModalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  detailModalTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: colors.text,
+    flex: 1,
+    marginRight: 8,
+  },
+  detailModalBody: {
+    maxHeight: 320,
+  },
+  detailModalEmpty: {
+    color: colors.textSecondary,
+    fontSize: 14,
+    textAlign: 'center',
+    paddingVertical: 24,
+  },
+  detailItemRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderLight,
+    gap: 8,
+  },
+  detailItemInfo: {
+    flex: 1,
+  },
+  detailItemName: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.text,
+  },
+  detailItemMeta: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    marginTop: 2,
+  },
+  detailItemQty: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.primary,
+    minWidth: 34,
+    textAlign: 'center',
+  },
+  detailItemPrice: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.text,
+    minWidth: 70,
+    textAlign: 'right',
+  },
+  detailModalFooter: {
+    marginTop: 14,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  detailModalTotalLabel: {
+    fontSize: 13,
+    color: colors.textSecondary,
+    fontWeight: '600',
+  },
+  detailModalTotalValue: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: colors.primary,
+    marginTop: 2,
+  },
+  detailModalBs: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    marginTop: 4,
+  },
+  anularResultIcon: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 14,
+  },
+  anularResultTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: colors.text,
+    marginBottom: 8,
+    textAlign: 'center',
+  },
+  anularResultMessage: {
+    fontSize: 14,
+    color: colors.textSecondary,
+    textAlign: 'center',
+    lineHeight: 20,
+    marginBottom: 18,
+  },
+  anularResultButton: {
+    borderRadius: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 32,
+    alignItems: 'center',
+    alignSelf: 'stretch',
+  },
+  anularResultButtonText: {
+    color: '#fff',
+    fontWeight: '700',
+    fontSize: 15,
   },
 });
 

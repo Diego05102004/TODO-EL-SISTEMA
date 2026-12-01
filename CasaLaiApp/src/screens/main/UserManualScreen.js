@@ -1,11 +1,13 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import COLORS from '../../constants/colors';
 import theme from '../../constants/theme';
 import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../../context/ThemeContext';
 
 const UserManualScreen = () => {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const sections = [
     {
       title: 'Bienvenido a Casa Lai',
@@ -43,7 +45,7 @@ const UserManualScreen = () => {
         {sections.map((section, index) => (
           <View key={index} style={styles.section}>
             <View style={styles.sectionHeader}>
-              <Ionicons name="information-circle" size={24} color={COLORS.primary} />
+              <Ionicons name="information-circle" size={24} color={colors.primary} />
               <Text style={styles.sectionTitle}>{section.title}</Text>
             </View>
             <Text style={styles.sectionContent}>{section.content}</Text>
@@ -52,7 +54,7 @@ const UserManualScreen = () => {
 
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
-            <Ionicons name="help-circle" size={24} color={COLORS.primary} />
+            <Ionicons name="help-circle" size={24} color={colors.primary} />
             <Text style={styles.sectionTitle}>¿Necesitas ayuda?</Text>
           </View>
           <Text style={styles.sectionContent}>
@@ -64,22 +66,22 @@ const UserManualScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: colors.background,
   },
   content: {
     flex: 1,
     padding: theme.spacing.md,
   },
   section: {
-    backgroundColor: COLORS.white,
+    backgroundColor: colors.card,
     borderRadius: 12,
     padding: theme.spacing.lg,
     marginBottom: theme.spacing.md,
     borderWidth: 1,
-    borderColor: COLORS.lightGray,
+    borderColor: colors.lightGray,
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -88,13 +90,13 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     ...theme.typography.subtitle,
-    color: COLORS.primary,
+    color: colors.primary,
     fontWeight: 'bold',
     marginLeft: theme.spacing.sm,
   },
   sectionContent: {
     ...theme.typography.body,
-    color: COLORS.text,
+    color: colors.text,
     lineHeight: 22,
   },
 });

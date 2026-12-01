@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { TouchableOpacity, Text, ActivityIndicator, StyleSheet } from 'react-native';
-import { COLORS } from '../../constants/colors';
 import theme from '../../constants/theme';
+import { useTheme } from '../../context/ThemeContext';
 
 const Button = ({
   title,
@@ -13,6 +13,8 @@ const Button = ({
   textStyle,
   ...props
 }) => {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const getButtonStyle = () => {
     switch (variant) {
       case 'secondary':
@@ -60,8 +62,8 @@ const Button = ({
         <ActivityIndicator
           color={
             variant === 'primary' || variant === 'danger'
-              ? COLORS.white
-              : COLORS.primary
+              ? colors.white
+              : colors.primary
           }
         />
       ) : (
@@ -71,7 +73,7 @@ const Button = ({
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors) => StyleSheet.create({
   button: {
     height: 50,
     borderRadius: theme.radius.md,
@@ -82,44 +84,44 @@ const styles = StyleSheet.create({
     ...theme.shadow.sm,
   },
   primaryButton: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: colors.primary,
   },
   secondaryButton: {
-    backgroundColor: COLORS.secondary,
+    backgroundColor: colors.secondary,
   },
   outlineButton: {
     backgroundColor: 'transparent',
     borderWidth: 1,
-    borderColor: COLORS.primary,
+    borderColor: colors.primary,
   },
   textButton: {
     backgroundColor: 'transparent',
   },
   dangerButton: {
-    backgroundColor: COLORS.danger,
+    backgroundColor: colors.danger,
   },
   disabledButton: {
     opacity: 0.6,
   },
   primaryButtonText: {
     ...theme.typography.button,
-    color: COLORS.white,
+    color: colors.white,
   },
   secondaryButtonText: {
     ...theme.typography.button,
-    color: COLORS.white,
+    color: colors.white,
   },
   outlineButtonText: {
     ...theme.typography.button,
-    color: COLORS.primary,
+    color: colors.primary,
   },
   textButtonText: {
     ...theme.typography.button,
-    color: COLORS.primary,
+    color: colors.primary,
   },
   dangerButtonText: {
     ...theme.typography.button,
-    color: COLORS.white,
+    color: colors.white,
   },
 });
 

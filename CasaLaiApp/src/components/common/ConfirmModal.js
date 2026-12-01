@@ -1,11 +1,24 @@
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Modal, Platform } from 'react-native';
+import React, { useMemo } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, Modal } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import COLORS from '../../constants/colors';
 import theme from '../../constants/theme';
+import { useTheme } from '../../context/ThemeContext';
 
-const ConfirmModal = ({ visible, title, message, onConfirm, onCancel, confirmText = 'Confirmar', cancelText = 'Cancelar' }) => {
-  const Container = Platform.OS === 'web' ? View : React.Fragment;
-  
+const ConfirmModal = ({
+  visible,
+  title,
+  message,
+  onConfirm,
+  onCancel,
+  confirmText = 'Confirmar',
+  cancelText = 'Cancelar',
+  icon = 'help-circle-outline',
+  iconColor,
+}) => {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
+  const resolvedIconColor = iconColor || colors.danger;
   return (
     <Modal
       visible={visible}
@@ -15,19 +28,22 @@ const ConfirmModal = ({ visible, title, message, onConfirm, onCancel, confirmTex
     >
       <View style={styles.overlay}>
         <View style={styles.container}>
+          <View style={[styles.iconCircle, { backgroundColor: `${resolvedIconColor}1A` }]}>
+            <Ionicons name={icon} size={34} color={resolvedIconColor} />
+          </View>
           <Text style={styles.title}>{title}</Text>
           <Text style={styles.message}>{message}</Text>
-          
+
           <View style={styles.buttonContainer}>
-            <TouchableOpacity 
+            <TouchableOpacity
               style={[styles.button, styles.cancelButton]}
               onPress={onCancel}
             >
               <Text style={styles.cancelButtonText}>{cancelText}</Text>
             </TouchableOpacity>
-            
-            <TouchableOpacity 
-              style={[styles.button, styles.confirmButton]}
+
+            <TouchableOpacity
+              style={[styles.button, styles.confirmButton, { backgroundColor: resolvedIconColor }]}
               onPress={onConfirm}
             >
               <Text style={styles.confirmButtonText}>{confirmText}</Text>
@@ -39,36 +55,45 @@ const ConfirmModal = ({ visible, title, message, onConfirm, onCancel, confirmTex
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors) => StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: colors.overlay,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 20,
+    padding: 24,
   },
   container: {
-    backgroundColor: COLORS.background,
-    borderRadius: 12,
+    backgroundColor: colors.card,
+    borderRadius: 20,
     padding: theme.spacing.lg,
     width: '100%',
     maxWidth: 400,
+    alignItems: 'center',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    elevation: 5,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.2,
+    shadowRadius: 12,
+    elevation: 10,
+  },
+  iconCircle: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: theme.spacing.md,
   },
   title: {
     ...theme.typography.h3,
-    color: COLORS.text,
+    color: colors.text,
     fontWeight: 'bold',
     marginBottom: theme.spacing.sm,
     textAlign: 'center',
   },
   message: {
     ...theme.typography.body,
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
     marginBottom: theme.spacing.lg,
     textAlign: 'center',
     lineHeight: 22,
@@ -76,30 +101,31 @@ const styles = StyleSheet.create({
   buttonContainer: {
     flexDirection: 'row',
     gap: theme.spacing.md,
+    width: '100%',
   },
   button: {
     flex: 1,
     paddingVertical: 12,
     paddingHorizontal: 16,
-    borderRadius: 8,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
   },
   cancelButton: {
-    backgroundColor: COLORS.lightGray,
+    backgroundColor: colors.lightGray,
     borderWidth: 1,
-    borderColor: COLORS.gray,
+    borderColor: colors.border,
   },
   cancelButtonText: {
     ...theme.typography.bodyBold,
-    color: COLORS.text,
+    color: colors.text,
   },
   confirmButton: {
-    backgroundColor: COLORS.danger,
+    backgroundColor: colors.danger,
   },
   confirmButtonText: {
     ...theme.typography.bodyBold,
-    color: COLORS.white,
+    color: colors.white,
   },
 });
 

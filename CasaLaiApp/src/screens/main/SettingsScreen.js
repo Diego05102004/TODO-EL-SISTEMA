@@ -1,52 +1,100 @@
-import React, { useState } from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, ScrollView, Switch } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSelector } from 'react-redux';
-import COLORS from '../../constants/colors';
-import theme from '../../constants/theme';
 import { Ionicons } from '@expo/vector-icons';
+import theme from '../../constants/theme';
+import { useTheme } from '../../context/ThemeContext';
+
+const createStyles = (colors) => StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  content: {
+    flex: 1,
+    padding: theme.spacing.md,
+  },
+  section: {
+    backgroundColor: colors.card,
+    borderRadius: 12,
+    marginBottom: theme.spacing.md,
+    borderWidth: 1,
+    borderColor: colors.borderLight,
+    overflow: 'hidden',
+  },
+  sectionTitle: {
+    ...theme.typography.subtitle,
+    color: colors.textSecondary,
+    fontWeight: 'bold',
+    padding: theme.spacing.md,
+    paddingBottom: theme.spacing.sm,
+  },
+  settingItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: theme.spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderLight,
+  },
+  settingLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  settingIcon: {
+    marginRight: theme.spacing.md,
+  },
+  settingTextContainer: {
+    flex: 1,
+  },
+  settingTitle: {
+    ...theme.typography.bodyBold,
+    color: colors.text,
+    marginBottom: 2,
+  },
+  settingDescription: {
+    ...theme.typography.caption,
+    color: colors.textSecondary,
+  },
+  infoSection: {
+    padding: theme.spacing.lg,
+    alignItems: 'center',
+    marginTop: theme.spacing.md,
+  },
+  infoText: {
+    ...theme.typography.body,
+    color: colors.textSecondary,
+    marginBottom: theme.spacing.xs,
+  },
+  infoSubtext: {
+    ...theme.typography.caption,
+    color: colors.textSecondary,
+  },
+});
 
 const SettingsScreen = () => {
   const { user } = useSelector((state) => state.auth);
-  const [notifications, setNotifications] = useState(true);
-  const [darkMode, setDarkMode] = useState(false);
-  const [autoLogin, setAutoLogin] = useState(false);
+  const { isDark, setDarkMode, colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
 
   const settingsSections = [
     {
       title: 'Preferencias',
       items: [
         {
-          id: 'notifications',
-          title: 'Notificaciones',
-          description: 'Recibir alertas de pedidos y promociones',
-          type: 'switch',
-          value: notifications,
-          onValueChange: setNotifications,
-          icon: 'notifications-outline',
-        },
-        {
           id: 'darkMode',
           title: 'Modo Oscuro',
           description: 'Usar tema oscuro en la aplicación',
           type: 'switch',
-          value: darkMode,
+          value: isDark,
           onValueChange: setDarkMode,
-          icon: 'moon-outline',
-        },
-        {
-          id: 'autoLogin',
-          title: 'Inicio de Sesión Automático',
-          description: 'Mantener sesión iniciada',
-          type: 'switch',
-          value: autoLogin,
-          onValueChange: setAutoLogin,
-          icon: 'lock-closed-outline',
+          icon: isDark ? 'sunny-outline' : 'moon-outline',
         },
       ],
     },
     {
-      title: 'Información',
+      title: 'Información de la app',
       items: [
         {
           id: 'version',
@@ -54,13 +102,6 @@ const SettingsScreen = () => {
           description: '1.0.0',
           type: 'info',
           icon: 'information-circle-outline',
-        },
-        {
-          id: 'api',
-          title: 'URL de la API',
-          description: 'Configuración del servidor',
-          type: 'info',
-          icon: 'server-outline',
         },
       ],
     },
@@ -78,11 +119,11 @@ const SettingsScreen = () => {
                   <Ionicons
                     name={item.icon}
                     size={24}
-                    color={item.color || COLORS.primary}
+                    color={colors.primary}
                     style={styles.settingIcon}
                   />
                   <View style={styles.settingTextContainer}>
-                    <Text style={[styles.settingTitle, item.color && { color: item.color }]}>
+                    <Text style={styles.settingTitle}>
                       {item.title}
                     </Text>
                     <Text style={styles.settingDescription}>{item.description}</Text>
@@ -92,12 +133,12 @@ const SettingsScreen = () => {
                   <Switch
                     value={item.value}
                     onValueChange={item.onValueChange}
-                    trackColor={{ false: COLORS.lightGray, true: COLORS.primary }}
-                    thumbColor={item.value ? COLORS.white : COLORS.white}
+                    trackColor={{ false: colors.border, true: colors.primary }}
+                    thumbColor="#FFFFFF"
                   />
                 )}
                 {item.type === 'button' && (
-                  <Ionicons name="chevron-forward" size={20} color={COLORS.textSecondary} />
+                  <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
                 )}
               </View>
             ))}
@@ -116,72 +157,5 @@ const SettingsScreen = () => {
     </SafeAreaView>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  content: {
-    flex: 1,
-    padding: theme.spacing.md,
-  },
-  section: {
-    backgroundColor: COLORS.white,
-    borderRadius: 12,
-    marginBottom: theme.spacing.md,
-    borderWidth: 1,
-    borderColor: COLORS.lightGray,
-    overflow: 'hidden',
-  },
-  sectionTitle: {
-    ...theme.typography.subtitle,
-    color: COLORS.textSecondary,
-    fontWeight: 'bold',
-    padding: theme.spacing.md,
-    paddingBottom: theme.spacing.sm,
-  },
-  settingItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: theme.spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.lightGray,
-  },
-  settingLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-  },
-  settingIcon: {
-    marginRight: theme.spacing.md,
-  },
-  settingTextContainer: {
-    flex: 1,
-  },
-  settingTitle: {
-    ...theme.typography.bodyBold,
-    color: COLORS.text,
-    marginBottom: 2,
-  },
-  settingDescription: {
-    ...theme.typography.caption,
-    color: COLORS.textSecondary,
-  },
-  infoSection: {
-    padding: theme.spacing.lg,
-    alignItems: 'center',
-    marginTop: theme.spacing.md,
-  },
-  infoText: {
-    ...theme.typography.body,
-    color: COLORS.textSecondary,
-    marginBottom: theme.spacing.xs,
-  },
-  infoSubtext: {
-    ...theme.typography.caption,
-    color: COLORS.textSecondary,
-  },
-});
 
 export default SettingsScreen;

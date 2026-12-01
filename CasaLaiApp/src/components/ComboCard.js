@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo} from 'react';
 import { View, Text, Image, StyleSheet, TouchableOpacity, Alert } from 'react-native';
 import { useCart } from '../hooks/useCart';
 import { calculateStockUsed } from '../utils/cart';
-import COLORS from '../constants/colors';
+import { useTheme } from '../context/ThemeContext';
 import theme from '../constants/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { buildProductImageUrl } from '../config/apiConfig';
@@ -10,6 +10,8 @@ import { buildProductImageUrl } from '../config/apiConfig';
 const defaultImage = require('../assets/images/producto-default.jpg');
 
 const ComboCard = ({ combo, onPress, onAddToCart }) => {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const { cartItems, addItem, isMutating } = useCart();
   const [quantity, setQuantity] = useState(1);
   const name = combo?.name || combo?.nombre_combo || combo?.nombre || 'Combo';
@@ -137,7 +139,7 @@ const ComboCard = ({ combo, onPress, onAddToCart }) => {
                 <Ionicons
                   name="remove"
                   size={16}
-                  color={quantity <= 1 ? '#94a3b8' : COLORS.primary}
+                  color={quantity <= 1 ? '#94a3b8' : colors.primary}
                 />
               </TouchableOpacity>
               <Text style={styles.quantityText}>{quantity}</Text>
@@ -158,7 +160,7 @@ const ComboCard = ({ combo, onPress, onAddToCart }) => {
                 <Ionicons
                   name="add"
                   size={16}
-                  color={quantity >= availableComboQuantity ? '#94a3b8' : COLORS.primary}
+                  color={quantity >= availableComboQuantity ? '#94a3b8' : colors.primary}
                 />
               </TouchableOpacity>
             </View>
@@ -178,17 +180,17 @@ const ComboCard = ({ combo, onPress, onAddToCart }) => {
         onPress={handleAddToCart}
         disabled={isOutOfStock || isMutating}
       >
-        <Ionicons name="cart-outline" size={20} color={COLORS.white} />
+        <Ionicons name="cart-outline" size={20} color={colors.white} />
         <Text style={styles.addButtonText}>Agregar</Text>
       </TouchableOpacity>
     </View>
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors) => StyleSheet.create({
   card: {
     flex: 1,
-    backgroundColor: COLORS.white,
+    backgroundColor: colors.card,
     borderRadius: 8,
     width: '100%',
     minWidth: 0,
@@ -204,7 +206,7 @@ const styles = StyleSheet.create({
   imageContainer: {
     width: '100%',
     height: 120,
-    backgroundColor: COLORS.lightGray,
+    backgroundColor: colors.lightGray,
     overflow: 'hidden',
   },
   image: { width: '100%', height: '100%' },
@@ -212,55 +214,55 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 8,
     left: 8,
-    backgroundColor: COLORS.primary,
+    backgroundColor: colors.primary,
     paddingHorizontal: 7,
     paddingVertical: 4,
     borderRadius: 4,
   },
-  badgeText: { ...theme.typography.caption, color: COLORS.white, fontWeight: 'bold' },
+  badgeText: { ...theme.typography.caption, color: colors.white, fontWeight: 'bold' },
   details: { padding: 12 },
-  name: { ...theme.typography.subtitle, color: COLORS.text, marginBottom: 6 },
-  itemsLabel: { ...theme.typography.caption, color: COLORS.primary, fontWeight: 'bold', marginBottom: 2 },
-  item: { ...theme.typography.caption, color: COLORS.textSecondary, marginBottom: 2 },
+  name: { ...theme.typography.subtitle, color: colors.text, marginBottom: 6 },
+  itemsLabel: { ...theme.typography.caption, color: colors.primary, fontWeight: 'bold', marginBottom: 2 },
+  item: { ...theme.typography.caption, color: colors.textSecondary, marginBottom: 2 },
   itemRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 6 },
-  itemImage: { width: 34, height: 34, borderRadius: 4, backgroundColor: COLORS.lightGray, marginRight: 7 },
+  itemImage: { width: 34, height: 34, borderRadius: 4, backgroundColor: colors.lightGray, marginRight: 7 },
   itemDetails: { flex: 1 },
-  itemMeta: { ...theme.typography.caption, color: COLORS.textSecondary, marginTop: 1 },
-  price: { ...theme.typography.bodyBold, color: COLORS.primary, fontSize: 16, marginTop: 6 },
+  itemMeta: { ...theme.typography.caption, color: colors.textSecondary, marginTop: 1 },
+  price: { ...theme.typography.bodyBold, color: colors.primary, fontSize: 16, marginTop: 6 },
   quantityRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     marginTop: 8,
   },
-  quantityLabel: { ...theme.typography.caption, color: COLORS.textSecondary },
+  quantityLabel: { ...theme.typography.caption, color: colors.textSecondary },
   quantitySelector: {
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#cbd5e1',
+    borderColor: colors.border,
     borderRadius: 7,
-    backgroundColor: '#f8fafc',
+    backgroundColor: colors.lightGray,
   },
   quantityButton: { paddingHorizontal: 7, paddingVertical: 5 },
   quantityButtonDisabled: { opacity: 0.45 },
   quantityText: {
     minWidth: 20,
     textAlign: 'center',
-    color: COLORS.text,
+    color: colors.text,
     fontSize: 13,
     fontWeight: '700',
   },
-  stockText: { fontSize: 11, color: COLORS.textSecondary, marginTop: 3, marginBottom: 8 },
+  stockText: { fontSize: 11, color: colors.textSecondary, marginTop: 3, marginBottom: 8 },
   addButton: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: COLORS.primary,
+    backgroundColor: colors.primary,
     padding: 8,
   },
-  addButtonDisabled: { backgroundColor: COLORS.gray || '#94a3b8' },
-  addButtonText: { ...theme.typography.bodyBold, color: COLORS.white, marginLeft: 4 },
+  addButtonDisabled: { backgroundColor: colors.gray || '#94a3b8' },
+  addButtonText: { ...theme.typography.bodyBold, color: colors.white, marginLeft: 4 },
 });
 
 export default ComboCard;
