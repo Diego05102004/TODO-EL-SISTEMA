@@ -6,9 +6,9 @@
     }
 
     function parsearMonto(valor) {
-        const normalizado = String(valor || '').trim().replace(',', '.');
-        if (!/^\d+(?:\.\d{1,2})?$/.test(normalizado)) return NaN;
-        return Number(normalizado);
+        const normalizado = String(valor || '').trim();
+        if (!/^\d{1,9}(?:,\d{1,2})?$/.test(normalizado)) return NaN;
+        return Number(normalizado.replace(',', '.'));
     }
 
     function inicializarFormularioPago() {
@@ -94,6 +94,21 @@
             input.setAttribute('aria-invalid', String(Boolean(mensaje)));
         }
 
+        function limitarMontoEntrada(input) {
+            if (input.value.includes('.') && !input.value.includes(',')) {
+                input.value = input.value.replace('.', ',');
+            }
+            const valor = input.value;
+            if (valor.length <= 12 && (valor === '' || /^\d{1,9}(?:,\d{0,2})?$/.test(valor))) {
+                input.dataset.lastValidValue = valor;
+                return true;
+            }
+
+            input.value = input.dataset.lastValidValue || '';
+            mostrarError(input, 'Máximo 9 dígitos y 2 decimales (12 caracteres).');
+            return false;
+        }
+
         function metodoDeCuenta(cuenta) {
             return String(cuenta.metodos || '')
                 .split(',')
@@ -134,7 +149,7 @@
             } else if (input.classList.contains('pago-monto')) {
                 const monto = parsearMonto(valor);
                 valido = Number.isFinite(monto) && monto > 0 && monto <= 999999999.99;
-                mensaje = 'Ingrese un monto mayor que cero, con hasta 2 decimales.';
+                mensaje = 'Ingrese un monto mayor a 0, con hasta 2 decimales.';
             } else if (input.classList.contains('comprobante-pago')) {
                 const archivo = input.files && input.files[0];
                 const extension = archivo ? archivo.name.split('.').pop().toLowerCase() : '';
@@ -277,7 +292,7 @@
                 metodo === 'Zelle' ? 'hidden' : 'text',
                 metodo === 'Zelle'
                     ? {}
-                    : { required: '', inputmode: 'decimal', placeholder: '0,00', autocomplete: 'off' }
+                    : { required: '', inputmode: 'decimal', maxlength: '12', placeholder: '0,00', autocomplete: 'off' }
             );
             montoBs.classList.add('monto-bs');
 
@@ -285,10 +300,12 @@
                 const montoUsd = crearInput('monto-usd-' + id, 'pagos[' + id + '][monto_dolar]', 'text', {
                     required: '',
                     inputmode: 'decimal',
-                    placeholder: '0.00',
+                    maxlength: '12',
+                    placeholder: '0,00',
                     autocomplete: 'off'
                 });
                 montoUsd.className = 'control-form input-textnum input-texnum pago-monto monto-usd';
+                montoUsd.dataset.lastValidValue = '';
                 const wrapperUsd = crearCampo('Monto (USD) *', montoUsd);
                 const conversion = document.createElement('small');
                 conversion.className = 'conversion-zelle';
@@ -300,6 +317,7 @@
                 });
             } else {
                 montoBs.className = 'control-form input-textnum input-texnum pago-monto monto-bs';
+                montoBs.dataset.lastValidValue = '';
                 campos.appendChild(crearCampo('Monto (Bs) *', montoBs));
                 montoBs.addEventListener('input', function () {
                     validarCampo(montoBs, true);
@@ -462,20 +480,53 @@
             } else if (input.classList.contains('pago-propietario')) {
                 permitido = /^[A-Za-zÁÉÍÓÚáéíóúÑñ\s]$/.test(event.key);
             } else if (input.classList.contains('pago-monto')) {
-                permitido = /^\d$/.test(event.key);
-                if (/^[.,]$/.test(event.key)) {
-                    const inicio = input.selectionStart || 0;
-                    const fin = input.selectionEnd || inicio;
-                    const separadorSeleccionado = /[.,]/.test(input.value.slice(inicio, fin));
-                    permitido = !/[.,]/.test(input.value) || separadorSeleccionado;
+                const inicio = input.selectionStart || 0;
+                const fin = input.selectionEnd || inicio;
+                const caracter = event.key === '.' ? ',' : event.key;
+                const valorPropuesto = input.value.slice(0, inicio) + caracter + input.value.slice(fin);
+                permitido = (valorPropuesto === '' || /^\d{1,9}(?:,\d{0,2})?$/.test(valorPropuesto))
+                    && valorPropuesto.length <= 12
+                    && (/^\d$/.test(event.key) || event.key === ',' || event.key === '.');
+                if (permitido && event.key === '.') {
+                    event.preventDefault();
+                    input.setRangeText(',', inicio, fin, 'end');
+                    input.dispatchEvent(new Event('input', { bubbles: true }));
+                    return;
                 }
             }
             if (!permitido) event.preventDefault();
         }
 
+        function validarPegadoMonto(event) {
+            const input = event.target;
+            if (!(input instanceof HTMLInputElement) || !input.classList.contains('pago-monto')) return;
+
+            const textoPegado = (event.clipboardData ? event.clipboardData.getData('text') : '')
+                .trim()
+                .replace('.', ',');
+            const inicio = input.selectionStart || 0;
+            const fin = input.selectionEnd || inicio;
+            const valorPropuesto = input.value.slice(0, inicio) + textoPegado + input.value.slice(fin);
+            if (!/^\d{1,9}(?:,\d{0,2})?$/.test(textoPegado)
+                || !/^\d{1,9}(?:,\d{0,2})?$/.test(valorPropuesto)
+                || valorPropuesto.length > 12) {
+                event.preventDefault();
+                mostrarError(input, 'Máximo 9 dígitos y 2 decimales (12 caracteres).');
+                return;
+            }
+
+            event.preventDefault();
+            input.setRangeText(textoPegado, inicio, fin, 'end');
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+
         function validarEntrada(event) {
             const input = event.target;
             if (!(input instanceof HTMLInputElement)) return;
+            if (input.classList.contains('pago-monto') && !limitarMontoEntrada(input)) {
+                if (mensajeValidacion) delete mensajeValidacion.dataset.submitError;
+                return;
+            }
             if (input.matches('.pago-referencia, .pago-propietario, .pago-monto, .comprobante-pago')) {
                 validarCampo(input, true);
             }
@@ -524,6 +575,7 @@
         }
 
         form.addEventListener('keypress', validarTecla);
+        form.addEventListener('paste', validarPegadoMonto);
         form.addEventListener('keyup', validarEntrada);
         form.addEventListener('input', validarEntrada);
         form.addEventListener('change', function (event) {

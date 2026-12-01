@@ -1390,12 +1390,15 @@ public function facturaConsultarMovil()
     private function o_montoTotalFactura($id_factura) {
         return $this->ejecutarConConexionSegura(function($pdo) use ($id_factura) {
             try {
-                $sql = "SELECT 
-                        ROUND(
-                            (
-                                SUM(CASE WHEN df.precio_unitario IS NULL OR (df.id_combo IS NULL AND df.precio_unitario = 0)
-                                    THEN p.precio ELSE df.precio_unitario END * df.cantidad) * (1 - (f.descuento / 100))
-                            ) * 1.16, 2
+                $sql = "SELECT
+                        (
+                            SUM(CASE
+                                WHEN df.precio_unitario IS NULL OR (df.id_combo IS NULL AND df.precio_unitario = 0)
+                                    THEN p.precio
+                                ELSE df.precio_unitario
+                            END * df.cantidad)
+                            * (1 - (GREATEST(0, LEAST(100, COALESCE(f.descuento, 0))) / 100))
+                            * 1.16
                         ) AS total_con_impuesto
                     FROM tbl_factura_detalle df
                     JOIN tbl_facturas f ON f.id_factura = df.factura_id
@@ -1425,7 +1428,7 @@ public function facturaConsultarMovil()
                     error_log('Error al obtener cache del dólar: ' . $e->getMessage());
                 }
 
-                $total = $resultado['total_con_impuesto'] * $tasa;
+                $total = round((float)$resultado['total_con_impuesto'] * $tasa, 2, PHP_ROUND_HALF_UP);
                 return $total;
 
             } catch (PDOException $e) {

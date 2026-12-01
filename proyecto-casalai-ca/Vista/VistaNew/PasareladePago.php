@@ -77,7 +77,7 @@ ob_start();
                     <!-- Monto Total -->
                     <div class="monto-section">
                         <label for="monto_total">Monto Total a Pagar</label>
-                        <input type="text" class="monto-input" id="monto_total" name="monto_total" value="<?php echo number_format($monto ?? 0, 2); ?> Bs" readonly>
+                        <input type="text" class="monto-input" id="monto_total" name="monto_total" value="<?php echo number_format((float)($monto ?? 0), 2, ',', '.'); ?> Bs" readonly>
                     </div>
 
                     <!-- Contenedor de Pagos -->
@@ -96,7 +96,7 @@ ob_start();
                             <div class="resumen-card">
                                 <div class="resumen-label">Restante por Pagar</div>
                                 <div id="restante-pagar" class="resumen-value danger">
-                                    <?php echo number_format($monto ?? 0, 2); ?> Bs
+                                    <?php echo number_format((float)($monto ?? 0), 2, ',', '.'); ?> Bs
                                 </div>
                             </div>
                         </div>
@@ -154,7 +154,7 @@ ob_start();
         display: block;
         margin-top: 4px;
         color: #dc3545;
-        font-size: 0.85rem;
+        font-size: 0.9rem;
     }
 
     .pagos-layout .is-invalid {
