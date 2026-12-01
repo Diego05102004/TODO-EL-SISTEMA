@@ -37,10 +37,73 @@ $titulo_pagina = 'Gestionar Ordenes de Despacho';
 ob_start();
 ?>
 
+<?php
+// Cálculos previos para summary cards
+$ordenes = is_array($ordendespacho ?? null) ? $ordendespacho : [];
+$total_ordenes = count($ordenes);
+$ordenes_pendientes = count(array_filter($ordenes, function ($orden) {
+    return ($orden['estado'] ?? '') === 'Por Entregar';
+}));
+$ordenes_completadas = count(array_filter($ordenes, function ($orden) {
+    return ($orden['estado'] ?? '') === 'Entregada';
+}));
+
+// Calcular porcentajes
+$porcentaje_pendientes = $total_ordenes > 0 ? round(($ordenes_pendientes / $total_ordenes) * 100) : 0;
+$porcentaje_completados = $total_ordenes > 0 ? round(($ordenes_completadas / $total_ordenes) * 100) : 0;
+?>
+
 <script src="assets/public/js/jquery-3.7.1.min.js"></script>
 <script src="assets/javascript/datatable.js"></script>
 <script defer src="assets/javascript/ordendespacho.js?v=<?php echo filemtime(__DIR__ . '/../../assets/javascript/ordendespacho.js'); ?>"></script>
 <link rel="stylesheet" href="assets/styles/cards.css?v=<?php echo filemtime(__DIR__ . '/../../assets/styles/cards.css'); ?>">
+
+<!-- Summary Cards para Despachos -->
+<div class="summary-cards">
+    <div class="summary-card sales" data-summary-card="total" data-status-filter="">
+        <div class="card-icon"><i class="fas fa-box"></i></div>
+        <div class="card-content">
+            <h3>Total Ordenes</h3>
+            <div class="card-data">
+                <p class="card-value"><?php echo $total_ordenes; ?></p>
+            </div>
+        </div>
+    </div>
+
+    <div class="summary-card expenses" data-summary-card="pending" data-status-filter="pending">
+        <div class="card-icon"><i class="fas fa-clock"></i></div>
+        <div class="card-content">
+            <h3>Órdenes por Entregar</h3>
+            <div class="card-data">
+                <p class="card-value"><?php echo $ordenes_pendientes; ?></p>
+                <div class="progress-circle">
+                    <svg viewBox="0 0 36 36" class="circular-chart">
+                        <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        <path class="circle" stroke-dasharray="<?php echo $porcentaje_pendientes; ?>, 100" stroke="#ff6b6b" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                    </svg>
+                    <span class="percentage"><?php echo $porcentaje_pendientes; ?>%</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="summary-card check" data-summary-card="completed" data-status-filter="completed">
+        <div class="card-icon"><i class="fas fa-check-circle"></i></div>
+        <div class="card-content">
+            <h3>Órdenes Entregadas</h3>
+            <div class="card-data">
+                <p class="card-value"><?php echo $ordenes_completadas; ?></p>
+                <div class="progress-circle">
+                    <svg viewBox="0 0 36 36" class="circular-chart">
+                        <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        <path class="circle" stroke-dasharray="<?php echo $porcentaje_completados; ?>, 100" stroke="#21f33d" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                    </svg>
+                    <span class="percentage"><?php echo $porcentaje_completados; ?>%</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 
 <!-- Usuarios Section -->
 <div class="table-section">
@@ -48,10 +111,10 @@ ob_start();
         <h2>Listar Ordenes de Despacho</h2>
         <div class="filters-section">
             <div class="filter-options">
-                <select id="filtro-estatus" class="select-filter">
+                <select id="statusFilter" class="select-filter">
                     <option value="">Todos los estatus</option>
-                    <option value="active">Por Entragar</option>
-                    <option value="inactive">Entregada</option>
+                    <option value="pending">Por Entregar</option>
+                    <option value="completed">Entregada</option>
                 </select>
             </div>
         </div>
@@ -62,7 +125,7 @@ ob_start();
         </div>
     </div>
 
-    <table id="tablaOrdenesDespacho" class="table-info" data-datatable data-page-length="10" data-datatable-order='[[0, "desc"]]' data-datatable-no-order="5" data-datatable-no-search="4">
+    <table id="tablaOrdenesDespacho" class="table-info" data-datatable data-page-length="10" data-datatable-order='[[0, "desc"]]' data-datatable-no-order="5" data-datatable-no-search="5">
         <thead>
             <tr>
                 <th>Fecha</th>
@@ -74,12 +137,12 @@ ob_start();
             </tr>
         </thead>
         <tbody>
-            <?php if (empty($ordendespacho)): ?>
+            <?php if (empty($ordenes)): ?>
                 <tr>
                     <td colspan="6" class="text-center">No hay ordenes de despacho registradas.</td>
                 </tr>
             <?php else: ?>
-                <?php foreach ($ordendespacho as $orden): ?>
+                <?php foreach ($ordenes as $orden): ?>
                     <?php
                     $fechaRaw = (string)($orden['fecha_despacho'] ?? '');
                     $fechaTimestamp = strtotime($fechaRaw);
@@ -90,7 +153,8 @@ ob_start();
                         JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP | JSON_INVALID_UTF8_SUBSTITUTE
                     );
                     ?>
-                    <tr data-id="<?php echo htmlspecialchars((string)$orden['id_orden_despachos'], ENT_QUOTES, 'UTF-8'); ?>">
+                    <tr data-id="<?php echo htmlspecialchars((string)$orden['id_orden_despachos'], ENT_QUOTES, 'UTF-8'); ?>"
+                        data-summary-status="<?php echo htmlspecialchars((string)($orden['estado'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>">
                         <td data-order="<?php echo htmlspecialchars($fechaOrdenable, ENT_QUOTES, 'UTF-8'); ?>">
                             <span class="campo-texto"><?php echo htmlspecialchars($fechaOrden, ENT_QUOTES, 'UTF-8'); ?></span>
                         </td>

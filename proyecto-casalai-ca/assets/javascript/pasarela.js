@@ -26,6 +26,120 @@ function aplicarClasesEstatus() {
     });
 }
 
+const estadosFiltroPagos = {
+    'en-proceso': 'En Proceso',
+    'pago-incompleto': 'Pago Incompleto',
+    'pago-no-encontrado': 'Pago No Encontrado',
+    'pago-procesado': 'Pago Procesado'
+};
+
+function normalizarEstatusPago(estatus) {
+    return String(estatus || '')
+        .trim()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/\s+/g, ' ');
+}
+
+function obtenerFilasPagos(tabla) {
+    if ($.fn && $.fn.DataTable && $.fn.DataTable.isDataTable(tabla)) {
+        return $(tabla).DataTable().rows({ search: 'none' }).nodes().toArray();
+    }
+    return Array.from(tabla.tBodies[0] ? tabla.tBodies[0].rows : []);
+}
+
+function actualizarResumenPagos() {
+    const tabla = document.getElementById('tablaPagos');
+    if (!tabla) return;
+
+    const filas = obtenerFilasPagos(tabla);
+    const conteos = {};
+    Object.keys(estadosFiltroPagos).forEach(function (estado) {
+        conteos[estado] = 0;
+    });
+
+    filas.forEach(function (fila) {
+        const estatus = normalizarEstatusPago(
+            fila.dataset.summaryStatus || (fila.cells[4] && fila.cells[4].textContent)
+        );
+        const clave = Object.keys(estadosFiltroPagos).find(function (estado) {
+            return normalizarEstatusPago(estadosFiltroPagos[estado]) === estatus;
+        });
+        if (clave) conteos[clave]++;
+    });
+
+    Object.keys(conteos).forEach(function (estado) {
+        const card = document.querySelector('[data-summary-card="' + estado + '"]');
+        if (!card) return;
+        const cantidad = conteos[estado];
+        const porcentaje = filas.length ? Math.round((cantidad / filas.length) * 100) : 0;
+        const value = card.querySelector('.card-value');
+        const label = card.querySelector('.percentage');
+        const circle = card.querySelector('.circle');
+        if (value) value.textContent = String(cantidad);
+        if (label) label.textContent = porcentaje + '%';
+        if (circle) circle.setAttribute('stroke-dasharray', porcentaje + ', 100');
+    });
+}
+
+function aplicarFiltroPagos() {
+    const tabla = document.getElementById('tablaPagos');
+    const filtro = document.getElementById('statusFilter');
+    if (!tabla || !filtro) return;
+
+    const estatusObjetivo = estadosFiltroPagos[filtro.value] || '';
+    if ($.fn && $.fn.DataTable && $.fn.DataTable.isDataTable(tabla)) {
+        $(tabla).DataTable().column(4).search(estatusObjetivo, false, true).draw();
+    } else {
+        const normalizado = normalizarEstatusPago(estatusObjetivo);
+        Array.from(tabla.tBodies[0] ? tabla.tBodies[0].rows : []).forEach(function (fila) {
+            const estadoFila = normalizarEstatusPago(
+                fila.dataset.summaryStatus || (fila.cells[4] && fila.cells[4].textContent)
+            );
+            fila.hidden = Boolean(normalizado && estadoFila !== normalizado);
+        });
+    }
+
+    document.querySelectorAll('.summary-card[data-status-filter]').forEach(function (card) {
+        card.setAttribute('aria-pressed', String(card.dataset.statusFilter === filtro.value));
+    });
+}
+
+function inicializarControlesEstadoPagos() {
+    const tabla = document.getElementById('tablaPagos');
+    const filtro = document.getElementById('statusFilter');
+    if (!tabla || !filtro) return;
+
+    filtro.addEventListener('change', aplicarFiltroPagos);
+    document.querySelectorAll('.summary-card[data-status-filter]').forEach(function (card) {
+        card.setAttribute('role', 'button');
+        card.tabIndex = 0;
+        card.setAttribute('aria-pressed', String(card.dataset.statusFilter === filtro.value));
+        const aplicarCard = function () {
+            filtro.value = card.dataset.statusFilter;
+            aplicarFiltroPagos();
+        };
+        card.addEventListener('click', aplicarCard);
+        card.addEventListener('keydown', function (event) {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                aplicarCard();
+            }
+        });
+    });
+
+    if ($.fn && (!$.fn.DataTable || !$.fn.DataTable.isDataTable(tabla))) {
+        $(tabla).off('init.dt.paymentStatusFilter')
+            .one('init.dt.paymentStatusFilter', function () {
+                aplicarFiltroPagos();
+                actualizarResumenPagos();
+            });
+    }
+    aplicarFiltroPagos();
+    actualizarResumenPagos();
+}
+
 function mostrarComprobanteModal(src, factura, referencia) {
     const modal = document.getElementById('modalComprobante');
     const imagen = document.getElementById('imagenComprobante');
@@ -98,6 +212,7 @@ if (window.history && window.history.pushState) {
 $(document).ready(function () {
     console.log('jQuery cargado, inicializando modal de ayuda...');
     aplicarClasesEstatus();
+    inicializarControlesEstadoPagos();
 
     document.addEventListener('click', function (event) {
         if (!(event.target instanceof Element)) return;
@@ -567,7 +682,7 @@ function eliminarPago(id) {
     });
 }
 function actualizarFilaPago(pago) {
-    const table = document.querySelector('table.table-info');
+    const table = document.getElementById('tablaPagos');
     const row = table && Array.from(table.querySelectorAll('tbody tr')).find(function (candidate) {
         return candidate.getAttribute('data-id') === String(pago.id_detalles);
     });
@@ -585,6 +700,7 @@ function actualizarFilaPago(pago) {
     }
     badge.textContent = estatus;
     badge.dataset.estatus = estatus;
+    row.dataset.summaryStatus = estatus;
     Array.from(badge.classList).forEach(function (clase) {
         if (clase.indexOf('pago-') === 0) badge.classList.remove(clase);
     });
@@ -622,6 +738,8 @@ function actualizarFilaPago(pago) {
     if ($.fn.DataTable && $.fn.DataTable.isDataTable(table)) {
         $(table).DataTable().row(row).invalidate('dom').draw(false);
     }
+    aplicarFiltroPagos();
+    actualizarResumenPagos();
     return true;
 }
    

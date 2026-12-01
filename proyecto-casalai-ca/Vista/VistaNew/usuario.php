@@ -433,7 +433,7 @@ sort($rolesUsuarios, SORT_NATURAL | SORT_FLAG_CASE);
 
                 <div class="modal-footer-content">
                     <button type="button" class="btn-confirmar btn-cancel" onclick="closeModal('deleteUserModal')">
-                        <i class="fas fa-times"></i> Cerrar
+                        <i class="fas fa-times"></i> Cancelar
                     </button>
                     <button type="button" class="btn-confirmar btn-danger" id="confirmDeleteUser">
                         <i class="fas fa-trash"></i> Eliminar
@@ -482,7 +482,7 @@ sort($rolesUsuarios, SORT_NATURAL | SORT_FLAG_CASE);
 
                 <div class="modal-footer-content">
                     <button type="button" class="btn-confirmar btn-cancel" onclick="closeModal('userStatusModal')">
-                        <i class="fas fa-times"></i> Cerrar
+                        <i class="fas fa-times"></i> Cancelar
                     </button>
                     <button type="button" class="btn-confirmar btn-cambiar" id="confirmUserStatus">
                         <i class="fas fa-check"></i> Confirmar

@@ -38,7 +38,6 @@ $despachos_pendientes = count(array_filter($despachos ?? [], function($d) { retu
 $despachos_completados = count(array_filter($despachos ?? [], function($d) { return ($d['estado'] ?? '') === 'Despachado'; }));
 
 // Calcular porcentajes
-$porcentaje_total = 100;
 $porcentaje_pendientes = $total_despachos > 0 ? round(($despachos_pendientes / $total_despachos) * 100) : 0;
 $porcentaje_completados = $total_despachos > 0 ? round(($despachos_completados / $total_despachos) * 100) : 0;
 ?>
@@ -56,13 +55,6 @@ $porcentaje_completados = $total_despachos > 0 ? round(($despachos_completados /
             <h3>Total Despachos</h3>
             <div class="card-data">
                 <p class="card-value"><?php echo $total_despachos; ?></p>
-                <div class="progress-circle">
-                    <svg viewBox="0 0 36 36" class="circular-chart">
-                        <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                        <path class="circle" stroke-dasharray="<?php echo $porcentaje_total; ?>, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                    </svg>
-                    <span class="percentage"><?php echo $porcentaje_total; ?>%</span>
-                </div>
             </div>
         </div>
     </div>

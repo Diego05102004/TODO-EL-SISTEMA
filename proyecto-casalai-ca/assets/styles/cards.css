@@ -16,6 +16,19 @@
     transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
 
+.summary-card[data-status-filter] {
+    cursor: pointer;
+}
+
+.summary-card[data-status-filter]:focus-visible {
+    outline: 3px solid #1976d2;
+    outline-offset: 3px;
+}
+
+.summary-card[data-status-filter][aria-pressed="true"] {
+    box-shadow: 0 0 0 2px #1976d2, 0 8px 25px rgba(0, 0, 0, 0.12);
+}
+
 .summary-card:hover {
     transform: translateY(-5px);
     box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);

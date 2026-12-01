@@ -22,25 +22,35 @@ if (!$permiteConsultar) {
 
 $facturas = is_array($facturas ?? null) ? $facturas : [];
 $totalFacturas = count($facturas);
-$pendientes = 0;
-$pagadas = 0;
-$canceladas = 0;
+$conteoEstadosPedidos = [
+    'borrador' => 0,
+    'en-proceso' => 0,
+    'pago-incompleto' => 0,
+    'pago-no-encontrado' => 0,
+    'pago-procesado' => 0,
+];
 
 foreach ($facturas as $factura) {
-    $estado = strtolower(trim((string)($factura['estatus'] ?? '')));
-
-    if (strpos($estado, 'cancel') !== false || strpos($estado, 'anul') !== false) {
-        $canceladas++;
-    } elseif ($estado === '' || strpos($estado, 'borrador') !== false || strpos($estado, 'proceso') !== false || strpos($estado, 'incompleto') !== false) {
-        $pendientes++;
-    } else {
-        $pagadas++;
+    $estado = strtolower(trim((string)($factura['estatus_resumen'] ?? $factura['estatus_pago'] ?? $factura['estatus'] ?? '')));
+    if ($estado === 'borrador') {
+        $conteoEstadosPedidos['borrador']++;
+    } elseif ($estado === 'en proceso') {
+        $conteoEstadosPedidos['en-proceso']++;
+    } elseif ($estado === 'pago incompleto') {
+        $conteoEstadosPedidos['pago-incompleto']++;
+    } elseif ($estado === 'pago no encontrado') {
+        $conteoEstadosPedidos['pago-no-encontrado']++;
+    } elseif ($estado === 'pago procesado' || $estado === 'Pagada en Oficina') {
+        $conteoEstadosPedidos['pago-procesado']++;
     }
 }
 
-$porcentajePendientes = $totalFacturas > 0 ? round(($pendientes / $totalFacturas) * 100) : 0;
-$porcentajePagadas = $totalFacturas > 0 ? round(($pagadas / $totalFacturas) * 100) : 0;
-$porcentajeCanceladas = $totalFacturas > 0 ? round(($canceladas / $totalFacturas) * 100) : 0;
+$porcentajesEstadosPedidos = [];
+foreach ($conteoEstadosPedidos as $estado => $cantidad) {
+    $porcentajesEstadosPedidos[$estado] = $totalFacturas > 0
+        ? round(($cantidad / $totalFacturas) * 100)
+        : 0;
+}
 
 ob_start();
 $escapar = static function ($valor): string {
@@ -57,52 +67,88 @@ $formatearMonto = static function ($valor): string {
 
 <!-- Summary Cards para Pedidos -->
 <div class="summary-cards">
-    <div class="summary-card sales" data-summary-card="pending">
+    <div class="summary-card sales" data-summary-card="borrador" data-status-filter="borrador">
         <div class="card-icon"><i class="fas fa-clock"></i></div>
         <div class="card-content">
-            <h3>Pendientes</h3>
+            <h3>Pedidos en Borrador</h3>
             <div class="card-data">
-                <p class="card-value"><?php echo $pendientes; ?></p>
+                <p class="card-value"><?php echo $conteoEstadosPedidos['borrador']; ?></p>
                 <div class="progress-circle">
                     <svg viewBox="0 0 36 36" class="circular-chart">
                         <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                        <path class="circle" stroke-dasharray="<?php echo $porcentajePendientes; ?>, 100" stroke="#ff6b6b" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        <path class="circle" stroke-dasharray="<?php echo $porcentajesEstadosPedidos['borrador']; ?>, 100" stroke="#ff6b6b" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
                     </svg>
-                    <span class="percentage"><?php echo $porcentajePendientes; ?>%</span>
+                    <span class="percentage"><?php echo $porcentajesEstadosPedidos['borrador']; ?>%</span>
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="summary-card check" data-summary-card="completed">
+    <div class="summary-card check" data-summary-card="en-proceso" data-status-filter="en-proceso">
         <div class="card-icon"><i class="fas fa-check-circle"></i></div>
         <div class="card-content">
-            <h3>Completados</h3>
+            <h3>Pedidos en Proceso</h3>
             <div class="card-data">
-                <p class="card-value"><?php echo $pagadas; ?></p>
+                <p class="card-value"><?php echo $conteoEstadosPedidos['en-proceso']; ?></p>
                 <div class="progress-circle">
                     <svg viewBox="0 0 36 36" class="circular-chart">
                         <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                        <path class="circle" stroke-dasharray="<?php echo $porcentajePagadas; ?>, 100" stroke="#21f33d" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        <path class="circle" stroke-dasharray="<?php echo $porcentajesEstadosPedidos['en-proceso']; ?>, 100" stroke="#21f33d" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
                     </svg>
-                    <span class="percentage"><?php echo $porcentajePagadas; ?>%</span>
+                    <span class="percentage"><?php echo $porcentajesEstadosPedidos['en-proceso']; ?>%</span>
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="summary-card expenses" data-summary-card="cancelled">
-        <div class="card-icon"><i class="fas fa-ban"></i></div>
+    <div class="summary-card sales" data-summary-card="pago-incompleto" data-status-filter="pago-incompleto">
+        <div class="card-icon"><i class="fas fa-clock"></i></div>
         <div class="card-content">
-            <h3>Cancelados</h3>
+            <h3>Pedidos Incompletos</h3>
             <div class="card-data">
-                <p class="card-value"><?php echo $canceladas; ?></p>
+                <p class="card-value"><?php echo $conteoEstadosPedidos['pago-incompleto']; ?></p>
                 <div class="progress-circle">
                     <svg viewBox="0 0 36 36" class="circular-chart">
                         <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                        <path class="circle" stroke-dasharray="<?php echo $porcentajeCanceladas; ?>, 100" stroke="#64748b" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        <path class="circle" stroke-dasharray="<?php echo $porcentajesEstadosPedidos['pago-incompleto']; ?>, 100" stroke="#ff6b6b" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
                     </svg>
-                    <span class="percentage"><?php echo $porcentajeCanceladas; ?>%</span>
+                    <span class="percentage"><?php echo $porcentajesEstadosPedidos['pago-incompleto']; ?>%</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="summary-cards">
+    <div class="summary-card expenses" data-summary-card="pago-no-encontrado" data-status-filter="pago-no-encontrado">
+        <div class="card-icon"><i class="fas fa-ban"></i></div>
+        <div class="card-content">
+            <h3>Pedidos no Encontrados</h3>
+            <div class="card-data">
+                <p class="card-value"><?php echo $conteoEstadosPedidos['pago-no-encontrado']; ?></p>
+                <div class="progress-circle">
+                    <svg viewBox="0 0 36 36" class="circular-chart">
+                        <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        <path class="circle" stroke-dasharray="<?php echo $porcentajesEstadosPedidos['pago-no-encontrado']; ?>, 100" stroke="#64748b" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                    </svg>
+                    <span class="percentage"><?php echo $porcentajesEstadosPedidos['pago-no-encontrado']; ?>%</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="summary-card sales" data-summary-card="pago-procesado" data-status-filter="procesados">
+        <div class="card-icon"><i class="fas fa-clock"></i></div>
+        <div class="card-content">
+            <h3>Pedidos Procesados</h3>
+            <div class="card-data">
+                <p class="card-value"><?php echo $conteoEstadosPedidos['pago-procesado']; ?></p>
+                <div class="progress-circle">
+                    <svg viewBox="0 0 36 36" class="circular-chart">
+                        <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        <path class="circle" stroke-dasharray="<?php echo $porcentajesEstadosPedidos['pago-procesado']; ?>, 100" stroke="#ff6b6b" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                    </svg>
+                    <span class="percentage"><?php echo $porcentajesEstadosPedidos['pago-procesado']; ?>%</span>
                 </div>
             </div>
         </div>
@@ -121,6 +167,8 @@ $formatearMonto = static function ($valor): string {
                     <option value="pago-incompleto">Pago Incompleto</option>
                     <option value="pago-no-encontrado">Pago no Encontrado</option>
                     <option value="pago-procesado">Pago Procesado</option>
+                    <option value="pagada-presencialmente">Pagada en Oficina</option>
+                    <option value="procesados">Procesados (incluye pagos presenciales)</option>
                 </select>
             </div>
         </div>
@@ -156,11 +204,11 @@ $formatearMonto = static function ($valor): string {
                 $estadoPago = (string)($pedido['estatus_pago'] ?? '');
                 $estadoBadge = (strpos($estadoNormalizado, 'anul') !== false || strpos($estadoNormalizado, 'cancel') !== false)
                     ? 'bg-danger'
-                    : (($estado === 'Pagada Presencialmente' || $estado === 'Pago Procesado' || $estadoPago === 'Pago Procesado')
+                    : (($estado === 'Pagada en Oficina' || $estado === 'Pago Procesado' || $estadoPago === 'Pago Procesado')
                         ? 'bg-success'
                         : (($estado === 'Borrador' || $estadoPago !== '') ? 'bg-warning' : 'bg-secondary'));
                 $estaAnulada = strpos($estadoNormalizado, 'anul') !== false || strpos($estadoNormalizado, 'cancel') !== false;
-                $estaPagada = $estado === 'Pagada Presencialmente' || $estado === 'Pago Procesado' || $estadoPago === 'Pago Procesado';
+                $estaPagada = $estado === 'Pagada en Oficina' || $estado === 'Pago Procesado' || $estadoPago === 'Pago Procesado';
                 $puedeGestionarBorrador = $estado === 'Borrador' && $estadoPago !== 'En Proceso';
                 $pagosPedido = is_array($pedido['pagos'] ?? null) ? $pedido['pagos'] : [];
                 $tienePagoProcesado = false;

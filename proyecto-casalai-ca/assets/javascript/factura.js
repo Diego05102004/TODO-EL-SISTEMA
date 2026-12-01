@@ -61,41 +61,66 @@
         botonAnularActivo = null;
     }
 
+    const estadosPedidos = {
+        borrador: ['Borrador'],
+        'en-proceso': ['En Proceso'],
+        'pago-incompleto': ['Pago Incompleto'],
+        'pago-no-encontrado': ['Pago no Encontrado'],
+        'pago-procesado': ['Pago Procesado', 'Pagada en Oficina']
+    };
+    const filtrosPedidos = Object.assign({}, estadosPedidos, {
+        'pago-procesado': ['Pago Procesado'],
+        'pagada-presencialmente': ['Pagada en Oficina'],
+        procesados: ['Pago Procesado', 'Pagada en Oficina']
+    });
+
+    function normalizarEstadoPedido(estado) {
+        return String(estado || '')
+            .trim()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+            .replace(/\s+/g, ' ');
+    }
+
+    function claveEstadoPedido(estado) {
+        const normalizado = normalizarEstadoPedido(estado);
+        if (normalizado === 'borrador') return 'borrador';
+        if (normalizado === 'en proceso') return 'en-proceso';
+        if (normalizado === 'pago incompleto') return 'pago-incompleto';
+        if (normalizado === 'pago no encontrado') return 'pago-no-encontrado';
+        if (normalizado === 'pago procesado' || normalizado === 'Pagada en Oficina') return 'pago-procesado';
+        return '';
+    }
+
+    function obtenerFilasPedidos(tabla) {
+        if (window.jQuery && $.fn && $.fn.DataTable && $.fn.DataTable.isDataTable(tabla)) {
+            return $(tabla).DataTable().rows({ search: 'none' }).nodes().toArray();
+        }
+        return Array.from(tabla.tBodies[0] ? tabla.tBodies[0].rows : []);
+    }
+
     function actualizarResumenDesdeTablaPedidos() {
         const tabla = document.getElementById('tablaPedidos');
         if (!tabla) return;
 
-        let filas = Array.from(tabla.tBodies[0] ? tabla.tBodies[0].rows : []);
-        if ($.fn.DataTable && $.fn.DataTable.isDataTable(tabla)) {
-            filas = $(tabla).DataTable().rows().nodes().toArray();
-        }
-
-        const resumen = { total: filas.length, pending: 0, completed: 0, cancelled: 0 };
+        const filas = obtenerFilasPedidos(tabla);
+        const resumen = {};
+        Object.keys(estadosPedidos).forEach(function (estado) {
+            resumen[estado] = 0;
+        });
         filas.forEach(function (fila) {
-            const estado = String(fila.dataset.summaryStatus || fila.cells[3]?.textContent || '')
-                .trim()
-                .toLowerCase();
-            if (estado.includes('anul') || estado.includes('cancel')) {
-                resumen.cancelled++;
-            } else if (!estado
-                || estado.includes('borrador')
-                || estado.includes('proceso')
-                || estado.includes('incompleto')
-                || estado.includes('no encontrado')) {
-                resumen.pending++;
-            } else {
-                resumen.completed++;
-            }
+            const estado = fila.dataset.summaryStatus || (fila.cells[3] && fila.cells[3].textContent);
+            const clave = claveEstadoPedido(estado);
+            if (clave) resumen[clave]++;
         });
 
-        Object.keys(resumen).filter(function (tipo) {
-            return tipo !== 'total';
-        }).forEach(function (tipo) {
+        Object.keys(resumen).forEach(function (tipo) {
             const tarjeta = document.querySelector('[data-summary-card="' + tipo + '"]');
             if (!tarjeta) return;
 
             const cantidad = resumen[tipo];
-            const porcentaje = resumen.total > 0 ? Math.round((cantidad / resumen.total) * 100) : 0;
+            const porcentaje = filas.length > 0 ? Math.round((cantidad / filas.length) * 100) : 0;
             const valor = tarjeta.querySelector('.card-value');
             const etiqueta = tarjeta.querySelector('.percentage');
             const circulo = tarjeta.querySelector('.circle');
@@ -103,6 +128,74 @@
             if (etiqueta) etiqueta.textContent = porcentaje + '%';
             if (circulo) circulo.setAttribute('stroke-dasharray', porcentaje + ', 100');
         });
+    }
+
+    function aplicarFiltroPedidos() {
+        const tabla = document.getElementById('tablaPedidos');
+        const filtro = document.getElementById('statusFilter');
+        if (!tabla || !filtro) return;
+
+        const estadosObjetivo = filtrosPedidos[filtro.value] || [];
+        if (window.jQuery && $.fn && $.fn.DataTable && $.fn.DataTable.isDataTable(tabla)) {
+            const esBusquedaCombinada = estadosObjetivo.length > 1;
+            const expresion = esBusquedaCombinada
+                ? '(?:' + estadosObjetivo.map(function (estado) {
+                    return estado
+                        .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+                        .replace(/\s+/g, '\\s+');
+                }).join('|') + ')'
+                : estadosObjetivo[0] || '';
+            $(tabla).DataTable().column(3)
+                .search(expresion, esBusquedaCombinada, !esBusquedaCombinada)
+                .draw();
+        } else {
+            const estadosNormalizados = estadosObjetivo.map(normalizarEstadoPedido);
+            Array.from(tabla.tBodies[0] ? tabla.tBodies[0].rows : []).forEach(function (fila) {
+                const estadoFila = normalizarEstadoPedido(
+                    fila.dataset.summaryStatus || (fila.cells[3] && fila.cells[3].textContent)
+                );
+                fila.hidden = Boolean(estadosNormalizados.length && !estadosNormalizados.includes(estadoFila));
+            });
+        }
+
+        document.querySelectorAll('.summary-card[data-status-filter]').forEach(function (tarjeta) {
+            tarjeta.setAttribute('aria-pressed', String(tarjeta.dataset.statusFilter === filtro.value));
+        });
+    }
+
+    function inicializarControlesEstadoPedidos() {
+        const tabla = document.getElementById('tablaPedidos');
+        const filtro = document.getElementById('statusFilter');
+        if (!tabla || !filtro) return;
+
+        filtro.addEventListener('change', aplicarFiltroPedidos);
+        document.querySelectorAll('.summary-card[data-status-filter]').forEach(function (tarjeta) {
+            tarjeta.setAttribute('role', 'button');
+            tarjeta.tabIndex = 0;
+            tarjeta.setAttribute('aria-pressed', String(tarjeta.dataset.statusFilter === filtro.value));
+            const aplicarTarjeta = function () {
+                filtro.value = tarjeta.dataset.statusFilter;
+                aplicarFiltroPedidos();
+            };
+            tarjeta.addEventListener('click', aplicarTarjeta);
+            tarjeta.addEventListener('keydown', function (event) {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    aplicarTarjeta();
+                }
+            });
+        });
+
+        if (window.jQuery && $.fn
+            && (!$.fn.DataTable || !$.fn.DataTable.isDataTable(tabla))) {
+            $(tabla).off('init.dt.pedidoStatusFilter')
+                .one('init.dt.pedidoStatusFilter', function () {
+                    aplicarFiltroPedidos();
+                    actualizarResumenDesdeTablaPedidos();
+                });
+        }
+        aplicarFiltroPedidos();
+        actualizarResumenDesdeTablaPedidos();
     }
 
     function actualizarPedidoAnulado(fila) {
@@ -130,6 +223,7 @@
         if ($.fn.DataTable && $.fn.DataTable.isDataTable(tabla)) {
             $(tabla).DataTable().row(fila).invalidate('dom').draw(false);
         }
+        aplicarFiltroPedidos();
         actualizarResumenDesdeTablaPedidos();
     }
 
@@ -246,6 +340,8 @@
         }
         if (event.key === 'Escape') cerrarModalAnularPedido();
     });
+
+    inicializarControlesEstadoPedidos();
 })();
 
 $(document).ready(function () {
@@ -615,17 +711,28 @@ function actualizarResumenPedidos(htmlListado) {
     contenedorTemporal.innerHTML = htmlListado || '';
 
     const pedidos = contenedorTemporal.querySelectorAll('.accordion-item[data-summary-status]');
-    const resumen = { total: pedidos.length, pending: 0, completed: 0, cancelled: 0 };
+    const estados = {
+        borrador: ['borrador'],
+        'en-proceso': ['en proceso'],
+        'pago-incompleto': ['pago incompleto'],
+        'pago-no-encontrado': ['pago no encontrado'],
+        'pago-procesado': ['pago procesado', 'Pagada en Oficina']
+    };
+    const resumen = {};
+    Object.keys(estados).forEach(function (estado) {
+        resumen[estado] = 0;
+    });
 
     pedidos.forEach((pedido) => {
-        const estado = (pedido.dataset.summaryStatus || '').trim().toLowerCase();
-        if (estado.includes('anul') || estado.includes('cancel')) {
-            resumen.cancelled++;
-        } else if (!estado || estado.includes('borrador') || estado.includes('proceso') || estado.includes('incompleto') || estado.includes('no encontrado')) {
-            resumen.pending++;
-        } else {
-            resumen.completed++;
-        }
+        const estado = (pedido.dataset.summaryStatus || '')
+            .trim()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase();
+        const clave = Object.keys(estados).find(function (nombre) {
+            return estados[nombre].includes(estado);
+        });
+        if (clave) resumen[clave]++;
     });
 
     Object.entries(resumen).forEach(([tipo, cantidad]) => {
@@ -634,7 +741,7 @@ function actualizarResumenPedidos(htmlListado) {
             return;
         }
 
-        const porcentaje = resumen.total > 0 ? Math.round((cantidad / resumen.total) * 100) : 0;
+        const porcentaje = pedidos.length > 0 ? Math.round((cantidad / pedidos.length) * 100) : 0;
         const valor = tarjeta.querySelector('.card-value');
         const etiquetaPorcentaje = tarjeta.querySelector('.percentage');
         const circulo = tarjeta.querySelector('.circle');

@@ -670,6 +670,114 @@ window.addEventListener('click', (e) => {
     let activeCancelButton = null;
     let helpModalInstance = null;
     let helpLoading = null;
+    const estadosOrden = {
+        pending: 'Por Entregar',
+        completed: 'Entregada'
+    };
+
+    function normalizarEstadoOrden(estado) {
+        return String(estado || '')
+            .trim()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+            .replace(/\s+/g, ' ');
+    }
+
+    function getOrderRows() {
+        const dataTable = getDataTable();
+        const rows = dataTable
+            ? dataTable.rows({ search: 'none' }).nodes().toArray()
+            : Array.from(table.tBodies[0] ? table.tBodies[0].rows : []);
+        return rows.filter(function (row) {
+            return row.hasAttribute('data-id');
+        });
+    }
+
+    function updateOrderSummary() {
+        const rows = getOrderRows();
+        const summary = { total: rows.length, pending: 0, completed: 0 };
+        rows.forEach(function (row) {
+            const estado = normalizarEstadoOrden(
+                row.dataset.summaryStatus || (row.cells[4] && row.cells[4].textContent)
+            );
+            if (estado === normalizarEstadoOrden(estadosOrden.pending)) summary.pending++;
+            if (estado === normalizarEstadoOrden(estadosOrden.completed)) summary.completed++;
+        });
+
+        Object.keys(summary).forEach(function (key) {
+            const card = document.querySelector('[data-summary-card="' + key + '"]');
+            if (!card) return;
+            const count = summary[key];
+            const percentage = summary.total > 0 ? Math.round((count / summary.total) * 100) : 0;
+            const value = card.querySelector('.card-value');
+            const label = card.querySelector('.percentage');
+            const circle = card.querySelector('.circle');
+            if (value) value.textContent = String(count);
+            if (label) label.textContent = percentage + '%';
+            if (circle) circle.setAttribute('stroke-dasharray', percentage + ', 100');
+        });
+    }
+
+    function applyOrderStatusFilter() {
+        const filter = document.getElementById('statusFilter');
+        if (!filter) return;
+
+        const estadoObjetivo = estadosOrden[filter.value] || '';
+        const dataTable = getDataTable();
+        if (dataTable) {
+            const expression = estadoObjetivo
+                ? '^' + estadoObjetivo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'
+                : '';
+            dataTable.column(4).search(expression, true, false).draw();
+        } else {
+            const normalizado = normalizarEstadoOrden(estadoObjetivo);
+            Array.from(table.tBodies[0] ? table.tBodies[0].rows : []).forEach(function (row) {
+                const estadoFila = normalizarEstadoOrden(
+                    row.dataset.summaryStatus || (row.cells[4] && row.cells[4].textContent)
+                );
+                row.hidden = Boolean(normalizado && estadoFila !== normalizado);
+            });
+        }
+
+        document.querySelectorAll('.summary-card[data-status-filter]').forEach(function (card) {
+            card.setAttribute('aria-pressed', String(card.dataset.statusFilter === filter.value));
+        });
+    }
+
+    function initializeOrderStatusControls() {
+        const filter = document.getElementById('statusFilter');
+        if (!filter) return;
+
+        filter.addEventListener('change', applyOrderStatusFilter);
+        document.querySelectorAll('.summary-card[data-status-filter]').forEach(function (card) {
+            card.setAttribute('role', 'button');
+            card.tabIndex = 0;
+            card.setAttribute('aria-pressed', String(card.dataset.statusFilter === filter.value));
+            const applyCard = function () {
+                filter.value = card.dataset.statusFilter;
+                applyOrderStatusFilter();
+            };
+            card.addEventListener('click', applyCard);
+            card.addEventListener('keydown', function (event) {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    applyCard();
+                }
+            });
+        });
+
+        if (window.jQuery && window.jQuery.fn
+            && (!window.jQuery.fn.DataTable || !window.jQuery.fn.DataTable.isDataTable(table))) {
+            window.jQuery(table).off('init.dt.orderStatusFilter')
+                .one('init.dt.orderStatusFilter', function () {
+                    applyOrderStatusFilter();
+                    updateOrderSummary();
+                });
+        }
+        applyOrderStatusFilter();
+        updateOrderSummary();
+    }
 
     function showMessage(icon, title, text) {
         if (window.Swal && typeof window.Swal.fire === 'function') {
@@ -965,6 +1073,8 @@ window.addEventListener('click', (e) => {
             } else if (row) {
                 row.remove();
             }
+            applyOrderStatusFilter();
+            updateOrderSummary();
             closeCancelModal();
             await showMessage('success', 'Orden anulada', result.message || 'La orden de despacho fue anulada correctamente.');
         } catch (error) {
@@ -1001,11 +1111,15 @@ window.addEventListener('click', (e) => {
             const row = button.closest('tr');
             if (row) {
                 const status = row.querySelector('.role-badge');
-                if (status) status.textContent = result.nuevo_estado || 'Entregada';
+                const nuevoEstado = result.nuevo_estado || 'Entregada';
+                if (status) status.textContent = nuevoEstado;
+                row.dataset.summaryStatus = nuevoEstado;
                 row.querySelectorAll('[data-order-action="confirm"], [data-order-action="cancel"]').forEach(function (action) {
                     action.remove();
                 });
                 invalidateTableRow(row);
+                applyOrderStatusFilter();
+                updateOrderSummary();
             }
             closeStatusModal();
             await showMessage('success', 'Estatus actualizado', 'La orden quedó marcada como Entregada.');
@@ -1090,4 +1204,6 @@ window.addEventListener('click', (e) => {
             closeCancelModal();
         }
     });
+
+    initializeOrderStatusControls();
 })();

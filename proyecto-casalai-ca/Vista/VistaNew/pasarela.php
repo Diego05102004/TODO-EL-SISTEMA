@@ -10,15 +10,139 @@ if (isset($permisosUsuario[$idRol][$idModulo]['consultar']) && $permisosUsuario[
 $pagina_actual = 'pasarela';
 $titulo_pagina = 'Gestionar Pagos';
 ob_start();
+
+$datos = is_array($datos ?? null) ? $datos : [];
+$conteosPagos = [
+    'en-proceso' => 0,
+    'pago-incompleto' => 0,
+    'pago-no-encontrado' => 0,
+    'pago-procesado' => 0,
+];
+
+foreach ($datos as $pago) {
+    $estatusPago = strtolower(trim((string)($pago['estatus'] ?? '')));
+    if ($estatusPago === 'en proceso') {
+        $conteosPagos['en-proceso']++;
+    } elseif ($estatusPago === 'pago incompleto') {
+        $conteosPagos['pago-incompleto']++;
+    } elseif ($estatusPago === 'pago no encontrado') {
+        $conteosPagos['pago-no-encontrado']++;
+    } elseif ($estatusPago === 'pago procesado') {
+        $conteosPagos['pago-procesado']++;
+    }
+}
+
+$totalPagos = count($datos);
+$porcentajesPagos = [];
+foreach ($conteosPagos as $estatus => $cantidad) {
+    $porcentajesPagos[$estatus] = $totalPagos > 0
+        ? round(($cantidad / $totalPagos) * 100)
+        : 0;
+}
+
+$enProceso = $conteosPagos['en-proceso'];
+$incompletos = $conteosPagos['pago-incompleto'];
+$noEncontrados = $conteosPagos['pago-no-encontrado'];
+$procesados = $conteosPagos['pago-procesado'];
+$porcentajeEnProceso = $porcentajesPagos['en-proceso'];
+$porcentajeIncompletos = $porcentajesPagos['pago-incompleto'];
+$porcentajeNoEncontrados = $porcentajesPagos['pago-no-encontrado'];
+$porcentajeProcesados = $porcentajesPagos['pago-procesado'];
 ?>
 
+<link rel="stylesheet" href="assets/styles/cards.css?v=<?php echo filemtime(__DIR__ . '/../../assets/styles/cards.css'); ?>">
 <script src="assets/public/js/jquery-3.7.1.min.js"></script>
 <script src="assets/javascript/datatable.js"></script>
 <script defer src="assets/javascript/pasarela.js?v=<?php echo filemtime(__DIR__ . '/../../assets/javascript/pasarela.js'); ?>"></script>
 
+<!-- Summary Cards para Pagos -->
+<div class="summary-cards">
+    <div class="summary-card check" data-summary-card="en-proceso" data-status-filter="en-proceso">
+        <div class="card-icon"><i class="fas fa-check-circle"></i></div>
+        <div class="card-content">
+            <h3>Pagos en Proceso</h3>
+            <div class="card-data">
+                <p class="card-value"><?php echo $enProceso; ?></p>
+                <div class="progress-circle">
+                    <svg viewBox="0 0 36 36" class="circular-chart">
+                        <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        <path class="circle" stroke-dasharray="<?php echo $porcentajeEnProceso; ?>, 100" stroke="#21f33d" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                    </svg>
+                    <span class="percentage"><?php echo $porcentajeEnProceso; ?>%</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="summary-card sales" data-summary-card="pago-incompleto" data-status-filter="pago-incompleto">
+        <div class="card-icon"><i class="fas fa-clock"></i></div>
+        <div class="card-content">
+            <h3>Pagos Incompletos</h3>
+            <div class="card-data">
+                <p class="card-value"><?php echo $incompletos; ?></p>
+                <div class="progress-circle">
+                    <svg viewBox="0 0 36 36" class="circular-chart">
+                        <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        <path class="circle" stroke-dasharray="<?php echo $porcentajeIncompletos; ?>, 100" stroke="#ff6b6b" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                    </svg>
+                    <span class="percentage"><?php echo $porcentajeIncompletos; ?>%</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="summary-cards">
+    <div class="summary-card expenses" data-summary-card="pago-no-encontrado" data-status-filter="pago-no-encontrado">
+        <div class="card-icon"><i class="fas fa-ban"></i></div>
+        <div class="card-content">
+            <h3>Pagos no Encontrados</h3>
+            <div class="card-data">
+                <p class="card-value"><?php echo $noEncontrados; ?></p>
+                <div class="progress-circle">
+                    <svg viewBox="0 0 36 36" class="circular-chart">
+                        <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        <path class="circle" stroke-dasharray="<?php echo $porcentajeNoEncontrados; ?>, 100" stroke="#64748b" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                    </svg>
+                    <span class="percentage"><?php echo $porcentajeNoEncontrados; ?>%</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="summary-card sales" data-summary-card="pago-procesado" data-status-filter="pago-procesado">
+        <div class="card-icon"><i class="fas fa-clock"></i></div>
+        <div class="card-content">
+            <h3>Pagos Procesados</h3>
+            <div class="card-data">
+                <p class="card-value"><?php echo $procesados; ?></p>
+                <div class="progress-circle">
+                    <svg viewBox="0 0 36 36" class="circular-chart">
+                        <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        <path class="circle" stroke-dasharray="<?php echo $porcentajeProcesados; ?>, 100" stroke="#ff6b6b" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                    </svg>
+                    <span class="percentage"><?php echo $porcentajeProcesados; ?>%</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <div class="table-section">
     <div class="section-header">
         <h2>Listar Pagos</h2>
+
+        <div class="filters-section">
+            <div class="filter-options">
+                <select id="statusFilter" class="select-filter">
+                    <option value="">Todos los estatus</option>
+                    <option value="en-proceso">En Proceso</option>
+                    <option value="pago-incompleto">Pago Incompleto</option>
+                    <option value="pago-no-encontrado">Pago no Encontrado</option>
+                    <option value="pago-procesado">Pago Procesado</option>
+                </select>
+            </div>
+        </div>
 
         <div class="section-actions">
             <button class="btn-table-superior btn-ayuda" title="Visualizar Ayuda">
@@ -27,7 +151,7 @@ ob_start();
         </div>
     </div>
     
-    <table class="table-info" data-datatable data-page-length="10" data-datatable-order='[[0, "desc"]]' data-datatable-no-order="6" data-datatable-no-search="6">
+    <table id="tablaPagos" class="table-info" data-datatable data-page-length="10" data-datatable-order='[[0, "desc"]]' data-datatable-no-order="<?php echo ($_SESSION['nombre_rol'] ?? '') !== 'Cliente' ? 6 : 5; ?>" data-datatable-no-search="<?php echo ($_SESSION['nombre_rol'] ?? '') !== 'Cliente' ? 6 : 5; ?>">
         <thead>
             <tr>
                 <th>Fecha</th>
@@ -48,7 +172,8 @@ ob_start();
                 ? 'img-comprobante img-comprobante-no-interactivo'
                 : 'img-comprobante';
         ?>
-            <tr data-id="<?= htmlspecialchars($dato['id_detalles']); ?>">
+            <tr data-id="<?= htmlspecialchars($dato['id_detalles']); ?>"
+                data-summary-status="<?= htmlspecialchars($dato['estatus'], ENT_QUOTES, 'UTF-8'); ?>">
                 <td>
                     <span class="campo-texto">
                         <?= date('d/m/Y', strtotime($dato['fecha'])) ?>
