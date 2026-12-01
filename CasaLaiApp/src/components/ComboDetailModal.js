@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo} from 'react';
 import {
   Modal,
   View,
@@ -11,7 +11,7 @@ import {
   Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import COLORS from '../constants/colors';
+import { useTheme } from '../context/ThemeContext';
 import { useCart } from '../hooks/useCart';
 import { calculateStockUsed } from '../utils/cart';
 import { buildProductImageUrl } from '../config/apiConfig';
@@ -20,6 +20,8 @@ const { height } = Dimensions.get('window');
 const defaultImage = require('../assets/images/producto-default.jpg');
 
 const ComboDetailModal = ({ visible, combo, onClose, onAddToCart }) => {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const { cartItems, isMutating } = useCart();
   const [quantity, setQuantity] = useState(1);
 
@@ -108,7 +110,7 @@ const ComboDetailModal = ({ visible, combo, onClose, onAddToCart }) => {
         <View style={styles.modalContent}>
           {/* Botón de cierre */}
           <TouchableOpacity style={styles.closeButton} onPress={onClose}>
-            <Ionicons name="close" size={24} color={COLORS.darkGray || '#333'} />
+            <Ionicons name="close" size={24} color={colors.darkGray || '#333'} />
           </TouchableOpacity>
 
           <ScrollView
@@ -198,7 +200,7 @@ const ComboDetailModal = ({ visible, combo, onClose, onAddToCart }) => {
                   <Ionicons
                     name="remove"
                     size={18}
-                    color={quantity <= 1 ? '#94a3b8' : COLORS.primary}
+                    color={quantity <= 1 ? '#94a3b8' : colors.primary}
                   />
                 </TouchableOpacity>
                 <Text style={styles.quantityValue}>{quantity}</Text>
@@ -219,7 +221,7 @@ const ComboDetailModal = ({ visible, combo, onClose, onAddToCart }) => {
                   <Ionicons
                     name="add"
                     size={18}
-                    color={quantity >= availableComboQuantity ? '#94a3b8' : COLORS.primary}
+                    color={quantity >= availableComboQuantity ? '#94a3b8' : colors.primary}
                   />
                 </TouchableOpacity>
               </View>
@@ -248,7 +250,7 @@ const ComboDetailModal = ({ visible, combo, onClose, onAddToCart }) => {
                 }
               }}
             >
-              <Ionicons name="cart-outline" size={20} color={COLORS.white || '#FFF'} style={{ marginRight: 8 }} />
+              <Ionicons name="cart-outline" size={20} color={colors.white || '#FFF'} style={{ marginRight: 8 }} />
               <Text style={styles.addButtonText}>Agregar</Text>
             </TouchableOpacity>
           </View>
@@ -258,14 +260,14 @@ const ComboDetailModal = ({ visible, combo, onClose, onAddToCart }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
     justifyContent: 'flex-end',
   },
   modalContent: {
-    backgroundColor: COLORS.white || '#FFF',
+    backgroundColor: colors.card,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     maxHeight: height * 0.85,
@@ -277,7 +279,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-end',
     padding: 6,
     borderRadius: 20,
-    backgroundColor: '#F0F0F0',
+    backgroundColor: colors.lightGray,
     zIndex: 10,
   },
   scrollContent: {
@@ -299,7 +301,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 0,
     left: 0,
-    backgroundColor: COLORS.primary || '#007AFF',
+    backgroundColor: colors.primary || '#007AFF',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 6,
@@ -312,24 +314,24 @@ const styles = StyleSheet.create({
   comboTitle: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: COLORS.darkGray || '#222',
+    color: colors.darkGray || '#222',
     marginBottom: 6,
   },
   comboDescription: {
     fontSize: 14,
-    color: COLORS.textSecondary || '#666',
+    color: colors.textSecondary || '#666',
     marginBottom: 12,
     lineHeight: 20,
   },
   divider: {
     height: 1,
-    backgroundColor: '#E0E0E0',
+    backgroundColor: colors.border,
     marginVertical: 12,
   },
   sectionTitle: {
     fontSize: 16,
     fontWeight: 'bold',
-    color: COLORS.darkGray || '#333',
+    color: colors.darkGray || '#333',
     marginBottom: 10,
   },
   itemsList: {
@@ -338,18 +340,18 @@ const styles = StyleSheet.create({
   itemRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F9F9F9',
+    backgroundColor: colors.lightGray,
     borderRadius: 8,
     padding: 10,
     borderWidth: 1,
-    borderColor: '#EEEEEE',
+    borderColor: colors.borderLight,
   },
   itemImage: {
     width: 45,
     height: 45,
     borderRadius: 6,
     marginRight: 12,
-    backgroundColor: '#EAEAEA',
+    backgroundColor: colors.borderLight,
   },
   itemInfo: {
     flex: 1,
@@ -357,21 +359,21 @@ const styles = StyleSheet.create({
   itemName: {
     fontSize: 14,
     fontWeight: '600',
-    color: COLORS.text || '#333',
+    color: colors.text || '#333',
   },
   itemQuantity: {
     fontSize: 12,
-    color: COLORS.textSecondary || '#777',
+    color: colors.textSecondary || '#777',
     marginTop: 2,
   },
   itemPrice: {
     fontSize: 14,
     fontWeight: 'bold',
-    color: COLORS.primary || '#007AFF',
+    color: colors.primary || '#007AFF',
   },
   footer: {
     borderTopWidth: 1,
-    borderColor: '#EEEEEE',
+    borderColor: colors.borderLight,
     paddingTop: 12,
     marginTop: 8,
     flexDirection: 'row',
@@ -385,28 +387,28 @@ const styles = StyleSheet.create({
   },
   totalLabel: {
     fontSize: 12,
-    color: COLORS.textSecondary || '#666',
+    color: colors.textSecondary || '#666',
   },
   totalPrice: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: COLORS.primary || '#007AFF',
+    color: colors.primary || '#007AFF',
   },
   quantityContainer: {
     alignItems: 'center',
   },
   quantityLabel: {
     fontSize: 12,
-    color: COLORS.textSecondary || '#666',
+    color: colors.textSecondary || '#666',
     marginBottom: 4,
   },
   quantitySelector: {
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#cbd5e1',
+    borderColor: colors.border,
     borderRadius: 8,
-    backgroundColor: '#f8fafc',
+    backgroundColor: colors.lightGray,
   },
   quantityButton: {
     paddingHorizontal: 8,
@@ -418,17 +420,17 @@ const styles = StyleSheet.create({
   quantityValue: {
     minWidth: 24,
     textAlign: 'center',
-    color: COLORS.text || '#333',
+    color: colors.text || '#333',
     fontSize: 14,
     fontWeight: '700',
   },
   availableStock: {
     fontSize: 10,
-    color: COLORS.textSecondary || '#777',
+    color: colors.textSecondary || '#777',
     marginTop: 3,
   },
   addButton: {
-    backgroundColor: COLORS.primary || '#007AFF',
+    backgroundColor: colors.primary || '#007AFF',
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 12,
@@ -436,10 +438,10 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   addButtonDisabled: {
-    backgroundColor: COLORS.gray || '#94a3b8',
+    backgroundColor: colors.gray || '#94a3b8',
   },
   addButtonText: {
-    color: COLORS.white || '#FFF',
+    color: colors.white || '#FFF',
     fontSize: 15,
     fontWeight: 'bold',
   },

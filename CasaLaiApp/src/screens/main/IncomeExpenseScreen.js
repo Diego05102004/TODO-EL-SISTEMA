@@ -1,9 +1,11 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import COLORS from '../../constants/colors';
 import theme from '../../constants/theme';
+import { useTheme } from '../../context/ThemeContext';
 
 const IncomeExpenseScreen = () => {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Ingresos y Egresos</Text>
@@ -12,22 +14,22 @@ const IncomeExpenseScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors) => StyleSheet.create({
   container: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: COLORS.background,
+    backgroundColor: colors.background,
     padding: theme.spacing.lg,
   },
   title: {
     ...theme.typography.h1,
-    color: COLORS.primary,
+    color: colors.primary,
     marginBottom: theme.spacing.md,
   },
   subtitle: {
     ...theme.typography.body,
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
   },
 });
 

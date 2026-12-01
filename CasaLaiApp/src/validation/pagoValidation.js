@@ -67,6 +67,18 @@ export const limpiarCampoPago = (campo, texto) => {
     return valor.replace(/[^0-9]/g, '').slice(0, campo === 'telefono' ? 11 : 30);
   }
 
+  if (campo === 'rif_cedula') {
+    return valor.replace(/[^A-Za-z0-9\-]/g, '').toUpperCase().slice(0, 20);
+  }
+
+  if (campo === 'cuenta_origen') {
+    return valor.replace(/[^0-9\-]/g, '').slice(0, 30);
+  }
+
+  if (campo === 'correo') {
+    return valor.replace(/[^A-Za-z0-9@._\-+]/g, '').slice(0, 100);
+  }
+
   if (campo === 'remitente') {
     return valor.replace(/[^A-Za-zÁÉÍÓÚáéíóúÑñÜü\s]/g, '').replace(/\s{2,}/g, ' ');
   }
@@ -78,12 +90,19 @@ export const limpiarCampoPago = (campo, texto) => {
  * Valida los campos del formulario de pago según el método seleccionado y el pedido.
  * @param {Object} paymentForm - Datos del formulario
  * @param {string} selectedMethod - Método de pago ('Pago Movil', 'Transferencia', 'Zelle')
- * @param {Object} pedido - Objeto del pedido con el monto/total
+ * @param {Object} pedido - Objeto del pedido con el monto/total en USD
+ * @param {number} [tasaDolar] - Tasa BCV para convertir el total a Bs
  * @returns {Array<string>} Lista de errores encontrados
  */
-export const validarFormularioPago = (paymentForm, selectedMethod, pedido) => {
+export const validarFormularioPago = (paymentForm, selectedMethod, pedido, tasaDolar = null) => {
   const errores = [];
-  const totalPedido = parsearNumeroFormateado(pedido?.total || pedido?.monto || 0);
+  const totalUsd = parsearNumeroFormateado(pedido?.total || pedido?.monto || 0);
+  // El monto se paga en Bs para Pago Movil/Transferencia y en USD para Zelle.
+  const tasa = Number(tasaDolar || 0);
+  const totalPedido = selectedMethod === 'Zelle'
+    ? totalUsd
+    : (tasa > 0 ? totalUsd * tasa : totalUsd);
+  const moneda = selectedMethod === 'Zelle' ? 'USD' : 'Bs';
   const montoIngresado = parsearNumeroFormateado(paymentForm?.monto);
   const montoTexto = String(paymentForm?.monto ?? '').trim();
 
@@ -91,19 +110,22 @@ export const validarFormularioPago = (paymentForm, selectedMethod, pedido) => {
   if (!paymentForm?.monto || montoTexto === '' || !/^\d+(?:[.,]\d{1,2})?$/.test(montoTexto) || montoIngresado <= 0) {
     errores.push('• Debe ingresar un monto válido.');
   } else if (montoIngresado > totalPedido + 0.01) {
-    errores.push(`• El monto no puede superar el total a pagar (${totalPedido.toFixed(2)} Bs).`);
+    errores.push(`• El monto no puede superar el total a pagar (${totalPedido.toFixed(2)} ${moneda}).`);
   } else if (Math.abs(montoIngresado - totalPedido) > 0.01) {
-    errores.push(`• El monto (${montoIngresado.toFixed(2)} Bs) debe coincidir con el total a pagar (${totalPedido.toFixed(2)} Bs).`);
+    errores.push(`• El monto (${montoIngresado.toFixed(2)} ${moneda}) debe coincidir con el total a pagar (${totalPedido.toFixed(2)} ${moneda}).`);
   }
 
-  // 2. Validar Referencia
+  // 2. Validar Referencia (Zelle admite números y letras)
   const ref = (paymentForm?.referencia || '').trim();
+  const esZelle = selectedMethod === 'Zelle';
   if (!ref) {
     errores.push('• Debe ingresar el número de referencia u operación.');
   } else if (ref.length < 4) {
     errores.push('• La referencia debe tener al menos 4 caracteres.');
-  } else if (!/^\d+$/.test(ref)) {
-    errores.push('• La referencia debe contener solo números.');
+  } else if (esZelle ? !/^[A-Za-z0-9]+$/.test(ref) : !/^\d+$/.test(ref)) {
+    errores.push(esZelle
+      ? '• La referencia de Zelle solo puede contener números y letras.'
+      : '• La referencia debe contener solo números.');
   }
 
   // 3. Validaciones específicas por método de pago
@@ -117,20 +139,40 @@ export const validarFormularioPago = (paymentForm, selectedMethod, pedido) => {
         errores.push(`• ${errorTelefono.replace(/^\*/, '').replace(/\*$/, '')}`);
       }
     }
+
+    const rif = (paymentForm?.rif_cedula || '').trim();
+    if (!rif) {
+      errores.push('• Debe ingresar el RIF o cédula del pagador.');
+    } else if (rif.replace(/[^0-9]/g, '').length < 5) {
+      errores.push('• El RIF o cédula debe contener al menos 5 dígitos.');
+    }
+
+    const banco = (paymentForm?.banco_origen || '').trim();
+    if (!banco) {
+      errores.push('• Debe indicar el banco del pagador.');
+    } else if (!BANCOS_VENEZUELA.includes(banco)) {
+      errores.push('• Seleccione un banco válido de la lista.');
+    }
   } else if (selectedMethod === 'Transferencia') {
     const banco = (paymentForm?.banco_origen || '').trim();
     if (!banco) {
-      errores.push('• Debe indicar el banco de origen.');
+      errores.push('• Debe indicar el banco del pagador.');
     } else if (!BANCOS_VENEZUELA.includes(banco)) {
-      errores.push('• Seleccione un banco de origen válido de la lista.');
+      errores.push('• Seleccione un banco válido de la lista.');
+    }
+
+    const rif = (paymentForm?.rif_cedula || '').trim();
+    if (!rif) {
+      errores.push('• Debe ingresar el RIF o cédula del titular.');
+    } else if (rif.replace(/[^0-9]/g, '').length < 5) {
+      errores.push('• El RIF o cédula debe contener al menos 5 dígitos.');
     }
   } else if (selectedMethod === 'Zelle') {
     const remitente = (paymentForm?.remitente || '').trim();
-
     if (!remitente) {
-      errores.push('• Debe ingresar el nombre del remitente.');
+      errores.push('• Debe ingresar el nombre del titular de Zelle.');
     } else if (remitente.length < 3 || !/^[A-Za-zÁÉÍÓÚáéíóúÑñÜü\s]+$/.test(remitente)) {
-      errores.push('• Ingrese un nombre de remitente válido.');
+      errores.push('• Ingrese un nombre de titular válido.');
     }
   }
 

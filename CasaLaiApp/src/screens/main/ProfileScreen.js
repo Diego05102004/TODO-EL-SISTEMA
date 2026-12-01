@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image, Platform, Alert, ScrollView, TextInput, Modal } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
-import COLORS from '../../constants/colors';
+import { useTheme } from '../../context/ThemeContext';
 import theme from '../../constants/theme';
 import {
   API_BASE_URL,
@@ -15,6 +15,7 @@ import { getStoredToken, persistAuthSession } from '../../utils/jwt';
 import { updateUserProfile } from '../../redux/slices/authSlice';
 import { encryption } from '../../utils/encryption';
 import { useConnectivity } from '../../hooks/useConnectivity';
+import { prepareImageForUpload, uploadMultipart } from '../../utils/imageUpload';
 
 import {
   filterUsername,
@@ -36,6 +37,8 @@ const OFFLINE_ACTION_MESSAGE = (action) =>
 
 const ProfileScreen = () => {
   const dispatch = useDispatch();
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const { user } = useSelector((state) => state.auth);
   const { isOnline } = useConnectivity();
   const userId = user?.id_usuario ?? user?.id ?? user?.user_id ?? null;
@@ -221,68 +224,36 @@ const ProfileScreen = () => {
 
     try {
       const fileUri = selectedAsset?.uri || tempImage;
-      const originalFileName = selectedAsset?.fileName || fileUri?.split('/').pop() || 'perfil.jpg';
-      const cleanFileName = originalFileName.replace(/\\/g, '/').split('/').pop() || 'perfil.jpg';
-      const mimeType = getProfileImageMimeType(selectedAsset || { fileName: cleanFileName });
-      const extensionFromName = cleanFileName.includes('.')
-        ? cleanFileName.split('.').pop().toLowerCase()
-        : '';
-      const extensionFromMime = mimeType.split('/')[1]?.toLowerCase().replace('jpeg', 'jpg');
-      const imageExtension = extensionFromName || extensionFromMime || 'jpg';
-      const safeBaseName = cleanFileName
-        .replace(/\.[^/.]+$/, '')
-        .replace(/[^a-zA-Z0-9_-]/g, '_') || 'perfil';
-      const uploadFileName = `${Date.now()}_${safeBaseName}.${imageExtension}`;
-
-      // El objeto { uri, name, type } solo describe el archivo. Convertimos el URI a Blob
-      // para que FormData envíe los bytes reales y PHP los reciba en $_FILES.
-      const fileResponse = await fetch(fileUri);
-      if (!fileResponse.ok) {
+      if (!fileUri) {
         throw new Error('No se pudo leer la imagen seleccionada');
       }
-      const imageBlob = await fileResponse.blob();
-      if (!imageBlob.size) {
-        throw new Error('La imagen seleccionada está vacía');
-      }
-
-      // Este valor representa la carpeta física del servidor donde PHP debe guardar la imagen.
-      // NO es la URL pública que la app usa para mostrar la imagen.
-      const normalizedStoragePath = (PROFILE_IMAGE_STORAGE_PATH || 'assets/img/uploads/')
-        .replace(/\\/g, '/')
-        .replace(/^\/+|\/+$/g, '');
-
-      // La ruta de almacenamiento solo se envía para que el backend conozca el destino físico.
-      // FormData.name debe contener solo el nombre del archivo. La ruta física se envía
-      // por separado; mezclar ambas cosas puede corromper el multipart al procesarlo en PHP.
-
-      const formData = new FormData();
-      formData.append('funcion', 'cambiar_avatar');
-      formData.append('id_usuario', String(userId));
-      formData.append('clave_actual', encryption.encrypt(currentPasswordForAvatar));
-      //formData.append('ruta_foto', normalizedStoragePath);
-      formData.append('foto_perfil', imageBlob, uploadFileName);
+      // Convertimos a JPEG siempre: la galería puede entregar HEIC y el
+      // backend solo acepta jpg/jpeg/png/gif/webp ("formato no soportado").
+      const prepared = await prepareImageForUpload(fileUri, 'perfil');
 
       const token = await getStoredToken();
       if (!token) {
         throw new Error('Tu sesión expiró. Inicia sesión nuevamente.');
       }
 
-      const response = await fetch(`${API_BASE_URL}/perfil.php`, {
-        method: 'POST',
-        headers: {
-          Accept: 'application/json',
-          Authorization: `Bearer ${token}`,
+      // uploadAsync (multipart nativo): el polyfill de fetch de Expo no
+      // soporta partes {uri,name,type} de FormData ("Unsupported FormDataPart").
+      const result = await uploadMultipart(
+        `${API_BASE_URL}/perfil.php`,
+        'foto_perfil',
+        prepared,
+        {
+          funcion: 'cambiar_avatar',
+          id_usuario: String(userId),
+          clave_actual: encryption.encrypt(currentPasswordForAvatar),
         },
-        body: formData,
-      });
-
-      const contentType = response.headers.get('content-type') || '';
-      const result = contentType.includes('application/json') ? await response.json() : await response.text();
+        token
+      );
       // La API responde { status, message, data: { foto_perfil } }.
       // Extraemos el nivel data para usar el nombre final generado por PHP.
       const responseData = result?.data?.data || result?.data || result;
 
-      if (!response.ok || responseData?.status === 'error' || result?.status === 'error') {
+      if (responseData?.status === 'error' || result?.status === 'error') {
         throw new Error(
           responseData?.message || result?.message
             ? responseData?.message || result?.message
@@ -593,7 +564,7 @@ const ProfileScreen = () => {
             </View>
           )}
           <View style={styles.cameraIcon}>
-            <Ionicons name="camera" size={18} color={COLORS.white} />
+            <Ionicons name="camera" size={18} color={colors.white} />
           </View>
         </TouchableOpacity>
 
@@ -606,7 +577,7 @@ const ProfileScreen = () => {
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
         {!isOnline && (
           <View style={styles.offlineBanner}>
-            <Ionicons name="cloud-offline-outline" size={18} color={COLORS.white} />
+            <Ionicons name="cloud-offline-outline" size={18} color={colors.white} />
             <Text style={styles.offlineBannerText}>
               Sin conexión a la red. Verifica tu wifi o los datos móviles.
             </Text>
@@ -618,7 +589,7 @@ const ProfileScreen = () => {
             <Text style={styles.sectionTitle}>Información Personal</Text>
             {!isEditingPersonal && (
               <TouchableOpacity style={styles.editButton} onPress={() => setIsEditingPersonal(true)}>
-                <Ionicons name="pencil" size={18} color={COLORS.primary} />
+                <Ionicons name="pencil" size={18} color={colors.primary} />
               </TouchableOpacity>
             )}
           </View>
@@ -675,7 +646,7 @@ const ProfileScreen = () => {
 
               <View style={styles.cardActions}>
                 <TouchableOpacity style={styles.saveGreenButton} onPress={handleSavePersonal}>
-                  <Ionicons name="save-outline" size={16} color={COLORS.white} style={styles.buttonIcon} />
+                  <Ionicons name="save-outline" size={16} color={colors.white} style={styles.buttonIcon} />
                   <Text style={styles.saveButtonText}>Guardar</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
@@ -690,7 +661,7 @@ const ProfileScreen = () => {
                     setIsEditingPersonal(false);
                   }}
                 >
-                  <Ionicons name="close-outline" size={16} color={COLORS.white} style={styles.buttonIcon} />
+                  <Ionicons name="close-outline" size={16} color={colors.white} style={styles.buttonIcon} />
                   <Text style={styles.cancelButtonText}>Cancelar</Text>
                 </TouchableOpacity>
               </View>
@@ -715,7 +686,7 @@ const ProfileScreen = () => {
               <Text style={styles.subSectionTitle}>Correo Electrónico</Text>
               {!isEditingEmail && (
                 <TouchableOpacity style={styles.editButton} onPress={() => setIsEditingEmail(true)}>
-                  <Ionicons name="pencil" size={18} color={COLORS.primary} />
+                  <Ionicons name="pencil" size={18} color={colors.primary} />
                 </TouchableOpacity>
               )}
             </View>
@@ -763,7 +734,7 @@ const ProfileScreen = () => {
 
                 <View style={styles.cardActions}>
                   <TouchableOpacity style={styles.saveGreenButton} onPress={handleSaveEmail}>
-                    <Ionicons name="mail-outline" size={16} color={COLORS.white} style={styles.buttonIcon} />
+                    <Ionicons name="mail-outline" size={16} color={colors.white} style={styles.buttonIcon} />
                     <Text style={styles.saveButtonText}>Actualizar Correo</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
@@ -775,7 +746,7 @@ const ProfileScreen = () => {
                       setIsEditingEmail(false);
                     }}
                   >
-                    <Ionicons name="close-outline" size={16} color={COLORS.white} style={styles.buttonIcon} />
+                    <Ionicons name="close-outline" size={16} color={colors.white} style={styles.buttonIcon} />
                     <Text style={styles.cancelButtonText}>Cancelar</Text>
                   </TouchableOpacity>
                 </View>
@@ -793,7 +764,7 @@ const ProfileScreen = () => {
               <Text style={styles.subSectionTitle}>Contraseña</Text>
               {!isEditingPassword && (
                 <TouchableOpacity style={styles.editButton} onPress={() => setIsEditingPassword(true)}>
-                  <Ionicons name="pencil" size={18} color={COLORS.primary} />
+                  <Ionicons name="pencil" size={18} color={colors.primary} />
                 </TouchableOpacity>
               )}
             </View>
@@ -845,7 +816,7 @@ const ProfileScreen = () => {
 
                 <View style={styles.cardActions}>
                   <TouchableOpacity style={styles.saveGreenButton} onPress={handleSavePassword}>
-                    <Ionicons name="lock-closed-outline" size={16} color={COLORS.white} style={styles.buttonIcon} />
+                    <Ionicons name="lock-closed-outline" size={16} color={colors.white} style={styles.buttonIcon} />
                     <Text style={styles.saveButtonText}>Actualizar Contraseña</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
@@ -858,7 +829,7 @@ const ProfileScreen = () => {
                       setIsEditingPassword(false);
                     }}
                   >
-                    <Ionicons name="close-outline" size={16} color={COLORS.white} style={styles.buttonIcon} />
+                    <Ionicons name="close-outline" size={16} color={colors.white} style={styles.buttonIcon} />
                     <Text style={styles.cancelButtonText}>Cancelar</Text>
                   </TouchableOpacity>
                 </View>
@@ -881,7 +852,7 @@ const ProfileScreen = () => {
         <View style={styles.modalOverlay}>
           <View style={styles.successModalCard}>
             <View style={styles.successIconContainer}>
-              <Ionicons name="checkmark-circle" size={56} color={COLORS.success || '#22c55e'} />
+              <Ionicons name="checkmark-circle" size={56} color={colors.success || '#22c55e'} />
             </View>
             <Text style={styles.successTitle}>Operación exitosa</Text>
             <Text style={styles.successText}>{profileSuccessMessage}</Text>
@@ -932,7 +903,7 @@ const ProfileScreen = () => {
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Cambiar Foto de Perfil</Text>
               <TouchableOpacity onPress={() => setIsPhotoModalVisible(false)}>
-                <Ionicons name="close" size={20} color={COLORS.textSecondary || '#666'} />
+                <Ionicons name="close" size={20} color={colors.textSecondary || '#666'} />
               </TouchableOpacity>
             </View>
 
@@ -961,7 +932,7 @@ const ProfileScreen = () => {
               </View>
 
               <TouchableOpacity style={styles.selectImageButton} onPress={pickImage}>
-                <Ionicons name="image-outline" size={18} color={COLORS.white} style={styles.buttonIcon} />
+                <Ionicons name="image-outline" size={18} color={colors.white} style={styles.buttonIcon} />
                 <Text style={styles.selectImageButtonText}>Seleccionar Imagen</Text>
               </TouchableOpacity>
 
@@ -972,11 +943,11 @@ const ProfileScreen = () => {
 
             <View style={styles.modalFooter}>
               <TouchableOpacity style={styles.saveGreenButton} onPress={handleSavePhoto}>
-                <Ionicons name="image-outline" size={16} color={COLORS.white} style={styles.buttonIcon} />
+                <Ionicons name="image-outline" size={16} color={colors.white} style={styles.buttonIcon} />
                 <Text style={styles.saveButtonText}>Guardar Foto</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.cancelGrayButton} onPress={() => setIsPhotoModalVisible(false)}>
-                <Ionicons name="close-outline" size={16} color={COLORS.white} style={styles.buttonIcon} />
+                <Ionicons name="close-outline" size={16} color={colors.white} style={styles.buttonIcon} />
                 <Text style={styles.cancelButtonText}>Cancelar</Text>
               </TouchableOpacity>
             </View>
@@ -987,10 +958,10 @@ const ProfileScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: colors.background,
   },
   scrollView: {
     flex: 1,
@@ -999,7 +970,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: COLORS.warning,
+    backgroundColor: colors.warning,
     paddingHorizontal: theme.spacing.md,
     paddingVertical: 10,
     marginHorizontal: theme.spacing.md,
@@ -1008,12 +979,12 @@ const styles = StyleSheet.create({
   },
   offlineBannerText: {
     flex: 1,
-    color: '#1f2937',
+    color: colors.text,
     fontSize: 13,
     fontWeight: '600',
   },
   profileHeader: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: colors.primary,
     paddingHorizontal: theme.spacing.lg,
     paddingTop: Platform.OS === 'ios' ? theme.spacing.xl : theme.spacing.lg,
     paddingBottom: theme.spacing.xl,
@@ -1030,42 +1001,42 @@ const styles = StyleSheet.create({
     width: 100,
     height: 100,
     borderRadius: 50,
-    backgroundColor: COLORS.white,
+    backgroundColor: colors.card,
     justifyContent: 'center',
     alignItems: 'center',
     ...theme.shadow.md,
   },
   avatarText: {
     ...theme.typography.h1,
-    color: COLORS.primary,
+    color: colors.primary,
   },
   cameraIcon: {
     position: 'absolute',
     right: 2,
     bottom: 2,
-    backgroundColor: COLORS.primary,
+    backgroundColor: colors.primary,
     borderRadius: 14,
     width: 28,
     height: 28,
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 2,
-    borderColor: COLORS.white,
+    borderColor: colors.white,
   },
   userName: {
     ...theme.typography.h2,
-    color: COLORS.white,
+    color: colors.white,
     marginBottom: 2,
     textAlign: 'center',
   },
   userEmail: {
     ...theme.typography.body,
-    color: COLORS.white,
+    color: colors.white,
     opacity: 0.9,
     textAlign: 'center',
   },
   infoContainer: {
-    backgroundColor: COLORS.white,
+    backgroundColor: colors.card,
     borderRadius: theme.radius.lg,
     marginHorizontal: theme.spacing.lg,
     marginTop: theme.spacing.md,
@@ -1080,35 +1051,35 @@ const styles = StyleSheet.create({
     marginBottom: theme.spacing.md,
     paddingBottom: theme.spacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.borderLight,
+    borderBottomColor: colors.borderLight,
   },
   sectionTitle: {
     ...theme.typography.h3,
-    color: COLORS.primary,
+    color: colors.primary,
   },
   subSectionTitle: {
     fontSize: 14,
     fontWeight: '600',
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
   },
   infoItem: {
     marginBottom: theme.spacing.md,
   },
   fieldContainer: {
-    backgroundColor: COLORS.background || '#F5F7FA',
+    backgroundColor: colors.background || '#F5F7FA',
     padding: theme.spacing.sm + 2,
     borderRadius: theme.radius.sm || 6,
     marginTop: 4,
   },
   infoLabel: {
     fontSize: 13,
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
     fontWeight: '600',
     marginBottom: 4,
   },
   infoValue: {
     ...theme.typography.body,
-    color: COLORS.text,
+    color: colors.text,
   },
   formGroup: {
     marginTop: 4,
@@ -1117,26 +1088,26 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   input: {
-    backgroundColor: COLORS.white,
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: COLORS.border || '#DDD',
+    borderColor: colors.border || '#DDD',
     borderRadius: theme.radius.sm || 6,
     padding: theme.spacing.sm,
     fontSize: 14,
-    color: COLORS.text,
+    color: colors.text,
   },
   inputError: {
-    borderColor: '#DC3545',
+    borderColor: colors.danger,
   },
   errorText: {
-    color: '#DC3545',
+    color: colors.danger,
     fontSize: 11,
     marginTop: 3,
     fontStyle: 'italic',
   },
   disabledInput: {
-    backgroundColor: '#E9ECEF',
-    color: '#6C757D',
+    backgroundColor: colors.lightGray,
+    color: colors.textSecondary,
   },
   editButton: {
     padding: 6,
@@ -1145,7 +1116,7 @@ const styles = StyleSheet.create({
     marginBottom: theme.spacing.lg,
     paddingBottom: theme.spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.borderLight,
+    borderBottomColor: colors.borderLight,
   },
   accountSubSectionLast: {
     marginBottom: theme.spacing.sm,
@@ -1158,21 +1129,28 @@ const styles = StyleSheet.create({
   },
   cardActions: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     marginTop: theme.spacing.sm,
+    gap: 10,
   },
   saveGreenButton: {
     flexDirection: 'row',
+    flexGrow: 1,
+    flexShrink: 1,
+    justifyContent: 'center',
     backgroundColor: '#28A745',
     paddingVertical: 10,
     paddingHorizontal: 16,
     borderRadius: 6,
     alignItems: 'center',
-    marginRight: 10,
   },
   cancelGrayButton: {
     flexDirection: 'row',
-    backgroundColor: '#6C757D',
+    flexGrow: 1,
+    flexShrink: 1,
+    justifyContent: 'center',
+    backgroundColor: colors.gray,
     paddingVertical: 10,
     paddingHorizontal: 16,
     borderRadius: 6,
@@ -1182,12 +1160,12 @@ const styles = StyleSheet.create({
     marginRight: 6,
   },
   saveButtonText: {
-    color: COLORS.white,
+    color: colors.white,
     fontSize: 14,
     fontWeight: 'bold',
   },
   cancelButtonText: {
-    color: COLORS.white,
+    color: colors.white,
     fontSize: 14,
     fontWeight: 'bold',
   },
@@ -1201,7 +1179,7 @@ const styles = StyleSheet.create({
   modalCard: {
     width: '100%',
     maxWidth: 380,
-    backgroundColor: COLORS.white,
+    backgroundColor: colors.card,
     borderRadius: 12,
     padding: theme.spacing.lg,
     ...theme.shadow.lg,
@@ -1212,12 +1190,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingBottom: theme.spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.borderLight,
+    borderBottomColor: colors.borderLight,
   },
   modalTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: COLORS.primary,
+    color: colors.primary,
   },
   modalBody: {
     alignItems: 'center',
@@ -1235,16 +1213,16 @@ const styles = StyleSheet.create({
     width: 110,
     height: 110,
     borderRadius: 55,
-    backgroundColor: '#F0F4F8',
+    backgroundColor: colors.lightGray,
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: colors.border,
   },
   modalAvatarText: {
     fontSize: 40,
     fontWeight: 'bold',
-    color: COLORS.primary,
+    color: colors.primary,
   },
   selectImageButton: {
     flexDirection: 'row',
@@ -1256,13 +1234,13 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   selectImageButtonText: {
-    color: COLORS.white,
+    color: colors.white,
     fontSize: 14,
     fontWeight: '600',
   },
   modalSubtext: {
     fontSize: 11,
-    color: COLORS.textSecondary || '#718096',
+    color: colors.textSecondary || '#718096',
     textAlign: 'center',
   },
   modalFooter: {
@@ -1271,12 +1249,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingTop: theme.spacing.md,
     borderTopWidth: 1,
-    borderTopColor: COLORS.borderLight,
+    borderTopColor: colors.borderLight,
   },
   successModalCard: {
     width: '100%',
     maxWidth: 360,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.card,
     borderRadius: 18,
     padding: 24,
     alignItems: 'center',
@@ -1294,11 +1272,11 @@ const styles = StyleSheet.create({
   successTitle: {
     fontSize: 22,
     fontWeight: '700',
-    color: '#1F2937',
+    color: colors.text,
     marginBottom: 8,
   },
   successText: {
-    color: '#4B5563',
+    color: colors.textSecondary,
     fontSize: 15,
     textAlign: 'center',
     lineHeight: 22,
@@ -1312,14 +1290,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   successPrimaryText: {
-    color: '#FFFFFF',
+    color: colors.white,
     fontWeight: '700',
     fontSize: 15,
   },
   errorModalCard: {
     width: '100%',
     maxWidth: 360,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.card,
     borderRadius: 18,
     padding: 24,
     alignItems: 'center',
@@ -1337,11 +1315,11 @@ const styles = StyleSheet.create({
   errorTitle: {
     fontSize: 22,
     fontWeight: '700',
-    color: '#1F2937',
+    color: colors.text,
     marginBottom: 8,
   },
   errorTextModal: {
-    color: '#4B5563',
+    color: colors.textSecondary,
     fontSize: 15,
     textAlign: 'center',
     lineHeight: 22,
@@ -1355,7 +1333,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   errorPrimaryText: {
-    color: '#FFFFFF',
+    color: colors.white,
     fontWeight: '700',
     fontSize: 15,
   },

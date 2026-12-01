@@ -1,9 +1,11 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
-import COLORS from '../../constants/colors';
 import theme from '../../constants/theme';
+import { useTheme } from '../../context/ThemeContext';
 
 const ProductsScreen = () => {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   return (
     <ScrollView style={styles.container}>
       <View style={styles.content}>
@@ -19,10 +21,10 @@ const ProductsScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: colors.background,
   },
   content: {
     flex: 1,
@@ -30,16 +32,16 @@ const styles = StyleSheet.create({
   },
   title: {
     ...theme.typography.h1,
-    color: COLORS.primary,
+    color: colors.primary,
     marginBottom: theme.spacing.sm,
   },
   subtitle: {
     ...theme.typography.body,
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
     marginBottom: theme.spacing.xl,
   },
   card: {
-    backgroundColor: COLORS.white,
+    backgroundColor: colors.card,
     borderRadius: theme.radius.md,
     padding: theme.spacing.lg,
     marginBottom: theme.spacing.lg,
@@ -47,12 +49,12 @@ const styles = StyleSheet.create({
   },
   cardText: {
     ...theme.typography.body,
-    color: COLORS.text,
+    color: colors.text,
     marginBottom: theme.spacing.sm,
   },
   cardHint: {
     ...theme.typography.small,
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
     fontStyle: 'italic',
   },
 });

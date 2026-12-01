@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 import { View, Text, StyleSheet } from 'react-native';
@@ -8,31 +8,11 @@ import CartScreen from '../screens/main/CartScreen';
 import PedidosScreen from '../screens/main/PedidosScreen';
 import ProfileScreen from '../screens/main/ProfileScreen';
 import MenuScreen from '../screens/main/MenuScreen';
-import COLORS from '../constants/colors';
-import theme from '../constants/theme';
-
-// Desactivar animaciones para no depender de Reanimated
-const tabBarOptions = {
-  keyboardHidesTabBar: true,
-  tabBarHideOnKeyboard: true,
-  tabBarActiveTintColor: COLORS.primary,
-  tabBarInactiveTintColor: 'gray',
-  headerShown: false,
-  tabBarShowLabel: false,
-  tabBarStyle: {
-    display: 'flex',
-    borderTopWidth: 1,
-    borderTopColor: '#e0e0e0',
-    backgroundColor: '#fff',
-    height: 60,
-    paddingBottom: 5,
-    paddingTop: 5,
-  },
-};
+import { useTheme } from '../context/ThemeContext';
 
 const Tab = createBottomTabNavigator();
 
-const CartIconWithBadge = ({ focused, color, size }) => {
+const CartIconWithBadge = ({ focused, color, size, badgeBorderColor }) => {
   const { getItemCount } = useCart();
   const itemCount = getItemCount();
 
@@ -47,8 +27,8 @@ const CartIconWithBadge = ({ focused, color, size }) => {
         <View style={[
           styles.badge,
           {
-            backgroundColor: COLORS.danger,
-            borderColor: focused ? COLORS.background : COLORS.white
+            backgroundColor: '#DC3545',
+            borderColor: badgeBorderColor
           }
         ]}>
           <Text style={styles.badgeText}>
@@ -62,6 +42,25 @@ const CartIconWithBadge = ({ focused, color, size }) => {
 
 const BottomTabNavigator = () => {
   const [menuVisible, setMenuVisible] = useState(false);
+  const { colors, isDark } = useTheme();
+
+  const tabBarOptions = useMemo(() => ({
+    keyboardHidesTabBar: true,
+    tabBarHideOnKeyboard: true,
+    tabBarActiveTintColor: colors.primary,
+    tabBarInactiveTintColor: colors.textSecondary,
+    headerShown: false,
+    tabBarShowLabel: false,
+    tabBarStyle: {
+      display: 'flex',
+      borderTopWidth: 1,
+      borderTopColor: colors.border,
+      backgroundColor: colors.card,
+      height: 60,
+      paddingBottom: 5,
+      paddingTop: 5,
+    },
+  }), [colors]);
 
   return (
     <>
@@ -87,7 +86,7 @@ const BottomTabNavigator = () => {
                 />
               );
             } else if (route.name === 'Carrito') {
-              return <CartIconWithBadge focused={focused} color={color} size={iconSize} />;
+              return <CartIconWithBadge focused={focused} color={color} size={iconSize} badgeBorderColor={colors.card} />;
             } else if (route.name === 'Perfil') {
               return (
                 <Ionicons
@@ -131,7 +130,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
   },
   badgeText: {
-    color: COLORS.white,
+    color: '#FFFFFF',
     fontSize: 10,
     fontWeight: 'bold',
   },

@@ -1,10 +1,10 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState, useMemo } from 'react';
 import { View, Text, StyleSheet, FlatList, Image, TouchableOpacity, TextInput, Alert, ActivityIndicator, Modal } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSelector } from 'react-redux';
 import { useCart } from '../../hooks/useCart';
-import COLORS from '../../constants/colors';
+import { useTheme } from '../../context/ThemeContext';
 import theme from '../../constants/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { encryption } from '../../utils/encryption';
@@ -59,6 +59,8 @@ const getOrderProducts = (cartItems) => {
 };
 
 const CartQuantityInput = ({ quantity, disabled, onCommit }) => {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [draft, setDraft] = useState(String(quantity));
 
   useEffect(() => {
@@ -88,6 +90,8 @@ const CartQuantityInput = ({ quantity, disabled, onCommit }) => {
 
 const CartScreen = () => {
   const navigation = useNavigation();
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const {
     items,
     total,
@@ -307,8 +311,8 @@ const CartScreen = () => {
               onError={(error) => console.log('Error loading cart item image:', error.nativeEvent.error)}
             />
           ) : (
-            <View style={[styles.itemImage, { backgroundColor: COLORS.lightGray, justifyContent: 'center', alignItems: 'center' }]}>
-              <Ionicons name="image-outline" size={24} color={COLORS.primary} />
+            <View style={[styles.itemImage, { backgroundColor: colors.lightGray, justifyContent: 'center', alignItems: 'center' }]}>
+              <Ionicons name="image-outline" size={24} color={colors.primary} />
             </View>
           )}
         </View>
@@ -326,7 +330,7 @@ const CartScreen = () => {
                 <Ionicons 
                   name="remove" 
                   size={16} 
-                  color={item.quantity <= 1 ? COLORS.gray : COLORS.primary} 
+                  color={item.quantity <= 1 ? colors.gray : colors.primary} 
                 />
               </TouchableOpacity>
               
@@ -342,7 +346,7 @@ const CartScreen = () => {
                 disabled={isMutating}
                 activeOpacity={0.7}
               >
-                <Ionicons name="add" size={16} color={COLORS.primary} />
+                <Ionicons name="add" size={16} color={colors.primary} />
               </TouchableOpacity>
             </View>
             <Text style={styles.itemTotal}>${(item.price * item.quantity).toFixed(2)}</Text>
@@ -353,7 +357,7 @@ const CartScreen = () => {
           onPress={() => handleRemoveFromCart(item.cartItemId)}
           disabled={isMutating}
         >
-          <Ionicons name="trash-outline" size={20} color={COLORS.danger} />
+          <Ionicons name="trash-outline" size={20} color={colors.danger} />
         </TouchableOpacity>
       </View>
     );
@@ -362,7 +366,7 @@ const CartScreen = () => {
   if (isLoading && items.length === 0) {
     return (
       <View style={styles.emptyContainer}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
+        <ActivityIndicator size="large" color={colors.primary} />
         <Text style={styles.emptySubtext}>Cargando tu carrito...</Text>
       </View>
     );
@@ -371,7 +375,7 @@ const CartScreen = () => {
   if (error && items.length === 0 && !successModalVisible) {
     return (
       <View style={styles.emptyContainer}>
-        <Ionicons name="cloud-offline-outline" size={54} color={COLORS.danger} />
+        <Ionicons name="cloud-offline-outline" size={54} color={colors.danger} />
         <Text style={styles.emptyText}>No se pudo cargar el carrito</Text>
         <Text style={styles.emptySubtext}>{error}</Text>
         <TouchableOpacity style={styles.retryButton} onPress={() => refreshCart().catch(() => {})}>
@@ -384,7 +388,7 @@ const CartScreen = () => {
   if (items.length === 0 && !successModalVisible) {
     return (
       <View style={styles.emptyContainer}>
-        <Ionicons name="cart-outline" size={64} color={COLORS.primary} />
+        <Ionicons name="cart-outline" size={64} color={colors.primary} />
         <Text style={styles.emptyText}>Tu carrito está vacío</Text>
         <Text style={styles.emptySubtext}>Añade productos para comenzar a comprar</Text>
       </View>
@@ -396,10 +400,6 @@ const CartScreen = () => {
       <SafeAreaView style={styles.container} edges={['top']}>
         <View style={styles.header}>
           <Text style={styles.title}>Mi Carrito</Text>
-          <TouchableOpacity onPress={handleClearCart} style={styles.clearButton} disabled={isMutating}>
-            <Ionicons name="trash-outline" size={21} color={COLORS.white} style={{marginRight: 5}} />
-            <Text style={{ color: COLORS.white, fontSize: 16 }}>Vaciar</Text>
-          </TouchableOpacity>
         </View>
 
         {error ? (
@@ -421,20 +421,29 @@ const CartScreen = () => {
 
         <View style={styles.footer}>
           <View style={styles.totalContainer}>
-            <Text style={styles.totalText}>Total:</Text>
+            <Text style={styles.totalText}>Total (USD):</Text>
             <Text style={styles.totalAmount}>${total.toFixed(2)}</Text>
           </View>
-          <TouchableOpacity
-            style={[styles.checkoutButton, isCreatingOrder && styles.checkoutButtonDisabled]}
-            onPress={handleCreateOrder}
-            disabled={isCreatingOrder || isMutating || isLoading}
-          >
-            {isCreatingOrder ? (
-              <ActivityIndicator color={COLORS.white} size="small" />
-            ) : (
-              <Text style={styles.checkoutButtonText}>Generar Pedido</Text>
-            )}
-          </TouchableOpacity>
+          <View style={styles.footerActions}>
+            <TouchableOpacity
+              style={[styles.clearCartButton, isMutating && styles.checkoutButtonDisabled]}
+              onPress={handleClearCart}
+              disabled={isMutating}
+            >
+              <Text style={styles.clearCartButtonText}>Vaciar carrito</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.checkoutButton, isCreatingOrder && styles.checkoutButtonDisabled]}
+              onPress={handleCreateOrder}
+              disabled={isCreatingOrder || isMutating || isLoading}
+            >
+              {isCreatingOrder ? (
+                <ActivityIndicator color={colors.white} size="small" />
+              ) : (
+                <Text style={styles.checkoutButtonText}>Generar Pedido</Text>
+              )}
+            </TouchableOpacity>
+          </View>
         </View>
       </SafeAreaView>
 
@@ -446,7 +455,7 @@ const CartScreen = () => {
       >
         <View style={styles.modalOverlay}>
           <View style={styles.successModalCard}>
-            <Ionicons name="checkmark-circle" size={52} color={COLORS.success || '#22c55e'} />
+            <Ionicons name="checkmark-circle" size={52} color={colors.success || '#22c55e'} />
             <Text style={styles.successTitle}>Pedido generado</Text>
             <Text style={styles.successText}>
               Enhorabuena Estimado Usuario su pedido acaba de ser generado correctamente, puede pagar el pedido en la seccion de Pedidos.
@@ -480,31 +489,31 @@ const CartScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: colors.background,
   },
   emptyContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     padding: theme.spacing.lg,
-    backgroundColor: COLORS.background,
+    backgroundColor: colors.background,
   },
   emptyText: {
     ...theme.typography.h2,
-    color: COLORS.primary,
+    color: colors.primary,
     marginTop: theme.spacing.lg,
     marginBottom: theme.spacing.sm,
   },
   emptySubtext: {
     ...theme.typography.body,
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
     textAlign: 'center',
   },
   header: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: colors.primary,
     padding: theme.spacing.lg,
     borderBottomLeftRadius: 20,
     borderBottomRightRadius: 20,
@@ -518,7 +527,7 @@ const styles = StyleSheet.create({
   },
   title: {
     ...theme.typography.h2,
-    color: COLORS.white,
+    color: colors.white,
     fontWeight: 'bold',
     textAlign: 'center',
   },
@@ -537,7 +546,7 @@ const styles = StyleSheet.create({
   },
   cartItem: {
     flexDirection: 'row',
-    backgroundColor: COLORS.white,
+    backgroundColor: colors.card,
     borderRadius: 8,
     padding: theme.spacing.md,
     marginBottom: theme.spacing.md,
@@ -564,12 +573,12 @@ const styles = StyleSheet.create({
   },
   itemName: {
     ...theme.typography.subtitle,
-    color: COLORS.text,
+    color: colors.text,
     marginBottom: 4,
   },
   itemPrice: {
     ...theme.typography.body,
-    color: COLORS.primary,
+    color: colors.primary,
     marginBottom: 4,
   },
   quantityContainer: {
@@ -582,7 +591,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: colors.border,
     borderRadius: 4,
   },
   quantityButton: {
@@ -601,12 +610,12 @@ const styles = StyleSheet.create({
     padding: 4,
     borderLeftWidth: 1,
     borderRightWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: colors.border,
     ...theme.typography.body,
   },
   itemTotal: {
     ...theme.typography.bodyBold,
-    color: COLORS.primary,
+    color: colors.primary,
   },
   removeButton: {
     justifyContent: 'center',
@@ -615,8 +624,8 @@ const styles = StyleSheet.create({
   footer: {
     padding: theme.spacing.lg,
     borderTopWidth: 1,
-    borderTopColor: COLORS.lightGray,
-    backgroundColor: COLORS.white,
+    borderTopColor: colors.lightGray,
+    backgroundColor: colors.card,
     elevation: 10,
     zIndex: 10,
     shadowColor: '#000',
@@ -631,14 +640,33 @@ const styles = StyleSheet.create({
   },
   totalText: {
     ...theme.typography.h3,
-    color: COLORS.text,
+    color: colors.text,
   },
   totalAmount: {
     ...theme.typography.h2,
-    color: COLORS.primary,
+    color: colors.primary,
+  },
+  footerActions: {
+    flexDirection: 'row',
+    gap: theme.spacing.sm,
+  },
+  clearCartButton: {
+    flex: 1,
+    backgroundColor: colors.lightGray,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 8,
+    padding: theme.spacing.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  clearCartButtonText: {
+    ...theme.typography.bodyBold,
+    color: colors.text,
   },
   checkoutButton: {
-    backgroundColor: COLORS.primary,
+    flex: 1,
+    backgroundColor: colors.primary,
     borderRadius: 8,
     padding: theme.spacing.md,
     alignItems: 'center',
@@ -648,36 +676,36 @@ const styles = StyleSheet.create({
   },
   checkoutButtonText: {
     ...theme.typography.button,
-    color: COLORS.white,
+    color: colors.white,
   },
   retryButton: {
     marginTop: theme.spacing.md,
-    backgroundColor: COLORS.primary,
+    backgroundColor: colors.primary,
     paddingHorizontal: theme.spacing.lg,
     paddingVertical: theme.spacing.sm,
     borderRadius: 8,
   },
   retryButtonText: {
-    color: COLORS.white,
+    color: colors.white,
     fontWeight: '600',
   },
   errorBanner: {
     marginHorizontal: theme.spacing.md,
     padding: theme.spacing.sm,
-    backgroundColor: '#fee2e2',
+    backgroundColor: colors.danger + '22',
     borderRadius: 8,
   },
   errorBannerText: {
-    color: COLORS.danger,
+    color: colors.danger,
   },
   retryLink: {
     marginTop: 4,
-    color: COLORS.primary,
+    color: colors.primary,
     fontWeight: '600',
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    backgroundColor: colors.overlay,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
@@ -685,7 +713,7 @@ const styles = StyleSheet.create({
   successModalCard: {
     width: '100%',
     maxWidth: 420,
-    backgroundColor: '#fff',
+    backgroundColor: colors.card,
     borderRadius: 20,
     padding: 24,
     alignItems: 'center',
@@ -699,21 +727,21 @@ const styles = StyleSheet.create({
     marginTop: 12,
     fontSize: 24,
     fontWeight: '700',
-    color: COLORS.primary,
+    color: colors.primary,
     textAlign: 'center',
   },
   successText: {
     marginTop: 12,
     fontSize: 15,
     lineHeight: 22,
-    color: COLORS.text,
+    color: colors.text,
     textAlign: 'center',
   },
   successNote: {
     marginTop: 12,
     fontSize: 13,
     lineHeight: 20,
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
     textAlign: 'center',
   },
   successActions: {
@@ -722,24 +750,24 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   successPrimaryButton: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: colors.primary,
     borderRadius: 10,
     paddingVertical: 12,
     alignItems: 'center',
   },
   successPrimaryText: {
-    color: COLORS.white,
+    color: colors.white,
     fontWeight: '700',
     fontSize: 15,
   },
   successSecondaryButton: {
-    backgroundColor: '#F3F4F6',
+    backgroundColor: colors.lightGray,
     borderRadius: 10,
     paddingVertical: 12,
     alignItems: 'center',
   },
   successSecondaryText: {
-    color: COLORS.text,
+    color: colors.text,
     fontWeight: '600',
     fontSize: 15,
   },

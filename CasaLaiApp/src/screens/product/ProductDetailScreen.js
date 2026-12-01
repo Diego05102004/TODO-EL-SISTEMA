@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo} from 'react';
 import {
   View,
   Text,
@@ -13,12 +13,12 @@ import {
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchProductById } from '../../redux/slices/productSlice';
 import { useCart } from '../../hooks/useCart';
-import COLORS from '../../constants/colors';
 import theme from '../../constants/theme';
 import ScreenWithHeader from '../../components/common/ScreenWithHeader';
 import ProductCard from '../../components/ProductCard';
 import { Ionicons } from '@expo/vector-icons';
 import { buildProductImageUrl } from '../../config/apiConfig';
+import { useTheme } from '../../context/ThemeContext';
 
 const { width } = Dimensions.get('window');
 
@@ -51,6 +51,8 @@ const relatedProducts = [
 ];
 
 const ProductDetailScreen = ({ route, navigation }) => {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const { productId } = route.params;
   const [quantity, setQuantity] = useState(1);
   const dispatch = useDispatch();
@@ -136,14 +138,14 @@ const ProductDetailScreen = ({ route, navigation }) => {
                 style={styles.quantityButton}
                 onPress={() => setQuantity(Math.max(1, quantity - 1))}
               >
-                <Ionicons name="remove" size={20} color={COLORS.primary} />
+                <Ionicons name="remove" size={20} color={colors.primary} />
               </TouchableOpacity>
               <Text style={styles.quantityText}>{quantity}</Text>
               <TouchableOpacity 
                 style={styles.quantityButton}
                 onPress={() => setQuantity(quantity + 1)}
               >
-                <Ionicons name="add" size={20} color={COLORS.primary} />
+                <Ionicons name="add" size={20} color={colors.primary} />
               </TouchableOpacity>
             </View>
           </View>
@@ -154,7 +156,7 @@ const ProductDetailScreen = ({ route, navigation }) => {
             onPress={handleAddToCart}
             disabled={isMutating}
           >
-            <Ionicons name="cart" size={20} color={COLORS.white} style={styles.cartIcon} />
+            <Ionicons name="cart" size={20} color={colors.white} style={styles.cartIcon} />
             <Text style={styles.addToCartText}>Añadir al carrito</Text>
             <Text style={styles.addToCartPrice}>${(product.price * quantity).toFixed(2)}</Text>
           </TouchableOpacity>
@@ -177,10 +179,10 @@ const ProductDetailScreen = ({ route, navigation }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: colors.background,
   },
   loadingContainer: {
     flex: 1,
@@ -191,7 +193,7 @@ const styles = StyleSheet.create({
   imageContainer: {
     width: '100%',
     height: 300,
-    backgroundColor: COLORS.white,
+    backgroundColor: colors.card,
     justifyContent: 'center',
     alignItems: 'center',
     ...theme.shadow.sm,
@@ -202,7 +204,7 @@ const styles = StyleSheet.create({
   },
   detailsContainer: {
     padding: 20,
-    backgroundColor: COLORS.white,
+    backgroundColor: colors.card,
     marginBottom: 10,
     ...theme.shadow.sm,
   },
@@ -210,7 +212,7 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: 'bold',
     marginBottom: 10,
-    color: COLORS.darkGray,
+    color: colors.darkGray,
   },
   priceContainer: {
     flexDirection: 'row',
@@ -220,18 +222,18 @@ const styles = StyleSheet.create({
   price: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: COLORS.primary,
+    color: colors.primary,
     marginRight: 10,
   },
   originalPrice: {
     fontSize: 18,
-    color: COLORS.gray,
+    color: colors.gray,
     textDecorationLine: 'line-through',
     marginRight: 10,
   },
   discount: {
-    backgroundColor: COLORS.dangerLight,
-    color: COLORS.danger,
+    backgroundColor: colors.dangerLight,
+    color: colors.danger,
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 10,
@@ -243,11 +245,11 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     marginTop: 20,
     marginBottom: 10,
-    color: COLORS.darkGray,
+    color: colors.darkGray,
   },
   description: {
     fontSize: 16,
-    color: COLORS.gray,
+    color: colors.gray,
     lineHeight: 24,
   },
   quantityContainer: {
@@ -260,12 +262,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: COLORS.lightGray,
+    borderColor: colors.lightGray,
     borderRadius: 8,
   },
   quantityButton: {
     padding: 10,
-    backgroundColor: COLORS.lightGray,
+    backgroundColor: colors.lightGray,
   },
   quantityText: {
     width: 40,
@@ -275,7 +277,7 @@ const styles = StyleSheet.create({
   },
   addToCartButton: {
     flexDirection: 'row',
-    backgroundColor: COLORS.primary,
+    backgroundColor: colors.primary,
     borderRadius: 8,
     padding: 15,
     alignItems: 'center',
@@ -284,7 +286,7 @@ const styles = StyleSheet.create({
     ...theme.shadow.sm,
   },
   addToCartText: {
-    color: COLORS.white,
+    color: colors.white,
     fontSize: 16,
     fontWeight: 'bold',
     marginLeft: 10,
@@ -294,13 +296,13 @@ const styles = StyleSheet.create({
     marginRight: 5,
   },
   addToCartPrice: {
-    color: COLORS.white,
+    color: colors.white,
     fontSize: 16,
     fontWeight: 'bold',
   },
   relatedProductsContainer: {
     padding: 20,
-    backgroundColor: COLORS.white,
+    backgroundColor: colors.card,
     marginTop: 10,
     ...theme.shadow.sm,
   },

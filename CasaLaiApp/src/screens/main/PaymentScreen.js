@@ -14,8 +14,11 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import COLORS from '../../constants/colors';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTheme } from '../../context/ThemeContext';
 import { API_BASE_URL, PAGOS_IMAGE_STORAGE_PATH, buildPaymentImageUrl } from '../../config/apiConfig';
+import { getTasaDolar } from '../../utils/tasa';
+import { prepareImageForUpload, uploadMultipart } from '../../utils/imageUpload';
 import { getStoredToken } from '../../utils/jwt';
 import { InvocarMetodo } from '../../utils/comunicadorApi';
 import { BANCOS_VENEZUELA, limpiarCampoPago, validarFormularioPago, parsearNumeroFormateado } from '../../validation/pagoValidation';
@@ -25,6 +28,17 @@ const PAYMENT_METHOD_ORDER = ['Pago Movil', 'Transferencia', 'Zelle'];
 
 const formatCurrency = (value) => {
   const numericValue = Number(value || 0);
+  // Los montos del pedido están expresados en dólares (divisas).
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 2,
+  }).format(numericValue);
+};
+
+const formatBolivares = (valueUsd, tasa) => {
+  const numericValue = Number(valueUsd || 0) * Number(tasa || 0);
+  if (!numericValue) return null;
   return new Intl.NumberFormat('es-VE', {
     style: 'currency',
     currency: 'VES',
@@ -85,27 +99,67 @@ const buildMethodMap = (accounts) => {
   return grouped;
 };
 
-const getPaymentFormFields = (method, cuenta, total) => {
-  const baseAmount = Number(total || 0);
+// Datos de la cuenta destino que se le muestran al cliente según el método.
+const getAccountDisplayRows = (method, cuenta) => {
+  if (!cuenta) return [];
+  switch (method) {
+    case 'Pago Movil':
+      return [
+        cuenta.nombre_banco ? { label: 'Banco', value: cuenta.nombre_banco } : null,
+        cuenta.telefono_cuenta ? { label: 'Teléfono', value: cuenta.telefono_cuenta } : null,
+        cuenta.rif_cuenta ? { label: 'RIF / Cédula', value: cuenta.rif_cuenta } : null,
+      ].filter(Boolean);
+    case 'Transferencia':
+      return [
+        cuenta.numero_cuenta ? { label: 'Cuenta', value: cuenta.numero_cuenta } : null,
+        cuenta.rif_cuenta ? { label: 'RIF / Cédula', value: cuenta.rif_cuenta } : null,
+        cuenta.nombre_banco ? { label: 'Banco', value: cuenta.nombre_banco } : null,
+      ].filter(Boolean);
+    case 'Zelle':
+      return [
+        cuenta.correo_cuenta ? { label: 'Correo electrónico', value: cuenta.correo_cuenta } : null,
+        cuenta.telefono_cuenta ? { label: 'Teléfono', value: cuenta.telefono_cuenta } : null,
+      ].filter(Boolean);
+    default:
+      return [];
+  }
+};
+
+// El monto se pide en bolívares para Pago Movil/Transferencia y en dólares para Zelle.
+const getExpectedAmount = (method, totalUsd, tasa) => {
+  const usd = Number(totalUsd || 0);
+  if (method === 'Zelle') return usd;
+  const rate = Number(tasa || 0);
+  return rate > 0 ? usd * rate : usd;
+};
+
+const getAmountCurrencyLabel = (method) => (method === 'Zelle' ? 'USD' : 'Bs');
+
+const getPaymentFormFields = (method, cuenta, totalUsd, tasa) => {
+  const expected = getExpectedAmount(method, totalUsd, tasa).toFixed(2);
+  const currency = getAmountCurrencyLabel(method);
 
   switch (method) {
     case 'Pago Movil':
       return [
+        { key: 'banco_origen', label: 'Banco del pagador', placeholder: 'Seleccione un banco', keyboardType: 'default', maxLength: 50 },
         { key: 'referencia', label: 'Referencia', placeholder: 'Ej. 123456', keyboardType: 'number-pad', maxLength: 20 },
-        { key: 'telefono', label: 'Teléfono del remitente', placeholder: 'Formato: 0400-000-0000', keyboardType: 'phone-pad', maxLength: 15 },
-        { key: 'monto', label: 'Monto pagado', placeholder: String(baseAmount.toFixed(2)), keyboardType: 'decimal-pad' },
+        { key: 'telefono', label: 'Teléfono del pagador', placeholder: 'Formato: 0400-000-0000', keyboardType: 'phone-pad', maxLength: 15 },
+        { key: 'rif_cedula', label: 'RIF o cédula del pagador', placeholder: 'Ej. V-12345678 o 12345678', keyboardType: 'default', maxLength: 20 },
+        { key: 'monto', label: `Monto a pagar (${currency})`, placeholder: expected, keyboardType: 'decimal-pad' },
       ];
     case 'Transferencia':
       return [
-        { key: 'banco_origen', label: 'Banco de origen', placeholder: 'Ej. Banesco', keyboardType: 'default', maxLength: 50 },
+        { key: 'banco_origen', label: 'Banco del pagador', placeholder: 'Ej. Banesco', keyboardType: 'default', maxLength: 50 },
+        { key: 'rif_cedula', label: 'RIF o cédula del titular', placeholder: 'Ej. V-12345678 o 12345678', keyboardType: 'default', maxLength: 20 },
         { key: 'referencia', label: 'Referencia', placeholder: 'Ej. 123456', keyboardType: 'number-pad', maxLength: 30 },
-        { key: 'monto', label: 'Monto transferido', placeholder: String(baseAmount.toFixed(2)), keyboardType: 'decimal-pad' },
+        { key: 'monto', label: `Monto a pagar (${currency})`, placeholder: expected, keyboardType: 'decimal-pad' },
       ];
     case 'Zelle':
       return [
-        { key: 'remitente', label: 'Nombre del remitente', placeholder: 'Ej. Ana García', keyboardType: 'default', maxLength: 80 },
-        { key: 'referencia', label: 'Referencia', placeholder: 'Ej. 123456', keyboardType: 'number-pad', maxLength: 30 },
-        { key: 'monto', label: 'Monto enviado', placeholder: String(baseAmount.toFixed(2)), keyboardType: 'decimal-pad' },
+        { key: 'remitente', label: 'Nombre del titular de Zelle', placeholder: 'Ej. Ana García', keyboardType: 'default', maxLength: 80 },
+        { key: 'referencia', label: 'Referencia', placeholder: 'Ej. ZL-123456 o ABC123', keyboardType: 'default', maxLength: 30, alphanumeric: true },
+        { key: 'monto', label: `Monto a pagar (${currency})`, placeholder: expected, keyboardType: 'decimal-pad' },
       ];
     default:
       return [];
@@ -115,8 +169,13 @@ const getPaymentFormFields = (method, cuenta, total) => {
 
 const PaymentScreen = () => {
   const navigation = useNavigation();
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const route = useRoute();
+  const insets = useSafeAreaInsets();
   const pedido = route.params?.pedido || null;
+
+  const [tasaDolar, setTasaDolar] = useState(null);
 
   const [cuentas, setCuentas] = useState([]);
   const [selectedMethod, setSelectedMethod] = useState('');
@@ -130,6 +189,7 @@ const PaymentScreen = () => {
     monto: '',
     telefono: '',
     banco_origen: '',
+    rif_cedula: '',
     remitente: '',
     comprobante: '',
     comprobanteName: '',
@@ -140,7 +200,16 @@ const PaymentScreen = () => {
 
   const methodGroups = useMemo(() => buildMethodMap(cuentas), [cuentas]);
   const availableMethods = PAYMENT_METHOD_ORDER.filter((method) => (methodGroups[method]?.length || 0) > 0);
-  const paymentFormFields = useMemo(() => getPaymentFormFields(selectedMethod, selectedCuenta, pedido?.total || pedido?.monto || 0), [selectedMethod, selectedCuenta, pedido]);
+  const paymentFormFields = useMemo(
+    () => getPaymentFormFields(selectedMethod, selectedCuenta, pedido?.total || pedido?.monto || 0, tasaDolar),
+    [selectedMethod, selectedCuenta, pedido, tasaDolar]
+  );
+
+  useEffect(() => {
+    getTasaDolar().then((tasa) => {
+      if (tasa) setTasaDolar(tasa);
+    });
+  }, []);
 
   useEffect(() => {
     const obtenerCuentas = async () => {
@@ -181,13 +250,20 @@ const PaymentScreen = () => {
   }, [selectedMethod, methodGroups, selectedCuenta]);
 
   const resetPaymentForm = () => {
-    const defaultAmount = String((pedido?.total || pedido?.monto || 0).toFixed(2));
+    // El monto esperado depende del método: Bs para Pago Movil/Transferencia,
+    // USD para Zelle.
+    const defaultAmount = getExpectedAmount(
+      selectedMethod,
+      pedido?.total || pedido?.monto || 0,
+      tasaDolar
+    ).toFixed(2);
 
     setPaymentForm({
       referencia: '',
       monto: defaultAmount,
       telefono: '',
       banco_origen: '',
+      rif_cedula: '',
       remitente: '',
       comprobante: '',
       comprobanteName: '',
@@ -253,7 +329,7 @@ const PaymentScreen = () => {
     }
 
     // Ejecución de la validación exportada desde src/validation/pagoValidation.js
-    const erroresValidacion = validarFormularioPago(paymentForm, selectedMethod, pedido);
+    const erroresValidacion = validarFormularioPago(paymentForm, selectedMethod, pedido, tasaDolar);
     setValidationErrors(erroresValidacion);
     if (erroresValidacion.length > 0) {
       return;
@@ -272,77 +348,61 @@ const PaymentScreen = () => {
     const montoNum = parsearNumeroFormateado(paymentForm.monto);
     const refClean = paymentForm.referencia.trim();
 
+    // El backend registra el monto siempre en bolívares: para Zelle el
+    // usuario ingresa en USD y aquí se convierte con la tasa BCV.
+    const tasaEnvio = Number(tasaDolar || 0);
+    if (selectedMethod === 'Zelle' && tasaEnvio <= 0) {
+      Alert.alert('Tasa no disponible', 'No se pudo obtener la tasa de cambio para convertir el pago a bolívares. Verifica tu conexión e intenta nuevamente.');
+      setIsSubmitting(false);
+      return;
+    }
+    const montoBs = selectedMethod === 'Zelle' ? montoNum * tasaEnvio : montoNum;
+
     let detalleObservaciones = '';
     if (selectedMethod === 'Pago Movil') {
-      detalleObservaciones = `Tel. Pagador: ${paymentForm.telefono.trim()}`;
+      detalleObservaciones = `Banco Pagador: ${paymentForm.banco_origen.trim()} | Tel. Pagador: ${paymentForm.telefono.trim()} | RIF/Cédula: ${paymentForm.rif_cedula.trim()}`;
     } else if (selectedMethod === 'Transferencia') {
-      detalleObservaciones = `Banco Origen: ${paymentForm.banco_origen.trim()}`;
+      detalleObservaciones = `Banco Origen: ${paymentForm.banco_origen.trim()} | RIF/Cédula: ${paymentForm.rif_cedula.trim()}`;
     } else if (selectedMethod === 'Zelle') {
-      detalleObservaciones = `Remitente: ${paymentForm.remitente.trim()}`;
+      detalleObservaciones = `Titular Zelle: ${paymentForm.remitente.trim()} | Monto USD: ${montoNum.toFixed(2)}`;
     }
 
     try {
-      const fileUri = paymentForm.comprobante;
-      const originalFileName = paymentForm.comprobanteName || fileUri?.split('/').pop() || 'comprobante.jpg';
-      const cleanFileName = originalFileName.replace(/\\/g, '/').split('/').pop() || 'comprobante.jpg';
-      const extensionFromName = cleanFileName.includes('.') ? cleanFileName.split('.').pop().toLowerCase() : 'jpg';
-      const safeBaseName = cleanFileName
-        .replace(/\.[^/.]+$/, '')
-        .replace(/[^a-zA-Z0-9_-]/g, '_') || 'comprobante';
-      const uploadFileName = `${Date.now()}_${safeBaseName}.${extensionFromName || 'jpg'}`;
-
-      const fileResponse = await fetch(fileUri);
-      if (!fileResponse.ok) {
-        throw new Error('No se pudo leer el comprobante seleccionado.');
-      }
-
-      const imageBlob = await fileResponse.blob();
-      if (!imageBlob.size) {
-        throw new Error('El comprobante seleccionado está vacío.');
-      }
-
-      const normalizedStoragePath = (PAGOS_IMAGE_STORAGE_PATH || 'assets/img/uploads/comprobantes/')
-        .replace(/\\/g, '/')
-        .replace(/^\/+|\/+$/g, '');
-
-      const formData = new FormData();
-      formData.append('funcion', 'pago_ingresar');
-      formData.append('factura', String(facturaId));
-      formData.append('cuenta', String(cuentaId));
-      formData.append('tipo', String(selectedMethod));
-      formData.append('monto', String(montoNum));
-      formData.append('referencia', refClean);
-      formData.append('fecha', new Date().toISOString().slice(0, 10));
-      formData.append('observaciones', detalleObservaciones);
-      // formData.append('ruta_comprobante', normalizedStoragePath);
-      formData.append('comprobante', imageBlob, uploadFileName);
+      // Convertimos a JPEG siempre (la galería puede entregar HEIC y el
+      // backend solo acepta jpg/jpeg/png/gif/webp).
+      const prepared = await prepareImageForUpload(paymentForm.comprobante, 'comprobante');
 
       const token = await getStoredToken();
       if (!token) {
         throw new Error('Tu sesión expiró. Inicia sesión nuevamente.');
       }
 
-      const response = await fetch(`${API_BASE_URL}/pagos.php`, {
-        method: 'POST',
-        headers: {
-          Accept: 'application/json',
-          Authorization: `Bearer ${token}`,
+      // uploadAsync multipart nativo: el polyfill de fetch de Expo no
+      // soporta partes {uri,name,type} de FormData ("Unsupported FormDataPart").
+      const result = await uploadMultipart(
+        `${API_BASE_URL}/pagos.php`,
+        'comprobante',
+        prepared,
+        {
+          funcion: 'pago_ingresar',
+          factura: String(facturaId),
+          cuenta: String(cuentaId),
+          tipo: String(selectedMethod),
+          monto: String(Math.round(montoBs * 100) / 100),
+          referencia: refClean,
+          fecha: new Date().toISOString().slice(0, 10),
+          observaciones: detalleObservaciones,
         },
-        body: formData,
-      });
+        token
+      );
 
-      const contentType = response.headers.get('content-type') || '';
-      const result = contentType.includes('application/json') ? await response.json() : await response.text();
       const nestedData = result && typeof result === 'object' && result.data ? result.data : result;
-
       const successStatus =
-        response?.ok && (
-          result?.status === 'success' ||
-          nestedData?.status === 'success' ||
-          result?.success === true ||
-          nestedData?.success === true ||
-          !!(nestedData?.pago_id || nestedData?.factura_id)
-        );
+        result?.status === 'success' ||
+        nestedData?.status === 'success' ||
+        result?.success === true ||
+        nestedData?.success === true ||
+        !!(nestedData?.pago_id || nestedData?.factura_id);
 
       if (!successStatus) {
         throw new Error(result?.message || nestedData?.message || 'Error al procesar el pago.');
@@ -363,14 +423,25 @@ const PaymentScreen = () => {
   if (loading) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
+        <ActivityIndicator size="large" color={colors.primary} />
         <Text style={styles.loadingText}>Cargando métodos de pago...</Text>
       </View>
     );
   }
 
+  const totalPedidoUsd = Number(pedido?.total || pedido?.monto || 0);
+  const totalPedidoBs = formatBolivares(totalPedidoUsd, tasaDolar);
+
   return (
     <View style={styles.container}>
+      <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
+        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
+          <Ionicons name="arrow-back" size={24} color={colors.white} />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Pagos</Text>
+        <View style={styles.backButtonSpacer} />
+      </View>
+
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.orderCard}>
           <Text style={styles.sectionTitle}>Pedido seleccionado</Text>
@@ -383,9 +454,15 @@ const PaymentScreen = () => {
             <Text style={styles.orderValue}>{pedido?.estado || 'Borrador'}</Text>
           </View>
           <View style={styles.orderRow}>
-            <Text style={styles.orderLabel}>Total</Text>
-            <Text style={styles.orderValue}>{formatCurrency(pedido?.total || pedido?.monto || 0)}</Text>
+            <Text style={styles.orderLabel}>Total (USD)</Text>
+            <Text style={styles.orderValue}>{formatCurrency(totalPedidoUsd)}</Text>
           </View>
+          {totalPedidoBs ? (
+            <View style={styles.orderRow}>
+              <Text style={styles.orderLabel}>Equivalente en Bs.</Text>
+              <Text style={styles.orderValueBs}>{totalPedidoBs}</Text>
+            </View>
+          ) : null}
         </View>
 
         <Text style={styles.sectionTitle}>Elige un método de pago</Text>
@@ -408,23 +485,27 @@ const PaymentScreen = () => {
         {selectedMethod && methodGroups[selectedMethod]?.length > 0 && (
           <View style={styles.accountList}>
             <Text style={styles.sectionTitle}>Cuentas disponibles</Text>
-            {methodGroups[selectedMethod].map((cuenta) => (
-              <TouchableOpacity
-                key={cuenta.id_cuenta}
-                style={[styles.accountCard, selectedCuenta?.id_cuenta === cuenta.id_cuenta && styles.accountCardSelected]}
-                onPress={() => setSelectedCuenta(cuenta)}
-              >
-                <View style={styles.accountHeader}>
-                  <Ionicons name="card-outline" size={18} color={COLORS.primary} />
-                  <Text style={styles.accountName}>{cuenta.nombre_banco}</Text>
-                </View>
+            {methodGroups[selectedMethod].map((cuenta) => {
+              const displayRows = getAccountDisplayRows(selectedMethod, cuenta);
+              return (
+                <TouchableOpacity
+                  key={cuenta.id_cuenta}
+                  style={[styles.accountCard, selectedCuenta?.id_cuenta === cuenta.id_cuenta && styles.accountCardSelected]}
+                  onPress={() => setSelectedCuenta(cuenta)}
+                >
+                  <View style={styles.accountHeader}>
+                    <Ionicons name="card-outline" size={18} color={colors.primary} />
+                    <Text style={styles.accountName}>{cuenta.nombre_banco || 'Cuenta'}</Text>
+                  </View>
 
-                {cuenta.numero_cuenta ? <Text style={styles.accountInfo}>Cuenta: {cuenta.numero_cuenta}</Text> : null}
-                {cuenta.telefono_cuenta ? <Text style={styles.accountInfo}>Teléfono: {cuenta.telefono_cuenta}</Text> : null}
-                {cuenta.correo_cuenta ? <Text style={styles.accountInfo}>Correo: {cuenta.correo_cuenta}</Text> : null}
-                {cuenta.rif_cuenta ? <Text style={styles.accountInfo}>RIF: {cuenta.rif_cuenta}</Text> : null}
-              </TouchableOpacity>
-            ))}
+                  {displayRows.map((row) => (
+                    <Text key={row.label} style={styles.accountInfo}>
+                      {row.label}: {row.value}
+                    </Text>
+                  ))}
+                </TouchableOpacity>
+              );
+            })}
           </View>
         )}
 
@@ -432,11 +513,28 @@ const PaymentScreen = () => {
           <View style={styles.paymentSummaryCard}>
             <Text style={styles.sectionTitle}>Resumen para pagar</Text>
             <Text style={styles.summaryText}>Método: {selectedMethod}</Text>
-            <Text style={styles.summaryText}>Banco: {selectedCuenta.nombre_banco}</Text>
-            {selectedCuenta.numero_cuenta ? <Text style={styles.summaryText}>Número: {selectedCuenta.numero_cuenta}</Text> : null}
-            {selectedCuenta.telefono_cuenta ? <Text style={styles.summaryText}>Teléfono: {selectedCuenta.telefono_cuenta}</Text> : null}
-            {selectedCuenta.correo_cuenta ? <Text style={styles.summaryText}>Correo: {selectedCuenta.correo_cuenta}</Text> : null}
-            <Text style={styles.summaryText}>Monto a pagar: {formatCurrency(pedido?.total || pedido?.monto || 0)}</Text>
+            {getAccountDisplayRows(selectedMethod, selectedCuenta).map((row) => (
+              <Text key={row.label} style={styles.summaryText}>
+                {row.label}: {row.value}
+              </Text>
+            ))}
+            {(() => {
+              const expected = getExpectedAmount(selectedMethod, totalPedidoUsd, tasaDolar);
+              const currency = getAmountCurrencyLabel(selectedMethod);
+              return (
+                <>
+                  <Text style={styles.summaryText}>
+                    Monto a pagar: {currency === 'USD' ? formatCurrency(expected) : `${expected.toFixed(2)} Bs`}
+                  </Text>
+                  {currency === 'Bs' && totalPedidoBs ? (
+                    <Text style={styles.summaryBs}>≈ {totalPedidoBs} (total del pedido en divisas)</Text>
+                  ) : null}
+                  {currency === 'USD' && tasaDolar ? (
+                    <Text style={styles.summaryBs}>≈ {formatBolivares(expected, tasaDolar)} (equivalente en bolívares)</Text>
+                  ) : null}
+                </>
+              );
+            })()}
 
             <TouchableOpacity style={styles.confirmButton} onPress={handleConfirmPayment}>
               <Text style={styles.confirmButtonText}>Confirmar Pago</Text>
@@ -447,11 +545,11 @@ const PaymentScreen = () => {
 
       <Modal visible={showPaymentForm} transparent animationType="slide" onRequestClose={() => setShowPaymentForm(false)}>
         <View style={styles.modalOverlay}>
-          <View style={styles.paymentFormContainer}>
+          <View style={[styles.paymentFormContainer, { paddingBottom: Math.max(insets.bottom, 16) + 12 }]}>
             <View style={styles.formHeader}>
               <Text style={styles.formTitle}>Registrar {selectedMethod}</Text>
               <TouchableOpacity onPress={() => setShowPaymentForm(false)}>
-                <Ionicons name="close" size={22} color={COLORS.text} />
+                <Ionicons name="close" size={22} color={colors.text} />
               </TouchableOpacity>
             </View>
 
@@ -467,26 +565,32 @@ const PaymentScreen = () => {
                       <Text style={paymentForm.banco_origen ? styles.selectValue : styles.selectPlaceholder}>
                         {paymentForm.banco_origen || 'Seleccione un banco'}
                       </Text>
-                      <Ionicons name="chevron-down" size={18} color={COLORS.textSecondary} />
+                      <Ionicons name="chevron-down" size={18} color={colors.textSecondary} />
                     </TouchableOpacity>
                   ) : (
                     <TextInput
                       style={[styles.formInput, validationErrors.length > 0 && styles.formInputError]}
                       value={paymentForm[field.key]}
                       onChangeText={(value) => {
-                        let filteredValue = limpiarCampoPago(field.key, value);
+                        // Zelle permite referencia alfanumérica (números y letras).
+                        let filteredValue = field.alphanumeric
+                          ? String(value ?? '').replace(/[^A-Za-z0-9]/g, '').slice(0, field.maxLength || 30)
+                          : limpiarCampoPago(field.key, value);
 
                       if (field.key === 'telefono') {
                         filteredValue = formatPhoneNumber(value);
                       }
 
                       if (field.key === 'monto') {
-                        const totalPedido = Number(pedido?.total || pedido?.monto || 0);
+                        const montoMaximo = getExpectedAmount(
+                          selectedMethod,
+                          pedido?.total || pedido?.monto || 0,
+                          tasaDolar
+                        );
                         const montoIngresado = parsearNumeroFormateado(filteredValue);
 
-                        if (montoIngresado > totalPedido) {
-                          const montoMaximo = Math.floor(totalPedido * 100) / 100;
-                          filteredValue = montoMaximo.toFixed(2);
+                        if (montoIngresado > montoMaximo) {
+                          filteredValue = (Math.floor(montoMaximo * 100) / 100).toFixed(2);
                         }
                       }
 
@@ -517,7 +621,7 @@ const PaymentScreen = () => {
                   handlePickComprobante();
                 }}
               >
-                <Ionicons name="image-outline" size={18} color={COLORS.primary} />
+                <Ionicons name="image-outline" size={18} color={colors.primary} />
                 <Text style={styles.uploadButtonText}>
                   {paymentForm.comprobanteName ? paymentForm.comprobanteName : 'Adjuntar comprobante'}
                 </Text>
@@ -546,7 +650,7 @@ const PaymentScreen = () => {
             <View style={styles.formHeader}>
               <Text style={styles.formTitle}>Seleccione el banco de origen</Text>
               <TouchableOpacity onPress={() => setBankSelectorVisible(false)}>
-                <Ionicons name="close" size={22} color={COLORS.text} />
+                <Ionicons name="close" size={22} color={colors.text} />
               </TouchableOpacity>
             </View>
             <ScrollView contentContainerStyle={styles.bankList}>
@@ -562,7 +666,7 @@ const PaymentScreen = () => {
                 >
                   <Text style={styles.bankOptionText}>{banco}</Text>
                   {paymentForm.banco_origen === banco ? (
-                    <Ionicons name="checkmark" size={20} color={COLORS.primary} />
+                    <Ionicons name="checkmark" size={20} color={colors.primary} />
                   ) : null}
                 </TouchableOpacity>
               ))}
@@ -582,7 +686,7 @@ const PaymentScreen = () => {
       >
         <View style={styles.modalOverlay}>
           <View style={styles.successModalCard}>
-            <Ionicons name="checkmark-circle" size={52} color={COLORS.success || '#22c55e'} />
+            <Ionicons name="checkmark-circle" size={52} color={colors.success || '#22c55e'} />
             <Text style={styles.successTitle}>Pago registrado</Text>
             <Text style={styles.successText}>{paymentSuccessMessage}</Text>
 
@@ -602,16 +706,41 @@ const PaymentScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F5F7FA',
+    backgroundColor: colors.background,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.primary,
+    paddingHorizontal: 12,
+    paddingBottom: 14,
+  },
+  backButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 10,
+  },
+  backButtonSpacer: {
+    width: 36,
+  },
+  headerTitle: {
+    flex: 1,
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: colors.white,
   },
   centered: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#F5F7FA',
+    backgroundColor: colors.background,
   },
   content: {
     padding: 16,
@@ -619,17 +748,17 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     marginTop: 12,
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
     fontSize: 14,
   },
   sectionTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: COLORS.text,
+    color: colors.text,
     marginBottom: 12,
   },
   orderCard: {
-    backgroundColor: '#fff',
+    backgroundColor: colors.card,
     borderRadius: 14,
     padding: 16,
     marginBottom: 18,
@@ -645,13 +774,19 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   orderLabel: {
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
     fontSize: 13,
   },
   orderValue: {
-    color: COLORS.text,
+    color: colors.text,
     fontSize: 13,
     fontWeight: '700',
+    textAlign: 'right',
+  },
+  orderValueBs: {
+    color: colors.textSecondary,
+    fontSize: 13,
+    fontWeight: '600',
     textAlign: 'right',
   },
   methodList: {
@@ -661,41 +796,41 @@ const styles = StyleSheet.create({
     marginBottom: 18,
   },
   methodButton: {
-    backgroundColor: '#E5E7EB',
+    backgroundColor: colors.lightGray,
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 10,
     marginBottom: 8,
   },
   methodButtonSelected: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: colors.primary,
   },
   methodButtonText: {
-    color: COLORS.text,
+    color: colors.text,
     fontWeight: '700',
     fontSize: 13,
   },
   methodButtonTextSelected: {
-    color: '#fff',
+    color: colors.white,
   },
   emptyMethods: {
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
     fontSize: 14,
   },
   accountList: {
     marginBottom: 18,
   },
   accountCard: {
-    backgroundColor: '#fff',
+    backgroundColor: colors.card,
     borderRadius: 12,
     padding: 14,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
+    borderColor: colors.border,
   },
   accountCardSelected: {
-    borderColor: COLORS.primary,
-    backgroundColor: '#F5F9FF',
+    borderColor: colors.primary,
+    backgroundColor: colors.primary + '14',
   },
   accountHeader: {
     flexDirection: 'row',
@@ -705,16 +840,16 @@ const styles = StyleSheet.create({
   accountName: {
     marginLeft: 8,
     fontWeight: '700',
-    color: COLORS.text,
+    color: colors.text,
     fontSize: 15,
   },
   accountInfo: {
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
     fontSize: 13,
     marginBottom: 4,
   },
   paymentSummaryCard: {
-    backgroundColor: '#fff',
+    backgroundColor: colors.card,
     borderRadius: 14,
     padding: 16,
     shadowColor: '#000',
@@ -724,24 +859,30 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   summaryText: {
-    color: COLORS.text,
+    color: colors.text,
     fontSize: 14,
+    marginBottom: 6,
+  },
+  summaryBs: {
+    color: colors.textSecondary,
+    fontSize: 13,
+    fontWeight: '600',
     marginBottom: 6,
   },
   confirmButton: {
     marginTop: 16,
-    backgroundColor: COLORS.primary,
+    backgroundColor: colors.primary,
     borderRadius: 10,
     paddingVertical: 12,
     alignItems: 'center',
   },
   confirmButtonText: {
-    color: '#fff',
+    color: colors.white,
     fontWeight: '700',
     fontSize: 15,
   },
   successModalCard: {
-    backgroundColor: '#fff',
+    backgroundColor: colors.card,
     borderRadius: 18,
     padding: 22,
     marginHorizontal: 24,
@@ -756,18 +897,18 @@ const styles = StyleSheet.create({
     marginTop: 12,
     fontSize: 20,
     fontWeight: '800',
-    color: COLORS.text,
+    color: colors.text,
   },
   successText: {
     marginTop: 10,
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
     fontSize: 14,
     textAlign: 'center',
     lineHeight: 22,
   },
   successPrimaryButton: {
     marginTop: 18,
-    backgroundColor: COLORS.primary,
+    backgroundColor: colors.primary,
     borderRadius: 10,
     paddingVertical: 12,
     paddingHorizontal: 18,
@@ -775,17 +916,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   successPrimaryText: {
-    color: '#fff',
+    color: colors.white,
     fontWeight: '700',
     fontSize: 14,
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.5)',
+    backgroundColor: colors.overlay,
     justifyContent: 'flex-end',
   },
   paymentFormContainer: {
-    backgroundColor: '#fff',
+    backgroundColor: colors.card,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     maxHeight: '90%',
@@ -798,12 +939,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
+    borderBottomColor: colors.border,
   },
   formTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: COLORS.text,
+    color: colors.text,
   },
   formContent: {
     paddingHorizontal: 18,
@@ -816,21 +957,21 @@ const styles = StyleSheet.create({
   formLabel: {
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
     marginBottom: 8,
   },
   formInput: {
     borderWidth: 1,
-    borderColor: '#D1D5DB',
+    borderColor: colors.border,
     borderRadius: 10,
-    backgroundColor: '#F9FAFB',
+    backgroundColor: colors.lightGray,
     paddingHorizontal: 12,
     paddingVertical: 12,
-    color: COLORS.text,
+    color: colors.text,
     fontSize: 14,
   },
   formInputError: {
-    borderColor: '#DC2626',
+    borderColor: colors.danger,
   },
   selectInput: {
     flexDirection: 'row',
@@ -838,41 +979,41 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   selectValue: {
-    color: COLORS.text,
+    color: colors.text,
     fontSize: 14,
     flex: 1,
   },
   selectPlaceholder: {
-    color: '#9CA3AF',
+    color: colors.placeholder,
     fontSize: 14,
     flex: 1,
   },
   validationBox: {
     borderWidth: 1,
-    borderColor: '#FCA5A5',
+    borderColor: colors.danger + '66',
     borderRadius: 10,
-    backgroundColor: '#FEF2F2',
+    backgroundColor: colors.danger + '14',
     padding: 12,
     marginBottom: 14,
   },
   validationTitle: {
-    color: '#991B1B',
+    color: colors.danger,
     fontWeight: '700',
     marginBottom: 4,
   },
   validationText: {
-    color: '#B91C1C',
+    color: colors.danger,
     fontSize: 13,
     lineHeight: 20,
   },
   bankSelectorOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    backgroundColor: colors.overlay,
     justifyContent: 'center',
     padding: 20,
   },
   bankSelectorCard: {
-    backgroundColor: '#fff',
+    backgroundColor: colors.card,
     borderRadius: 16,
     maxHeight: '85%',
     overflow: 'hidden',
@@ -887,11 +1028,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
+    borderBottomColor: colors.border,
     paddingVertical: 10,
   },
   bankOptionText: {
-    color: COLORS.text,
+    color: colors.text,
     fontSize: 14,
     flex: 1,
     paddingRight: 12,
@@ -900,19 +1041,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: COLORS.primary,
+    borderColor: colors.primary,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 12,
     marginBottom: 14,
-    backgroundColor: '#EEF4FF',
+    backgroundColor: colors.primary + '14',
   },
   uploadButtonError: {
-    borderColor: '#DC2626',
+    borderColor: colors.danger,
   },
   uploadButtonText: {
     marginLeft: 8,
-    color: COLORS.primary,
+    color: colors.primary,
     fontWeight: '600',
     flexShrink: 1,
   },
@@ -921,16 +1062,16 @@ const styles = StyleSheet.create({
     height: 180,
     borderRadius: 12,
     marginBottom: 16,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: colors.lightGray,
   },
   submitButton: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: colors.primary,
     borderRadius: 10,
     paddingVertical: 14,
     alignItems: 'center',
   },
   submitButtonText: {
-    color: '#fff',
+    color: colors.white,
     fontWeight: '700',
     fontSize: 15,
   },

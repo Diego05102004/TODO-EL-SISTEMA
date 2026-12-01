@@ -11,7 +11,7 @@ import {
   Dimensions,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import COLORS from '../../constants/colors';
+import { useTheme } from '../../context/ThemeContext';
 import theme from '../../constants/theme';
 import { useProducts } from '../../hooks/useProducts';
 import { Ionicons } from '@expo/vector-icons';
@@ -21,6 +21,8 @@ const { width } = Dimensions.get('window');
 
 const AmazonStyleHomeScreen = () => {
   const navigation = useNavigation();
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const { products, loading } = useProducts();
   const [selectedCategory, setSelectedCategory] = useState(null);
 
@@ -56,13 +58,24 @@ const AmazonStyleHomeScreen = () => {
         categoryMap.get(category).count += 1;
       }
     });
-    const result = Array.from(categoryMap.values());
+    const result = Array.from(categoryMap.values()).map((category) => ({
+      ...category,
+      // Campos que espera renderCategoryCard (title/subtitle/categoryName)
+      title: category.name,
+      subtitle: `${category.count} producto${category.count === 1 ? '' : 's'} disponible${category.count === 1 ? '' : 's'}`,
+      categoryName: category.name,
+    }));
     console.log('[AmazonStyleHomeScreen] Categorías encontradas:', result.map(c => c.name));
 
     // Si no hay categorías de la API, usar datos de prueba
     if (result.length === 0) {
       console.log('[AmazonStyleHomeScreen] Usando categorías de prueba');
-      return sampleCategories;
+      return sampleCategories.map((category) => ({
+        ...category,
+        title: category.name,
+        subtitle: `${category.count} productos disponibles`,
+        categoryName: category.name,
+      }));
     }
 
     return result;
@@ -101,7 +114,7 @@ const AmazonStyleHomeScreen = () => {
           <Image source={buildProductImageUrl(item.image) ? { uri: buildProductImageUrl(item.image) } : null} style={styles.categoryImage} resizeMode="cover" />
         ) : (
           <View style={styles.categoryImagePlaceholder}>
-            <Ionicons name="pricetag" size={40} color={COLORS.primary} />
+            <Ionicons name="pricetag" size={40} color={colors.primary} />
           </View>
         )}
       </View>
@@ -122,7 +135,7 @@ const AmazonStyleHomeScreen = () => {
           <Image source={buildProductImageUrl(item.image) ? { uri: buildProductImageUrl(item.image) } : null} style={styles.featuredImage} resizeMode="cover" />
         ) : (
           <View style={styles.featuredImagePlaceholder}>
-            <Ionicons name="grid" size={50} color={COLORS.primary} />
+            <Ionicons name="grid" size={50} color={colors.primary} />
           </View>
         )}
       </View>
@@ -136,7 +149,7 @@ const AmazonStyleHomeScreen = () => {
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
+        <ActivityIndicator size="large" color={colors.primary} />
         <Text style={styles.loadingText}>Cargando categorías...</Text>
       </View>
     );
@@ -145,7 +158,7 @@ const AmazonStyleHomeScreen = () => {
   if (allProducts.length === 0) {
     return (
       <View style={styles.loadingContainer}>
-        <Ionicons name="alert-circle-outline" size={60} color={COLORS.textSecondary} />
+        <Ionicons name="alert-circle-outline" size={60} color={colors.textSecondary} />
         <Text style={styles.loadingText}>No hay productos disponibles</Text>
         <Text style={styles.loadingSubtext}>Verifica la conexión con la API</Text>
       </View>
@@ -173,46 +186,47 @@ const AmazonStyleHomeScreen = () => {
 
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Todas las categorías</Text>
-        <FlatList
-          data={categories}
-          renderItem={renderCategoryCard}
-          keyExtractor={(item, index) => `category-${index}`}
-          numColumns={2}
-          columnWrapperStyle={styles.categoryRow}
-          contentContainerStyle={styles.categoryList}
-        />
+        {/* Grid con .map en vez de FlatList: un VirtualizedList vertical dentro
+            de un ScrollView vertical rompe el windowing en Android. */}
+        <View style={styles.categoryGrid}>
+          {categories.map((item, index) => (
+            <View key={`category-${index}`} style={styles.categoryGridItem}>
+              {renderCategoryCard({ item })}
+            </View>
+          ))}
+        </View>
       </View>
     </ScrollView>
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: colors.background,
   },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: COLORS.background,
+    backgroundColor: colors.background,
   },
   loadingText: {
     marginTop: 10,
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
   },
   header: {
     padding: theme.spacing.lg,
-    backgroundColor: COLORS.primary,
+    backgroundColor: colors.primary,
   },
   headerTitle: {
     ...theme.typography.h1,
-    color: COLORS.white,
+    color: colors.white,
     fontWeight: 'bold',
   },
   headerSubtitle: {
     ...theme.typography.body,
-    color: COLORS.white,
+    color: colors.white,
     opacity: 0.9,
   },
   section: {
@@ -220,7 +234,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     ...theme.typography.h3,
-    color: COLORS.text,
+    color: colors.text,
     fontWeight: 'bold',
     paddingHorizontal: theme.spacing.lg,
     marginBottom: theme.spacing.md,
@@ -230,7 +244,7 @@ const styles = StyleSheet.create({
   },
   featuredPanel: {
     width: width * 0.85,
-    backgroundColor: COLORS.white,
+    backgroundColor: colors.card,
     borderRadius: 12,
     marginRight: theme.spacing.md,
     overflow: 'hidden',
@@ -242,7 +256,7 @@ const styles = StyleSheet.create({
   },
   featuredImageContainer: {
     height: 150,
-    backgroundColor: COLORS.lightGray,
+    backgroundColor: colors.lightGray,
   },
   featuredImage: {
     width: '100%',
@@ -258,24 +272,28 @@ const styles = StyleSheet.create({
   },
   featuredTitle: {
     ...theme.typography.subtitle,
-    color: COLORS.text,
+    color: colors.text,
     fontWeight: 'bold',
     marginBottom: theme.spacing.xs,
   },
   featuredSubtitle: {
     ...theme.typography.caption,
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
   },
-  categoryList: {
+  categoryGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     paddingHorizontal: theme.spacing.md,
     paddingBottom: theme.spacing.xl,
   },
-  categoryRow: {
-    justifyContent: 'space-between',
+  categoryGridItem: {
+    width: '48%',
+    paddingHorizontal: theme.spacing.xs,
+    marginBottom: theme.spacing.md,
   },
   categoryCard: {
     flex: 1,
-    backgroundColor: COLORS.white,
+    backgroundColor: colors.card,
     borderRadius: 12,
     marginHorizontal: theme.spacing.xs,
     marginBottom: theme.spacing.md,
@@ -288,7 +306,7 @@ const styles = StyleSheet.create({
   },
   categoryImageContainer: {
     height: 120,
-    backgroundColor: COLORS.lightGray,
+    backgroundColor: colors.lightGray,
   },
   categoryImage: {
     width: '100%',
@@ -304,12 +322,12 @@ const styles = StyleSheet.create({
   },
   categoryTitle: {
     ...theme.typography.bodyBold,
-    color: COLORS.text,
+    color: colors.text,
     marginBottom: theme.spacing.xs,
   },
   categorySubtitle: {
     ...theme.typography.caption,
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
   },
 });
 

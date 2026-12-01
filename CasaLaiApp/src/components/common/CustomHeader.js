@@ -1,12 +1,14 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo} from 'react';
 import { View, StyleSheet, TouchableOpacity, TextInput, Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useSelector } from 'react-redux';
-import COLORS from '../../constants/colors';
+import { useTheme } from '../../context/ThemeContext';
 import { buildProfileImageUrl } from '../../config/apiConfig';
 
 const CustomHeader = ({ onSearch }) => {
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const [searchQuery, setSearchQuery] = useState('');
   const navigation = useNavigation();
   const { user } = useSelector((state) => state.auth);
@@ -21,11 +23,11 @@ const CustomHeader = ({ onSearch }) => {
   return (
     <View style={styles.headerContainer}>
       <View style={styles.searchContainer}>
-        <Ionicons name="search" size={20} color={COLORS.gray} style={styles.searchIcon} />
+        <Ionicons name="search" size={20} color={colors.gray} style={styles.searchIcon} />
         <TextInput
           style={styles.searchInput}
           placeholder="Buscar productos..."
-          placeholderTextColor={COLORS.gray}
+          placeholderTextColor={colors.gray}
           value={searchQuery}
           onChangeText={setSearchQuery}
           onSubmitEditing={handleSearch}
@@ -33,7 +35,7 @@ const CustomHeader = ({ onSearch }) => {
         />
         {searchQuery.length > 0 && (
           <TouchableOpacity onPress={() => setSearchQuery('')} style={styles.clearButton}>
-            <Ionicons name="close-circle" size={20} color={COLORS.gray} />
+            <Ionicons name="close-circle" size={20} color={colors.gray} />
           </TouchableOpacity>
         )}
       </View>
@@ -49,22 +51,22 @@ const CustomHeader = ({ onSearch }) => {
             resizeMode="cover"
           />
         ) : (
-          <Ionicons name="person-circle-outline" size={32} color={COLORS.primary} />
+          <Ionicons name="person-circle-outline" size={32} color={colors.primary} />
         )}
       </TouchableOpacity>
     </View>
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors) => StyleSheet.create({
   headerContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 15,
     paddingVertical: 10,
-    backgroundColor: COLORS.white,
+    backgroundColor: colors.card,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
+    borderBottomColor: colors.border,
     elevation: 2,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
@@ -75,7 +77,7 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.lightGray,
+    backgroundColor: colors.lightGray,
     borderRadius: 20,
     paddingHorizontal: 15,
     marginRight: 10,
@@ -87,7 +89,7 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: 14,
-    color: COLORS.darkGray,
+    color: colors.darkGray,
     padding: 0,
     height: '100%',
   },

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   View,
   Text,
@@ -13,7 +13,7 @@ import {
 import { useDispatch, useSelector } from 'react-redux';
 import { Ionicons } from '@expo/vector-icons';
 import { registerUser } from '../../redux/slices/authSlice';
-import COLORS from '../../constants/colors';
+import { useTheme } from '../../context/ThemeContext';
 import theme from '../../constants/theme';
 
 import { filterKeyPress, validateField } from '../../validation/authValidation';
@@ -37,6 +37,8 @@ const RegisterScreen = ({ navigation }) => {
   const [errorVisible, setErrorVisible] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const dispatch = useDispatch();
+  const { colors } = useTheme();
+  const styles = useMemo(() => createStyles(colors), [colors]);
   const { loading } = useSelector((state) => state.auth);
 
   const handleNombreUsuarioChange = (text) => {
@@ -158,7 +160,7 @@ const RegisterScreen = ({ navigation }) => {
           <Text style={styles.label}>Nombre</Text>
           <TextInput
             style={[styles.input, errors.nombre && styles.inputError]}
-            placeholderTextColor={COLORS.placeholder}
+            placeholderTextColor={colors.placeholder}
             placeholder="Ingrese su nombre(s)"
             value={nombre}
             onChangeText={handleNombreChange}
@@ -171,7 +173,7 @@ const RegisterScreen = ({ navigation }) => {
           <Text style={styles.label}>Apellido</Text>
           <TextInput
             style={[styles.input, errors.apellido && styles.inputError]}
-            placeholderTextColor={COLORS.placeholder}
+            placeholderTextColor={colors.placeholder}
             placeholder="Ingrese su apellido(s)"
             value={apellido}
             onChangeText={handleApellidoChange}
@@ -184,7 +186,7 @@ const RegisterScreen = ({ navigation }) => {
           <Text style={styles.label}>Nombre de Usuario</Text>
           <TextInput
             style={[styles.input, errors.nombreUsuario && styles.inputError]}
-            placeholderTextColor={COLORS.placeholder}
+            placeholderTextColor={colors.placeholder}
             placeholder="usuario123"
             value={nombreUsuario}
             onChangeText={handleNombreUsuarioChange}
@@ -198,7 +200,7 @@ const RegisterScreen = ({ navigation }) => {
           <Text style={styles.label}>Cédula</Text>
           <TextInput
             style={[styles.input, errors.cedula && styles.inputError]}
-            placeholderTextColor={COLORS.placeholder}
+            placeholderTextColor={colors.placeholder}
             placeholder="1.234.567 o 12.345.678"
             value={cedula}
             onChangeText={handleCedulaChange}
@@ -212,7 +214,7 @@ const RegisterScreen = ({ navigation }) => {
           <Text style={styles.label}>Teléfono</Text>
           <TextInput
             style={[styles.input, errors.telefono && styles.inputError]}
-            placeholderTextColor={COLORS.placeholder}
+            placeholderTextColor={colors.placeholder}
             placeholder="0400-000-0000"
             value={telefono}
             onChangeText={handleTelefonoChange}
@@ -226,7 +228,7 @@ const RegisterScreen = ({ navigation }) => {
           <Text style={styles.label}>Correo Electrónico</Text>
           <TextInput
             style={[styles.input, errors.correo && styles.inputError]}
-            placeholderTextColor={COLORS.placeholder}
+            placeholderTextColor={colors.placeholder}
             placeholder="ejemplo@gmail.com"
             value={correo}
             onChangeText={handleCorreoChange}
@@ -241,7 +243,7 @@ const RegisterScreen = ({ navigation }) => {
           <Text style={styles.label}>Dirección</Text>
           <TextInput
             style={[styles.input, errors.direccion && styles.inputError]}
-            placeholderTextColor={COLORS.placeholder}
+            placeholderTextColor={colors.placeholder}
             placeholder="Ingrese su dirección completa"
             value={direccion}
             onChangeText={handleDireccionChange}
@@ -256,7 +258,7 @@ const RegisterScreen = ({ navigation }) => {
           <View style={[styles.passwordInputContainer, errors.clave && styles.inputError]}>
             <TextInput
               style={styles.passwordInput}
-              placeholderTextColor={COLORS.placeholder}
+              placeholderTextColor={colors.placeholder}
               placeholder="Crea una contraseña"
               value={clave}
               onChangeText={handleClaveChange}
@@ -270,7 +272,7 @@ const RegisterScreen = ({ navigation }) => {
               <Ionicons
                 name={showPassword ? 'eye-off-outline' : 'eye-outline'}
                 size={22}
-                color={COLORS.textSecondary || '#666'}
+                color={colors.textSecondary || '#666'}
               />
             </TouchableOpacity>
           </View>
@@ -282,7 +284,7 @@ const RegisterScreen = ({ navigation }) => {
           <View style={[styles.passwordInputContainer, errors.claveConfirmar && styles.inputError]}>
             <TextInput
               style={styles.passwordInput}
-              placeholderTextColor={COLORS.placeholder}
+              placeholderTextColor={colors.placeholder}
               placeholder="Confirma tu contraseña"
               value={claveConfirmar}
               onChangeText={handleClaveConfirmarChange}
@@ -296,7 +298,7 @@ const RegisterScreen = ({ navigation }) => {
               <Ionicons
                 name={showConfirmPassword ? 'eye-off-outline' : 'eye-outline'}
                 size={22}
-                color={COLORS.textSecondary || '#666'}
+                color={colors.textSecondary || '#666'}
               />
             </TouchableOpacity>
           </View>
@@ -390,7 +392,8 @@ const RegisterScreen = ({ navigation }) => {
   return (
     <KeyboardAvoidingView
       style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 60 : 0}
     >
       {formContent}
       {modalContent}
@@ -398,17 +401,17 @@ const RegisterScreen = ({ navigation }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (colors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: colors.background,
   },
   webContainer: {
     flex: 1,
     height: '100vh',
     maxHeight: '100vh',
     overflow: 'hidden',
-    backgroundColor: COLORS.background,
+    backgroundColor: colors.background,
   },
   scrollView: {
     flex: 1,
@@ -427,12 +430,12 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: 'bold',
-    color: COLORS.primary,
+    color: colors.primary,
     marginBottom: 8,
   },
   subtitle: {
     fontSize: 16,
-    color: COLORS.textSecondary,
+    color: colors.textSecondary,
   },
   form: {
     width: '100%',
@@ -443,31 +446,31 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 14,
     fontWeight: '600',
-    color: COLORS.text,
+    color: colors.text,
     marginBottom: 8,
   },
   input: {
-    backgroundColor: COLORS.white,
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: colors.border,
     borderRadius: 8,
     padding: 12,
     fontSize: 16,
-    color: COLORS.text,
+    color: colors.text,
   },
   passwordInputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.white,
+    backgroundColor: colors.card,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: colors.border,
     borderRadius: 8,
   },
   passwordInput: {
     flex: 1,
     padding: 12,
     fontSize: 16,
-    color: COLORS.text,
+    color: colors.text,
   },
   eyeButton: {
     paddingHorizontal: 12,
@@ -475,15 +478,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   inputError: {
-    borderColor: COLORS.error || COLORS.danger,
+    borderColor: colors.error || colors.danger,
   },
   errorText: {
-    color: COLORS.error || COLORS.danger,
+    color: colors.error || colors.danger,
     fontSize: 12,
     marginTop: 5,
   },
   button: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: colors.primary,
     padding: 15,
     borderRadius: 8,
     alignItems: 'center',
@@ -493,7 +496,7 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   buttonText: {
-    color: COLORS.white,
+    color: colors.white,
     fontSize: 16,
     fontWeight: 'bold',
   },
@@ -503,13 +506,13 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   linkText: {
-    color: COLORS.primary,
+    color: colors.primary,
     fontSize: 14,
     fontWeight: '600',
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: colors.overlay,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
@@ -517,7 +520,7 @@ const styles = StyleSheet.create({
   successModalCard: {
     width: '100%',
     maxWidth: 360,
-    backgroundColor: COLORS.white,
+    backgroundColor: colors.card,
     borderRadius: 18,
     padding: 24,
     alignItems: 'center',
@@ -525,7 +528,7 @@ const styles = StyleSheet.create({
   errorModalCard: {
     width: '100%',
     maxWidth: 360,
-    backgroundColor: COLORS.white,
+    backgroundColor: colors.card,
     borderRadius: 18,
     padding: 24,
     alignItems: 'center',
@@ -551,12 +554,12 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 22,
     fontWeight: '700',
-    color: '#1F2937',
+    color: colors.text,
     marginBottom: 8,
     textAlign: 'center',
   },
   modalMessage: {
-    color: '#4B5563',
+    color: colors.textSecondary,
     fontSize: 15,
     textAlign: 'center',
     lineHeight: 22,
@@ -577,7 +580,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   buttonModalText: {
-    color: COLORS.white,
+    color: colors.white,
     fontWeight: '700',
     fontSize: 15,
   },

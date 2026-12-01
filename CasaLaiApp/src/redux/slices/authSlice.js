@@ -239,10 +239,35 @@ export const loginUser = createAsyncThunk(
             payload?.cedula_usuario,
             ''
           ),
+          // La foto ya viene en la respuesta del login (rawUser y dentro de
+          // payload.data); no depende del fetch extra a /perfil.php.
+          foto_perfil: pickFirstDefined(
+            rawUser.foto_perfil,
+            rawUser.avatar,
+            payload?.data?.foto_perfil,
+            payload?.foto_perfil,
+            null
+          ),
+          avatar: pickFirstDefined(
+            rawUser.foto_perfil,
+            rawUser.avatar,
+            payload?.data?.foto_perfil,
+            payload?.foto_perfil,
+            null
+          ),
           token,
         };
 
         let completeUser = { ...baseUser };
+        // Persistir la sesión ANTES de consultar el perfil: secureGet adjunta
+        // el token leyendo el storage, y sin sesión guardada la API responde
+        // 401 "Debes iniciar sesión". Se vuelve a persistir al final con el
+        // perfil completo.
+        await persistAuthSession({
+          token: completeUser.token,
+          user: completeUser,
+          payload,
+        });
         const userIdForProfile = pickFirstDefined(
           baseUser.id,
           rawUser.id_usuario,
