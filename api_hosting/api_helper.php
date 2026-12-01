@@ -182,6 +182,50 @@ function apiAuthorizeRequest($instance, array &$data, $policy): void {
     }
 }
 
+function apiDecryptResponseData($value, Encryption $encryption, string $fieldName = '') {
+    $encryptedFields = [
+        'username',
+        'nombre_usuario',
+        'nombre',
+        'nombres',
+        'apellido',
+        'apellidos',
+        'correo',
+        'email',
+        'correo_cuenta',
+        'telefono',
+        'telefono_cuenta',
+        'phone',
+        'direccion',
+        'address',
+        'cedula',
+        'cedula_usuario',
+        'documento',
+        'nombre_banco',
+        'nombre_cuenta',
+        'nombre_cliente',
+        'referencia',
+    ];
+
+    if (is_array($value)) {
+        foreach ($value as $key => $nestedValue) {
+            $value[$key] = apiDecryptResponseData($nestedValue, $encryption, (string) $key);
+        }
+        return $value;
+    }
+
+    if (!is_string($value) || $value === '' || !in_array(strtolower($fieldName), $encryptedFields, true)) {
+        return $value;
+    }
+
+    try {
+        return $encryption->decryptIfEncrypted($value);
+    } catch (\Throwable $error) {
+        error_log('[API] No se pudo descifrar un campo de respuesta: ' . strtolower($fieldName) . ' - ' . $error->getMessage());
+        return $value;
+    }
+}
+
 /**
  * Función principal para recibir y procesar peticiones de la app móvil
  * Detecta la función solicitada e invoca el método correspondiente de la clase
@@ -290,6 +334,9 @@ function RecibirPeticion($instance, $operations, $authorizationPolicy = null) {
         // Invocar el método de la clase
         $resultado = call_user_func([$instance, $handler], $data);
         
+        // La app móvil no contiene la clave privada RSA; devolver datos legibles sobre HTTPS.
+        $resultado = apiDecryptResponseData($resultado, $encryption);
+
         // Retornar respuesta exitosa
         successResponse($resultado, 'Operación exitosa');
         

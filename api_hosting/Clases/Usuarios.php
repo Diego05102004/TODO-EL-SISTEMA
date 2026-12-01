@@ -24,7 +24,7 @@ class Usuarios extends BD {
     
     // Campos que deben ser cifrados (NOTA: cédula NO se cifra porque se usa para búsquedas)
     // Los nombres de campos deben coincidir con los de la base de datos (nombres, apellidos)
-    const CAMPOS_CIFRADOS = ['nombres', 'apellidos', 'correo', 'telefono'];
+    const CAMPOS_CIFRADOS = ['username', 'nombres', 'apellidos', 'correo', 'telefono'];
 
     // Constantes de validación
     const MAX_ID_USUARIO = 999999999;
@@ -971,12 +971,19 @@ class Usuarios extends BD {
     }
 
     private function a_actualizarPerfil($id_usuario, $datos) {
-        return $this->ejecutarConConexionSegura(function($pdo) use ($id_usuario, $datos) {
+        // Campos que se almacenan cifrados, igual que en registrarCliente.
+        // 'username' se excluye: su columna varchar(255) truncaría el ciphertext.
+        $camposCifrables = ['nombres', 'apellidos', 'correo', 'telefono'];
+
+        return $this->ejecutarConConexionSegura(function($pdo) use ($id_usuario, $datos, $camposCifrables) {
             $params = [':id_usuario' => $id_usuario];
             $updates = [];
 
             foreach ($datos as $campo => $valor) {
                 if ($valor !== '' || $campo === 'password') {
+                    if ($campo !== 'password' && in_array($campo, $camposCifrables, true)) {
+                        $valor = $this->encryption->encrypt($valor);
+                    }
                     $updates[] = "$campo = :$campo";
                     $params[":$campo"] = ($campo === 'password') 
                         ? password_hash($valor, PASSWORD_BCRYPT) 
@@ -1221,21 +1228,6 @@ class Usuarios extends BD {
         unset($usuario['estatus']);
         unset($usuario['id_usuario']);
 
-        // Encriptar datos sensibles del usuario
-        $encryption = new \Usuario\ProyectoCasalaiCa\Config\Encryption();
-
-        $camposEncriptar = ['username','cedula', 'correo', 'nombres', 'apellidos', 'telefono'];
-        foreach ($camposEncriptar as $campo) {
-            if (isset($usuario[$campo]) && $usuario[$campo] !== null) {
-                try {
-                    $usuario[$campo] = $encryption->encrypt($usuario[$campo]);
-                } catch (\Throwable $e) {
-                    error_log("[USUARIOS] Error encriptando campo '$campo': " . $e->getMessage());
-                    // Mantener el valor original si falla la encriptación
-                }
-            }
-        }
-
         return [
             'status' => 'success',
             'message' => 'Perfil obtenido correctamente',
@@ -1257,7 +1249,7 @@ class Usuarios extends BD {
             }
         }
         // Valor por defecto para desarrollo
-        return 'http://localhost/proyecto-casalai-ca';
+        return 'http://localhost/TODO-EL-SISTEMA/proyecto-casalai-ca';
     }
 
     public function cambiarPersonal($data) {

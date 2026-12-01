@@ -598,6 +598,7 @@ const PaymentScreen = () => {
                       setValidationErrors([]);
                       }}
                       placeholder={field.placeholder}
+                      placeholderTextColor={colors.placeholder}
                       keyboardType={field.keyboardType || 'default'}
                       maxLength={field.maxLength || 200}
                     />

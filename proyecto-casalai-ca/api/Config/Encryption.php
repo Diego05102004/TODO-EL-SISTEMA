@@ -225,7 +225,8 @@ class Encryption {
         $ivLength = openssl_cipher_iv_length($this->aesMethod);
         $ciphertextOffset = 4 + $keyLength + $ivLength;
         if (strlen($data) < $ciphertextOffset + 16) {
-            throw new \RuntimeException('Sobre cifrado incompleto');
+            error_log("[ENCRYPTION] Sobre cifrado incompleto, retornando original");
+            return $encryptedData;
         }
 
         $encryptedAesKey = substr($data, 4, $keyLength);
@@ -236,7 +237,8 @@ class Encryption {
         error_log("[ENCRYPTION] Datos cifrados: " . strlen($encryptedDataPart) . " bytes");
         
         if (strlen($encryptedDataPart) % 16 !== 0) {
-            throw new \RuntimeException('Longitud de datos AES no válida');
+            error_log("[ENCRYPTION] Longitud de datos AES no válida, retornando original");
+            return $encryptedData;
         }
 
         $aesKey = $this->decryptRsaPayload($encryptedAesKey, true);
@@ -374,7 +376,11 @@ public function decryptArray($data, $fields, $debugMode = false) {
     foreach ($fields as $field) {
         if (isset($data[$field])) {
             error_log("[ENCRYPTION] Descifrando campo: $field");
-            $data[$field] = $this->decrypt($data[$field]);
+            try {
+                $data[$field] = $this->decrypt($data[$field]);
+            } catch (\Throwable $e) {
+                error_log("[ENCRYPTION] No se pudo descifrar el campo '$field': " . $e->getMessage());
+            }
         }
     }
 

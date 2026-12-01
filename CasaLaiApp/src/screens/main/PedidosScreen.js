@@ -356,6 +356,7 @@ const PedidosScreen = () => {
 
   const pollingIntervalRef = useRef(null);
   const isScreenFocusedRef = useRef(true);
+  const hasLoadedOnceRef = useRef(false);
   const pedidosRef = useRef(pedidos);
   pedidosRef.current = pedidos;
   const { isOnline } = useConnectivity();
@@ -433,10 +434,11 @@ const PedidosScreen = () => {
     if (!isScreenFocusedRef.current) return;
 
     try {
-      // Solo mostrar el indicador de carga cuando no hay pedidos que mostrar
-      // (primera carga). Los polls y refrescos en segundo plano actualizan
-      // la lista sin interrumpir la experiencia del usuario.
-      if (!pedidosRef.current || pedidosRef.current.length === 0) {
+      // Solo mostrar el indicador de carga en la primera consulta. Los polls
+      // y refrescos en segundo plano actualizan la lista sin interrumpir la
+      // experiencia del usuario (si no, un usuario sin pedidos vería el
+      // "Cargando..." a pantalla completa parpadeando en cada poll).
+      if (!hasLoadedOnceRef.current) {
         dispatch(setLoading(true));
       }
       // No limpiar el error al inicio del poll: si la conexión es inestable el
@@ -489,6 +491,7 @@ const PedidosScreen = () => {
         restorePedidosFromCache();
       }
     } finally {
+      hasLoadedOnceRef.current = true;
       dispatch(setLoading(false));
       setRefreshing(false);
     }
@@ -542,7 +545,7 @@ const PedidosScreen = () => {
 
   // Cargar pedidos al montar o cuando cambie el usuario
   useEffect(() => {
-    if (!pedidosRef.current || pedidosRef.current.length === 0) {
+    if (!hasLoadedOnceRef.current) {
       dispatch(setLoading(true));
     }
     cargarPedidos();
@@ -565,8 +568,8 @@ const PedidosScreen = () => {
     useCallback(() => {
       isScreenFocusedRef.current = true;
       // Cargar pedidos cuando la pantalla gana foco (en segundo plano si ya
-      // hay datos; el spinner solo aparece en la primera carga)
-      if (!pedidosRef.current || pedidosRef.current.length === 0) {
+      // se consultó antes; el spinner solo aparece en la primera carga)
+      if (!hasLoadedOnceRef.current) {
         dispatch(setLoading(true));
       }
       cargarPedidos();

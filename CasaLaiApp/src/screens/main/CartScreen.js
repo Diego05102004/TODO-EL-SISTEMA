@@ -430,7 +430,7 @@ const CartScreen = () => {
               onPress={handleClearCart}
               disabled={isMutating}
             >
-              <Text style={styles.clearCartButtonText}>Vaciar carrito</Text>
+              <Text style={styles.clearCartButtonText}>Vaciar Carrito</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={[styles.checkoutButton, isCreatingOrder && styles.checkoutButtonDisabled]}
@@ -611,6 +611,7 @@ const createStyles = (colors) => StyleSheet.create({
     borderLeftWidth: 1,
     borderRightWidth: 1,
     borderColor: colors.border,
+    color: colors.text,
     ...theme.typography.body,
   },
   itemTotal: {
@@ -652,9 +653,7 @@ const createStyles = (colors) => StyleSheet.create({
   },
   clearCartButton: {
     flex: 1,
-    backgroundColor: colors.lightGray,
-    borderWidth: 1,
-    borderColor: colors.border,
+    backgroundColor: colors.danger,
     borderRadius: 8,
     padding: theme.spacing.md,
     alignItems: 'center',
@@ -662,7 +661,7 @@ const createStyles = (colors) => StyleSheet.create({
   },
   clearCartButtonText: {
     ...theme.typography.bodyBold,
-    color: colors.text,
+    color: colors.white,
   },
   checkoutButton: {
     flex: 1,

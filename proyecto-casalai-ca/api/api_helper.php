@@ -221,8 +221,8 @@ function apiDecryptResponseData($value, Encryption $encryption, string $fieldNam
     try {
         return $encryption->decryptIfEncrypted($value);
     } catch (\Throwable $error) {
-        error_log('[API] No se pudo descifrar un campo de respuesta: ' . strtolower($fieldName));
-        throw new RuntimeException('No se pudo preparar la respuesta de la API.');
+        error_log('[API] No se pudo descifrar un campo de respuesta: ' . strtolower($fieldName) . ' - ' . $error->getMessage());
+        return $value;
     }
 }
 
