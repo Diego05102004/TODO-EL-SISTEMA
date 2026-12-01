@@ -274,7 +274,7 @@ $formatearMonto = static function ($valor): string {
                                 <img src="assets/img/circle-x.svg">
                             </button>
                         <?php elseif ($estaPagada): ?>
-                            <form action="" method="POST" target="_blank">
+                            <form action="" method="POST">
                                 <input type="hidden" name="descargarFactura" value="<?php echo $escapar($idPedido); ?>">
                                 <button type="submit" class="btn-action btn-more" title="Descargar Pedidos">
                                     <img src="assets/img/download.svg">

@@ -189,6 +189,10 @@ input[type="file"]::file-selector-button {
     transform: translateY(-2px);
 }
 
+#registrarCompraFisicaModal .bloque-pago {
+    position: relative;
+}
+
 .btn-quitar-pago {
     position: absolute;
     top: 10px;
