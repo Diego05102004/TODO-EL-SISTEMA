@@ -5731,8 +5731,8 @@ CREATE TABLE `tbl_facturas` (
 INSERT INTO `tbl_facturas` (`id_factura`, `fecha`, `cliente`, `descuento`, `estatus`) VALUES
 (33, '2025-07-11', 11, 0, 'En Proceso'),
 (34, '2025-07-22', 10, 0, 'Borrador'),
-(35, '2025-09-01', 12, 0, 'Pagada'),
-(36, '2025-09-01', 12, 0, 'Pagada'),
+(35, '2025-09-01', 12, 0, 'Pago Procesado'),
+(36, '2025-09-01', 12, 0, 'Pago Procesado'),
 (37, '2025-10-12', 11, 0, 'Borrador'),
 (38, '2025-10-12', 11, 0, 'Borrador'),
 (39, '2025-10-12', 12, 0, 'Borrador'),

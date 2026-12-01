@@ -297,7 +297,7 @@ ob_start();
                                 <i class="fas fa-times"></i> Cancelar
                             </button>
                             <button type="button" class="btn-confirmar btn-save" onclick="saveRecepcion()">
-                                <i class="fas fa-check"></i> Registrar
+                                <i class="fas fa-check"></i> Incluir
                             </button>
                         </div>
                     </div>
@@ -426,10 +426,10 @@ ob_start();
 
                 <div class="modal-footer-content">
                     <button class="btn-confirmar btn-cancel" onclick="closeAnularModal()">
-                        Cancelar
+                        <i class="fas fa-times"></i> Cerrar
                     </button>
                     <button class="btn-confirmar btn-danger" onclick="confirmarAnulacion()">
-                        Confirmar
+                        <i class="fas fa-trash"></i> Anular
                     </button>
                 </div>
             </div>

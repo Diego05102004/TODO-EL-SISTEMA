@@ -108,7 +108,7 @@ $porcentaje_completados = $total_despachos > 0 ? round(($despachos_completados /
         <div class="filters-section">
             <div class="filter-options">
                 <select id="statusFilter" class="select-filter">
-                    <option value="">Todos los estados</option>
+                    <option value="">Todos los estatus</option>
                     <option value="pending">Por Despachar</option>
                     <option value="processing">Despachado</option>
                 </select>

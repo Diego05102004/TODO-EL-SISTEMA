@@ -379,13 +379,6 @@ ob_start();
         cursor: default;
         transition: none;
     }
-    .btn-more{
-        background: linear-gradient(135deg, #a8e7f7 0%, #059cf3 100%);
-    }
-    .btn-more:hover{
-        box-shadow: 0 4px 12px rgba(44, 75, 250, 0.479);
-        transform: translateY(-2px);
-    }
 </style>
 
 <input type="hidden" id="tasa" value="<?= htmlspecialchars((string)($data['monitors']['bcv']['price'] ?? 0), ENT_QUOTES, 'UTF-8') ?>">

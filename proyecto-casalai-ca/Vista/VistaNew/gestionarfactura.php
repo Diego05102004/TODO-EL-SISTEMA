@@ -112,6 +112,18 @@ $formatearMonto = static function ($valor): string {
 <div class="table-section">
     <div class="section-header">
         <h2>Listar Pedidos</h2>
+        <div class="filters-section">
+            <div class="filter-options">
+                <select id="statusFilter" class="select-filter">
+                    <option value="">Todos los estatus</option>
+                    <option value="borrador">Borrador</option>
+                    <option value="en-proceso">En Proceso</option>
+                    <option value="pago-incompleto">Pago Incompleto</option>
+                    <option value="pago-no-encontrado">Pago no Encontrado</option>
+                    <option value="pago-procesado">Pago Procesado</option>
+                </select>
+            </div>
+        </div>
         <div class="section-actions">
             <button class="btn-table-superior btn-ayuda" title="Visualizar Ayuda">
                 <img src="assets/img/info-ayuda.svg">
@@ -119,253 +131,276 @@ $formatearMonto = static function ($valor): string {
         </div>
     </div>
 
-    <div class="orders-table-container">
-        <?php if (!empty($errorPedidos)): ?>
-            <div class="alert alert-danger" role="alert"><?php echo $escapar($errorPedidos); ?></div>
-        <?php endif; ?>
-        <div id="listado" class="table-responsive" aria-live="polite">
-            <table
-                id="tablaPedidos"
-                class="table-info"
-                data-datatable
-                data-pedidos-server-rendered
-                data-page-length="10"
-                data-datatable-order='[[0, "desc"]]'
-                data-datatable-no-order="5,6"
-                data-datatable-no-search="5,6">
-                <thead>
-                    <tr>
-                        <th>Fecha</th>
-                        <th>N.º de pedido</th>
-                        <th>Cliente</th>
-                        <th>Estatus</th>
-                        <th>Total</th>
-                        <th>Detallar</th>
-                        <th>Acciones</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php foreach ($facturas as $pedido): ?>
-                        <?php
-                        $idPedido = (int)($pedido['id_factura'] ?? 0);
-                        $fechaRaw = (string)($pedido['fecha'] ?? '');
-                        $timestampFecha = strtotime($fechaRaw);
-                        $fechaVisible = $timestampFecha !== false ? date('d/m/Y', $timestampFecha) : $fechaRaw;
-                        $fechaOrden = $timestampFecha !== false ? date('Y-m-d', $timestampFecha) : $fechaRaw;
-                        $estado = (string)($pedido['estatus'] ?? '');
-                        $estadoNormalizado = strtolower($estado);
-                        $estadoResumen = (string)($pedido['estatus_resumen'] ?? $estado);
-                        $estadoPago = (string)($pedido['estatus_pago'] ?? '');
-                        $estadoBadge = (strpos($estadoNormalizado, 'anul') !== false || strpos($estadoNormalizado, 'cancel') !== false)
-                            ? 'bg-danger'
-                            : (($estado === 'Pagada Presencialmente' || $estado === 'Pagada' || $estadoPago === 'Pago Procesado')
-                                ? 'bg-success'
-                                : (($estado === 'Borrador' || $estadoPago !== '') ? 'bg-warning' : 'bg-secondary'));
-                        $estaAnulada = strpos($estadoNormalizado, 'anul') !== false || strpos($estadoNormalizado, 'cancel') !== false;
-                        $estaPagada = $estado === 'Pagada Presencialmente' || $estado === 'Pagada' || $estadoPago === 'Pago Procesado';
-                        $puedeGestionarBorrador = $estado === 'Borrador' && $estadoPago !== 'En Proceso';
-                        $productosPedido = is_array($pedido['productos'] ?? null) ? $pedido['productos'] : [];
-                        $totalBase = 0.0;
-                        foreach ($productosPedido as $productoPedido) {
-                            $totalBase += (float)($productoPedido['precio'] ?? 0) * (int)($productoPedido['cantidad'] ?? 0);
-                        }
-                        $descuentoPedido = min(100, max(0, (float)($pedido['descuento'] ?? 0)));
-                        $totalPedido = ($totalBase * (1 - $descuentoPedido / 100) * 1.16) * (float)$tasaPedidos;
-                        $idPlantillaDetalle = 'pedidoDetalle' . $idPedido;
-                        ?>
-                        <tr data-summary-status="<?php echo $escapar($estadoResumen); ?>">
-                            <td data-order="<?php echo $escapar($fechaOrden); ?>"><?php echo $escapar($fechaVisible); ?></td>
-                            <td><?php echo $escapar($idPedido); ?></td>
-                            <td><?php echo $escapar($pedido['cliente'] ?? 'Cliente no registrado'); ?></td>
-                            <td><span class="badge <?php echo $estadoBadge; ?>"><?php echo $escapar($estadoResumen); ?></span></td>
-                            <td data-order="<?php echo $escapar(number_format($totalPedido, 2, '.', '')); ?>"><?php echo $formatearMonto($totalPedido); ?> Bs.</td>
-                            <td>
-                                <button
-                                    type="button"
-                                    class="btn btn-primary pedido-detallar"
-                                    data-detalle="<?php echo $escapar($idPlantillaDetalle); ?>"
-                                    data-pedido="<?php echo $escapar($idPedido); ?>">
-                                    Detallar
+    <table id="tablaPedidos" class="table-info" data-datatable data-page-length="10" data-datatable-order='[[0, "desc"]]' data-datatable-no-order="5" data-datatable-no-search="5">
+        <thead>
+            <tr>
+                <th>Fecha</th>
+                <th>N.º de Pedido</th>
+                <th>Cliente</th>
+                <th>Estatus</th>
+                <th>Total</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            <?php foreach ($facturas as $pedido): ?>
+                <?php
+                $idPedido = (int)($pedido['id_factura'] ?? 0);
+                $fechaRaw = (string)($pedido['fecha'] ?? '');
+                $timestampFecha = strtotime($fechaRaw);
+                $fechaVisible = $timestampFecha !== false ? date('d/m/Y', $timestampFecha) : $fechaRaw;
+                $fechaOrden = $timestampFecha !== false ? date('Y-m-d', $timestampFecha) : $fechaRaw;
+                $estado = (string)($pedido['estatus'] ?? '');
+                $estadoNormalizado = strtolower($estado);
+                $estadoResumen = (string)($pedido['estatus_resumen'] ?? $estado);
+                $estadoPago = (string)($pedido['estatus_pago'] ?? '');
+                $estadoBadge = (strpos($estadoNormalizado, 'anul') !== false || strpos($estadoNormalizado, 'cancel') !== false)
+                    ? 'bg-danger'
+                    : (($estado === 'Pagada Presencialmente' || $estado === 'Pago Procesado' || $estadoPago === 'Pago Procesado')
+                        ? 'bg-success'
+                        : (($estado === 'Borrador' || $estadoPago !== '') ? 'bg-warning' : 'bg-secondary'));
+                $estaAnulada = strpos($estadoNormalizado, 'anul') !== false || strpos($estadoNormalizado, 'cancel') !== false;
+                $estaPagada = $estado === 'Pagada Presencialmente' || $estado === 'Pago Procesado' || $estadoPago === 'Pago Procesado';
+                $puedeGestionarBorrador = $estado === 'Borrador' && $estadoPago !== 'En Proceso';
+                $pagosPedido = is_array($pedido['pagos'] ?? null) ? $pedido['pagos'] : [];
+                $tienePagoProcesado = false;
+                foreach ($pagosPedido as $pagoPedido) {
+                    if (is_array($pagoPedido) && ($pagoPedido['estatus'] ?? '') === 'Pago Procesado') {
+                        $tienePagoProcesado = true;
+                        break;
+                    }
+                }
+                $productosPedido = is_array($pedido['productos'] ?? null) ? $pedido['productos'] : [];
+                $totalBase = 0.0;
+                foreach ($productosPedido as $productoPedido) {
+                    $totalBase += (float)($productoPedido['precio'] ?? 0) * (int)($productoPedido['cantidad'] ?? 0);
+                }
+                $descuentoPedido = min(100, max(0, (float)($pedido['descuento'] ?? 0)));
+                $totalPedido = ($totalBase * (1 - $descuentoPedido / 100) * 1.16) * (float)$tasaPedidos;
+                $idPlantillaDetalle = 'pedidoDetalle' . $idPedido;
+                ?>
+                <tr data-summary-status="<?php echo $escapar($estadoResumen); ?>">
+                    <td data-order="<?php echo $escapar($fechaOrden); ?>">
+                        <span class="campo-texto">
+                            <?php echo $escapar($fechaVisible); ?>
+                        </span>
+                    </td>
+                    <td>
+                        <span class="campo-texto">
+                            <?php echo $escapar($idPedido); ?>
+                        </span>
+                    </td>
+                    <td>
+                        <span class="campo-texto">
+                            <?php echo $escapar($pedido['cliente'] ?? 'Cliente no registrado'); ?>
+                        </span>
+                    </td>
+                    <td>
+                        <span class="role-badge <?php echo $estadoBadge; ?>">
+                            <?php echo $escapar($estadoResumen); ?>
+                        </span>
+                    </td>
+                    <td data-order="<?php echo $escapar(number_format($totalPedido, 2, '.', '')); ?>">
+                        <span class="campo-texto">
+                            <strong><?php echo $formatearMonto($totalPedido); ?> Bs</strong>
+                        </span>
+                    </td>
+                    <td class="action-buttons">
+                        <div class="pedido-action-group">
+                        <button
+                            type="button"
+                            class="pedido-detallar btn-action btn-detallar"
+                            title="Detallar Pedidos"
+                            data-detalle="<?php echo $escapar($idPlantillaDetalle); ?>"
+                            data-pedido="<?php echo $escapar($idPedido); ?>">
+                            <img src="assets/img/eye.svg">
+                        </button>
+                        <?php if ($puedeGestionarBorrador && !$estaAnulada): ?>
+                            <form action="?pagina=PasareladePago" method="POST">
+                                <input type="hidden" name="id_factura" value="<?php echo $escapar($idPedido); ?>">
+                                <button type="submit" class="btn-action btn-more" title="Pagar Pedido">
+                                    <img src="assets/img/credit-card.svg">
                                 </button>
-                                <template id="<?php echo $escapar($idPlantillaDetalle); ?>">
-                                    <div class="pedido-client-info">
-                                        <div><strong>Cliente:</strong> <?php echo $escapar($pedido['cliente'] ?? 'Cliente no registrado'); ?></div>
-                                        <div><strong>Cédula/RIF:</strong> <?php echo $escapar($pedido['cedula'] ?? ''); ?></div>
-                                        <div><strong>Teléfono:</strong> <?php echo $escapar($pedido['telefono'] ?? ''); ?></div>
-                                        <div><strong>Dirección:</strong> <?php echo $escapar($pedido['direccion'] ?? ''); ?></div>
-                                        <div><strong>Fecha:</strong> <?php echo $escapar($fechaVisible); ?></div>
-                                        <div><strong>Estatus:</strong> <?php echo $escapar($estadoResumen); ?></div>
-                                        <div><strong>Descuento:</strong> <?php echo $escapar($descuentoPedido); ?>%</div>
-                                    </div>
+                            </form>
+                            <button type="button" class="btn-action btn-anular pedido-cancelar" title="Anular Pedidos" data-id="<?php echo $escapar($idPedido); ?>">
+                                <img src="assets/img/circle-x.svg">
+                            </button>
+                        <?php elseif ($estaPagada): ?>
+                            <form action="" method="POST" target="_blank">
+                                <input type="hidden" name="descargarFactura" value="<?php echo $escapar($idPedido); ?>">
+                                <button type="submit" class="btn-action btn-more" title="Descargar Pedidos">
+                                    <img src="assets/img/download.svg">
+                                </button>
+                            </form>
+                        <?php endif; ?>
+                        </div>
+                        <template id="<?php echo $escapar($idPlantillaDetalle); ?>">
+                            <div class="pedido-client-info">
+                                <div><strong>Cliente:</strong> <?php echo $escapar($pedido['cliente'] ?? 'Cliente no registrado'); ?></div>
+                                <div><strong>Cédula:</strong> <?php echo $escapar($pedido['cedula'] ?? ''); ?></div>
+                                <div><strong>Teléfono:</strong> <?php echo $escapar($pedido['telefono'] ?? ''); ?></div>
+                                <div><strong>Dirección:</strong> <?php echo $escapar($pedido['direccion'] ?? ''); ?></div>
+                                <div><strong>Fecha:</strong> <?php echo $escapar($fechaVisible); ?></div>
+                                <div><strong>Estatus:</strong> <?php echo $escapar($estadoResumen); ?></div>
+                                <div><strong>Descuento:</strong> <?php echo $escapar($descuentoPedido); ?>%</div>
+                            </div>
 
-                                    <?php if ($estadoPago === 'En Proceso'): ?>
-                                        <div class="alert alert-info"><strong>En proceso:</strong> El pago está siendo validado. Por favor, espere la confirmación.</div>
-                                    <?php elseif ($estado === 'Borrador'): ?>
-                                        <div class="alert alert-warning"><strong>Borrador:</strong> El pago aún no ha sido enviado para validación.</div>
-                                    <?php elseif ($estaAnulada): ?>
-                                        <div class="alert alert-danger"><strong>Anulada:</strong> La factura ha sido anulada.</div>
-                                    <?php elseif ($estadoPago === 'Pago Incompleto'): ?>
-                                        <div class="alert alert-danger"><strong>Pago incompleto:</strong> <?php echo $escapar($pedido['observaciones_pago'] ?? ''); ?></div>
-                                    <?php elseif ($estadoPago === 'Pago No Encontrado'): ?>
-                                        <div class="alert alert-danger"><strong>Pago no encontrado:</strong> <?php echo $escapar($pedido['observaciones_pago'] ?? ''); ?></div>
-                                    <?php elseif ($estaPagada): ?>
-                                        <div class="alert alert-success"><strong>Pago procesado correctamente.</strong></div>
-                                    <?php endif; ?>
+                            <?php if ($estaAnulada): ?>
+                                <div class="alert alert-danger"><strong>Anulada:</strong> La factura ha sido anulada.</div>
+                            <?php elseif ($tienePagoProcesado || $estadoPago === 'Pago Procesado'): ?>
+                                <div class="alert alert-success"><strong>Pago Procesado:</strong> El pago se procesó correctamente.</div>
+                            <?php elseif ($estadoPago === 'En Proceso'): ?>
+                                <div class="alert alert-info"><strong>En Proceso:</strong> El pago está siendo validado. Por favor, espere la confirmación.</div>
+                            <?php elseif ($estado === 'Borrador'): ?>
+                                <div class="alert alert-warning"><strong>Borrador:</strong> El pago aún no ha sido enviado para validación.</div>
+                            <?php elseif ($estadoPago === 'Pago Incompleto'): ?>
+                                <div class="alert alert-danger"><strong>Pago Incompleto:</strong> <?php echo $escapar($pedido['observaciones_pago'] ?? ''); ?></div>
+                            <?php elseif ($estadoPago === 'Pago No Encontrado'): ?>
+                                <div class="alert alert-danger"><strong>Pago no Encontrado:</strong> <?php echo $escapar($pedido['observaciones_pago'] ?? ''); ?></div>
+                            <?php elseif ($estaPagada): ?>
+                                <div class="alert alert-success"><strong>Pago Procesado:</strong> El pago se procesó correctamente.</div>
+                            <?php endif; ?>
 
-                                    <div class="table-responsive">
-                                        <table class="table-info pedido-products-table">
-                                            <thead>
+                            <div class="table-responsive">
+                                <table class="table-info pedido-products-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Producto</th>
+                                            <th>Modelo</th>
+                                            <th>Marca</th>
+                                            <th>Cantidad</th>
+                                            <th>Precio Unitario</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php if ($productosPedido === []): ?>
+                                            <tr><td colspan="5">Esta factura no tiene productos registrados.</td></tr>
+                                        <?php else: ?>
+                                            <?php foreach ($productosPedido as $productoPedido): ?>
+                                                <?php
+                                                $nombreProducto = (string)($productoPedido['producto'] ?? '');
+                                                if (!empty($productoPedido['id_combo'])) {
+                                                    $nombreProducto .= ' (Combo: ' . (string)($productoPedido['nombre_combo'] ?? ('#' . $productoPedido['id_combo'])) . ')';
+                                                }
+                                                ?>
                                                 <tr>
-                                                    <th>Producto</th>
-                                                    <th>Modelo</th>
-                                                    <th>Marca</th>
-                                                    <th>Cantidad</th>
-                                                    <th>Precio unitario</th>
+                                                    <td><?php echo $escapar($nombreProducto); ?></td>
+                                                    <td><?php echo $escapar($productoPedido['modelo'] ?? ''); ?></td>
+                                                    <td><?php echo $escapar($productoPedido['marca'] ?? ''); ?></td>
+                                                    <td><?php echo $escapar($productoPedido['cantidad'] ?? 0); ?></td>
+                                                    <td><?php echo $formatearMonto((float)($productoPedido['precio'] ?? 0) * (float)$tasaPedidos); ?> Bs.</td>
                                                 </tr>
-                                            </thead>
-                                            <tbody>
-                                                <?php if ($productosPedido === []): ?>
-                                                    <tr><td colspan="5">Esta factura no tiene productos registrados.</td></tr>
-                                                <?php else: ?>
-                                                    <?php foreach ($productosPedido as $productoPedido): ?>
-                                                        <?php
-                                                        $nombreProducto = (string)($productoPedido['producto'] ?? '');
-                                                        if (!empty($productoPedido['id_combo'])) {
-                                                            $nombreProducto .= ' (Combo: ' . (string)($productoPedido['nombre_combo'] ?? ('#' . $productoPedido['id_combo'])) . ')';
-                                                        }
-                                                        ?>
-                                                        <tr>
-                                                            <td><?php echo $escapar($nombreProducto); ?></td>
-                                                            <td><?php echo $escapar($productoPedido['modelo'] ?? ''); ?></td>
-                                                            <td><?php echo $escapar($productoPedido['marca'] ?? ''); ?></td>
-                                                            <td><?php echo $escapar($productoPedido['cantidad'] ?? 0); ?></td>
-                                                            <td><?php echo $formatearMonto((float)($productoPedido['precio'] ?? 0) * (float)$tasaPedidos); ?> Bs.</td>
-                                                        </tr>
-                                                    <?php endforeach; ?>
-                                                <?php endif; ?>
-                                            </tbody>
-                                        </table>
-                                    </div>
+                                            <?php endforeach; ?>
+                                        <?php endif; ?>
+                                    </tbody>
+                                </table>
+                            </div>
 
-                                    <div class="pedido-detail-total"><strong>Total con impuestos:</strong> <?php echo $formatearMonto($totalPedido); ?> Bs.</div>
-                                </template>
-                            </td>
-                            <td class="pedido-actions-cell">
-                                <?php if ($puedeGestionarBorrador && !$estaAnulada): ?>
-                                    <form action="?pagina=PasareladePago" method="POST">
-                                        <input type="hidden" name="id_factura" value="<?php echo $escapar($idPedido); ?>">
-                                        <button type="submit" class="btn btn-success">Pagar</button>
-                                    </form>
-                                    <button type="button" class="btn btn-danger pedido-cancelar" data-id="<?php echo $escapar($idPedido); ?>">Anular</button>
-                                <?php elseif ($estaPagada): ?>
-                                    <form action="" method="POST" target="_blank">
-                                        <input type="hidden" name="descargarFactura" value="<?php echo $escapar($idPedido); ?>">
-                                        <button type="submit" class="btn btn-primary">Descargar</button>
-                                    </form>
-                                <?php else: ?>
-                                    <span class="text-muted">Sin acciones</span>
-                                <?php endif; ?>
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
+                            <div class="pedido-detail-total"><strong>Total con impuestos:</strong> <?php echo $formatearMonto($totalPedido); ?> Bs.</div>
+                        </template>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+        </tbody>
+    </table>
+</div>
+
+<div id="pedidoDetallesModal" class="modal modal-container">
+    <div class="modal-broad">
+        <div class="background-blue">
+            <div class="modal-header-content">
+                <div class="modal-icon background-blue">
+                    <i class="fas fa-eye"></i>
+                </div>
+                <div class="modal-title-content">
+                    <h2 id="pedidoDetallesTitulo">Detallar Pedido</h2>
+                    <p>Información completa del pedido seleccionado</p>
+                </div>
+                <button type="button" class="close-modal" data-cerrar-detalle aria-label="Cerrar">&times;</button>
+            </div>
         </div>
+        <div class="modal-body" id="pedidoDetallesContenido"></div>
     </div>
 </div>
 
-<div id="pedidoDetallesModal" class="modal" aria-hidden="true">
-    <div class="modal-content modal-large pedido-modal-content" role="dialog" aria-modal="true" aria-labelledby="pedidoDetallesTitulo">
-        <div class="modal-header">
-            <h2 id="pedidoDetallesTitulo">Detalle del pedido</h2>
-            <button type="button" class="close-modal" data-cerrar-detalle aria-label="Cerrar">&times;</button>
+<!-- Modal para Anular Pedido -->
+<div id="anularModal" class="modal modal-container">
+    <div class="modal-narrow">
+        <div class="background-red">
+            <div class="modal-header-content">
+                <div class="modal-icon background-red">
+                    <i class="fas fa-exclamation-triangle"></i>
+                </div>
+                <div class="modal-title-content">
+                    <h2>Anular Pedido</h2>
+                    <p>Confirmación de anulación de pedido</p>
+                </div>
+                <button type="button" class="btn-help red" title="Ayuda para Anular Pedidos" data-contexto="anular">
+                    <img src="assets/img/info-ayuda.svg" alt="Ayuda">
+                </button>
+            </div>
         </div>
-        <div class="modal-body" id="pedidoDetallesContenido"></div>
-        <div class="modal-footer">
-            <button type="button" class="btn btn-primary" data-cerrar-detalle>Cerrar</button>
+        <div class="modal-body">
+            <div class="content-eliminacion">
+                <div class="quest-icon">
+                    <i class="fas fa-exclamation-circle"></i>
+                </div>
+                <h3>¿Está seguro de anular este pedido?</h3>
+                <p>Esta acción no se puede deshacer y afectará el inventario del sistema.</p>
+
+                <div class="info-eliminacion">
+                    <div class="info-row">
+                        <label>Número del Pedido:</label>
+                        <span id="anularPedido"></span>
+                    </div>
+                </div>
+
+                <div class="modal-footer-content">
+                    <button type="button" class="btn-confirmar btn-cancel" data-cerrar-anular>
+                        <i class="fas fa-times"></i> Cancelar
+                    </button>
+                    <button type="button" class="btn-confirmar btn-danger" data-confirmar-anulacion>
+                        <i class="fas fa-check"></i> Anular
+                    </button>
+                </div>
+            </div>
         </div>
     </div>
 </div>
 
 <style>
-    #listado .table-responsive, .pedido-modal-content .table-responsive { overflow-x: auto; }
-    #listado table, .pedido-modal-content table { width: 100%; border-collapse: collapse; }
-    #listado th, #listado td, .pedido-modal-content th, .pedido-modal-content td { padding: 10px 12px; border: 1px solid #e5e7eb; text-align: left; }
-    #listado .pedido-actions-cell { min-width: 190px; white-space: nowrap; }
-    #listado .pedido-actions-cell form { display: inline-block; }
-    #listado .pedido-client-info, .pedido-modal-content .pedido-client-info { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 16px; }
-    #listado .pedido-products-table, .pedido-modal-content .pedido-products-table { margin: 10px 0; }
-    .pedido-modal-content { width: min(94%, 1000px); max-width: 1000px; max-height: 90vh; overflow-y: auto; }
-    .pedido-modal-content .modal-header { position: sticky; top: 0; z-index: 1; }
-    .pedido-modal-content .close-modal { background: transparent; border: 0; line-height: 1; }
-    .pedido-modal-content .btn-primary { background: #0d6efd; }
-    .pedido-detail-total { margin-top: 12px; text-align: right; font-size: 1.1rem; }
-    #listado .alert, .pedido-modal-content .alert { margin: 12px 0; padding: 12px 14px; border-radius: 6px; }
-    #listado .alert-warning, .pedido-modal-content .alert-warning { background: #fff3cd; color: #664d03; }
-    #listado .alert-info, .pedido-modal-content .alert-info { background: #cff4fc; color: #055160; }
-    #listado .alert-success, .pedido-modal-content .alert-success { background: #d1e7dd; color: #0f5132; }
-    #listado .alert-danger, .pedido-modal-content .alert-danger { background: #f8d7da; color: #842029; }
-    #listado .alert-secondary, .pedido-modal-content .alert-secondary { background: #e2e3e5; color: #41464b; }
-    #listado .badge { display: inline-block; padding: 4px 8px; border-radius: 4px; }
-    #listado .badge.bg-success { background: #198754; color: #fff; }
-    #listado .badge.bg-warning { background: #ffc107; color: #212529; }
-    #listado .badge.bg-danger { background: #dc3545; color: #fff; }
-    #listado .badge.bg-secondary { background: #6c757d; color: #fff; }
-    #listado .btn, .pedido-modal-content .btn { display: inline-block; margin: 4px 4px 4px 0; padding: 8px 12px; border: 0; border-radius: 6px; color: #fff; cursor: pointer; }
-    #listado .btn-success { background: #198754; }
-    #listado .btn-danger { background: #dc3545; }
-    #listado .btn-primary { background: #0d6efd; }
+    #tablaPedidos .action-buttons { min-width: 190px; white-space: nowrap; }
+    #tablaPedidos .pedido-action-group { display: inline-flex; flex-flow: row nowrap; align-items: center; justify-content: center; gap: 5px; }
+    #tablaPedidos .pedido-action-group form { display: inline-flex; margin: 0; }
+    #tablaPedidos .pedido-action-group > * { margin: 0; }
+    #tablaPedidos .pedido-action-group .text-muted { padding: 0 6px; }
+    #pedidoDetallesModal { display: none; position: fixed; inset: 0; z-index: 1050; align-items: center; justify-content: center; padding: 20px; background: rgba(15, 23, 42, .65); }
+    #pedidoDetallesModal .pedido-modal-content { width: min(94vw, 1000px); max-width: 1000px; max-height: 90vh; overflow-y: auto; margin: 0; }
+    #pedidoDetallesModal .modal-header { position: sticky; top: 0; z-index: 1; }
+    #pedidoDetallesModal .close-modal { background: transparent; border: 0; line-height: 1; }
+    #pedidoDetallesModal .modal-body { overflow-x: hidden; }
+    #pedidoDetallesModal .table-responsive { overflow-x: auto; }
+    #pedidoDetallesModal table { width: 100%; border-collapse: collapse; }
+    #pedidoDetallesModal th, #pedidoDetallesModal td { padding: 10px 12px; border: 1px solid #e5e7eb; text-align: left; }
+    #pedidoDetallesModal .pedido-client-info { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 16px; }
+    #pedidoDetallesModal .pedido-products-table { margin: 10px 0; }
+    #pedidoDetallesModal .pedido-detail-total { margin-top: 12px; text-align: right; font-size: 1.1rem; }
+    #pedidoDetallesModal .alert { margin: 12px 0; padding: 12px 14px; border-radius: 6px; }
+    #pedidoDetallesModal .alert-warning { background: #fff3cd; color: #664d03; }
+    #pedidoDetallesModal .alert-info { background: #cff4fc; color: #055160; }
+    #pedidoDetallesModal .alert-success { background: #d1e7dd; color: #0f5132; }
+    #pedidoDetallesModal .alert-danger { background: #f8d7da; color: #842029; }
+    #pedidoDetallesModal .alert-secondary { background: #e2e3e5; color: #41464b; }
+    #pedidoDetallesModal .btn-primary { background: #0d6efd; }
+    @media (max-width: 700px) {
+        #tablaPedidos .action-buttons { min-width: 150px; }
+        #tablaPedidos .pedido-action-group { gap: 3px; }
+        #pedidoDetallesModal { padding: 10px; }
+        #pedidoDetallesModal .pedido-modal-content { width: 100%; max-height: 95vh; }
+    }
 </style>
 
 <script>
-    let pedidoDetalleFocus = null;
-
-    document.addEventListener('click', function (event) {
-        const botonDetalle = event.target.closest('#listado .pedido-detallar');
-        const modal = document.getElementById('pedidoDetallesModal');
-
-        if (botonDetalle && modal) {
-            const plantilla = document.getElementById(botonDetalle.dataset.detalle);
-            const contenido = document.getElementById('pedidoDetallesContenido');
-            if (!plantilla || !contenido) {
-                return;
-            }
-
-            pedidoDetalleFocus = botonDetalle;
-            document.getElementById('pedidoDetallesTitulo').textContent = 'Detalle del pedido #' + botonDetalle.dataset.pedido;
-            contenido.replaceChildren(plantilla.content.cloneNode(true));
-            modal.style.display = 'block';
-            modal.setAttribute('aria-hidden', 'false');
-            document.body.style.overflow = 'hidden';
-            modal.querySelector('[data-cerrar-detalle]').focus();
-            return;
-        }
-
-        if (!modal) {
-            return;
-        }
-        if (event.target.closest('[data-cerrar-detalle]') || event.target === modal) {
-            modal.style.display = 'none';
-            modal.setAttribute('aria-hidden', 'true');
-            document.body.style.overflow = '';
-            if (pedidoDetalleFocus) {
-                pedidoDetalleFocus.focus();
-            }
-        }
-    });
-
-    document.addEventListener('keydown', function (event) {
-        const modal = document.getElementById('pedidoDetallesModal');
-        if (event.key === 'Escape' && modal && modal.getAttribute('aria-hidden') === 'false') {
-            modal.style.display = 'none';
-            modal.setAttribute('aria-hidden', 'true');
-            document.body.style.overflow = '';
-            if (pedidoDetalleFocus) {
-                pedidoDetalleFocus.focus();
-            }
-        }
-    });
-
     // Funciones para el modal de creación de pedidos
     let orderProducts = [];
 
