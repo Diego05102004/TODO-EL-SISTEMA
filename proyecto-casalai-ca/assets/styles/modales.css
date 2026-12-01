@@ -143,6 +143,14 @@
     box-shadow: 0 4px 12px rgba(255, 132, 132, 0.733);
 }
 
+.btn-more{
+    background: linear-gradient(135deg, #a8e7f7 0%, #059cf3 100%);
+}
+.btn-more:hover{
+    box-shadow: 0 4px 12px rgba(44, 75, 250, 0.479);
+    transform: translateY(-2px);
+}
+
 @media (max-width: 576px) {
     .modal-narrow,
     .modal-broad {

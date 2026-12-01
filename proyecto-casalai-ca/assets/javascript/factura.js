@@ -1,3 +1,60 @@
+(function () {
+    if (window.pedidoDetallesModalHandlersInstalled) return;
+    window.pedidoDetallesModalHandlersInstalled = true;
+
+    let botonDetalleActivo = null;
+    let overflowAnterior = '';
+
+    function cerrarModalDetallePedido(modal) {
+        modal.style.display = 'none';
+        modal.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = overflowAnterior;
+        if (botonDetalleActivo && document.contains(botonDetalleActivo)) {
+            botonDetalleActivo.focus();
+        }
+    }
+
+    document.addEventListener('click', function (event) {
+        if (!(event.target instanceof Element)) return;
+
+        const modal = document.getElementById('pedidoDetallesModal');
+        if (!modal) return;
+
+        const botonDetalle = event.target.closest('#tablaPedidos .pedido-detallar');
+        if (botonDetalle) {
+            const plantilla = document.getElementById(botonDetalle.dataset.detalle);
+            const contenido = document.getElementById('pedidoDetallesContenido');
+            const titulo = document.getElementById('pedidoDetallesTitulo');
+            if (!(plantilla instanceof HTMLTemplateElement) || !contenido || !titulo) {
+                console.error('No se encontró la plantilla de detalle del pedido:', botonDetalle.dataset.detalle);
+                return;
+            }
+
+            botonDetalleActivo = botonDetalle;
+            overflowAnterior = document.body.style.overflow;
+            titulo.textContent = 'Detallar Pedido #' + botonDetalle.dataset.pedido;
+            contenido.replaceChildren(plantilla.content.cloneNode(true));
+            modal.style.display = 'flex';
+            modal.setAttribute('aria-hidden', 'false');
+            document.body.style.overflow = 'hidden';
+            modal.querySelector('[data-cerrar-detalle]').focus();
+            return;
+        }
+
+        if (modal.getAttribute('aria-hidden') === 'false'
+            && (event.target.closest('[data-cerrar-detalle]') || event.target === modal)) {
+            cerrarModalDetallePedido(modal);
+        }
+    });
+
+    document.addEventListener('keydown', function (event) {
+        const modal = document.getElementById('pedidoDetallesModal');
+        if (event.key === 'Escape' && modal && modal.getAttribute('aria-hidden') === 'false') {
+            cerrarModalDetallePedido(modal);
+        }
+    });
+})();
+
 $(document).ready(function () {
     if (!$('[data-pedidos-server-rendered]').length) {
         carga_productos();
