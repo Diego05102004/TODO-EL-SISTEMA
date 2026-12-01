@@ -45,6 +45,84 @@ function protegerSelects(selectIds, interval = 1000) {
     }, interval);
 }
 
+function escapeCuentaHtml(value) {
+    const element = document.createElement('span');
+    element.textContent = value == null ? '' : String(value);
+    return element.innerHTML;
+}
+
+function buildCuentaRow(cuenta, table) {
+    const tableElement = table && table.nodeType === 1 ? table : null;
+    const id = escapeCuentaHtml(cuenta.id_cuenta);
+    const estado = String(cuenta.estado || 'habilitado').trim().toLowerCase();
+    const estadoTexto = escapeCuentaHtml(cuenta.estado || 'habilitado');
+    const estaHabilitada = estado === 'habilitado';
+    const metodos = String(cuenta.metodos || cuenta.metodos_pago || '')
+        .split(',')
+        .map(function (metodo) { return metodo.trim(); })
+        .filter(Boolean);
+
+    if (tableElement && tableElement.id === 'tablaConsultas') {
+        const detalleAttrs = [
+            ['data-iddtl', cuenta.id_cuenta],
+            ['data-nombredtl', cuenta.nombre_banco],
+            ['data-numerodtl', cuenta.numero_cuenta],
+            ['data-rifdtl', cuenta.rif_cuenta],
+            ['data-telefonodtl', cuenta.telefono_cuenta],
+            ['data-correodtl', cuenta.correo_cuenta],
+            ['data-metodosdtl', cuenta.metodos],
+            ['data-estatusdtl', cuenta.estado]
+        ].map(function (attribute) {
+            return attribute[0] + '="' + escapeCuentaHtml(attribute[1]) + '"';
+        }).join(' ');
+        const modificarAttrs = [
+            ['data-id', cuenta.id_cuenta],
+            ['data-nombre', cuenta.nombre_banco],
+            ['data-numero', cuenta.numero_cuenta],
+            ['data-rif', cuenta.rif_cuenta],
+            ['data-telefono', cuenta.telefono_cuenta],
+            ['data-correo', cuenta.correo_cuenta],
+            ['data-metodos', cuenta.metodos]
+        ].map(function (attribute) {
+            return attribute[0] + '="' + escapeCuentaHtml(attribute[1]) + '"';
+        }).join(' ');
+
+        return [
+            '<span class="campo-numeros">' + id + '</span>',
+            '<span class="campo-nombres">' + escapeCuentaHtml(cuenta.nombre_banco || '') + '</span>',
+            '<span class="campo-numeros">' + escapeCuentaHtml(cuenta.numero_cuenta || '') + '</span>',
+            '<span class="campo-numeros">' + escapeCuentaHtml(cuenta.telefono_cuenta || '') + '</span>',
+            '<span class="campo-nombres">' + escapeCuentaHtml(metodos.join(', ')).replace(/, /g, '<br>') + '</span>',
+            '<span class="campo-estatus ' + (estaHabilitada ? 'habilitado' : 'inhabilitado') +
+                '" data-id="' + id + '" style="cursor:pointer" title="Cambiar Estatus">' + estadoTexto + '</span>',
+            '<ul>' +
+                '<button type="button" class="btn-detalle btn-detallar" title="Ver Detalles" ' + detalleAttrs + '><img src="assets/img/eye.svg" alt=""></button>' +
+                '<button type="button" class="btn-modificar" title="Modificar Cuenta" ' + modificarAttrs + '><img src="assets/img/pencil.svg" alt=""></button>' +
+                '<button type="button" class="btn-eliminar" title="Eliminar Cuenta" data-id="' + id + '"><img src="assets/img/circle-x.svg" alt=""></button>' +
+            '</ul>'
+        ];
+    }
+
+    const methodBadges = metodos.length
+        ? metodos.map(function (metodo) {
+            return '<span class="role-badge">' + escapeCuentaHtml(metodo) + '</span>';
+        }).join('')
+        : '<span class="role-badge">-</span>';
+    return [
+        '<span class="campo-texto">' + escapeCuentaHtml(cuenta.nombre_banco || '') + '</span>',
+        '<span class="campo-texto">' + escapeCuentaHtml(cuenta.numero_cuenta || '') + '</span>',
+        '<div class="metodos-lista">' + methodBadges + '</div>',
+        '<span class="status ' + (estaHabilitada ? 'active' : 'inactive') + '" data-id="' + id +
+            '" title="Cambiar Estatus">' + (estaHabilitada ? 'Habilitado' : 'Inhabilitado') + '</span>',
+        '<div class="action-buttons">' +
+            '<button type="button" class="btn-detallar btn-action" data-id="' + id + '" title="Detallar Cuentas Bancarias"><img src="assets/img/eye.svg" alt=""></button>' +
+            '<button type="button" class="btn-modificar btn-action" data-id="' + id + '" title="Modificar Cuentas Bancarias"><img src="assets/img/pencil.svg" alt=""></button>' +
+            '<button type="button" class="btn-eliminar btn-action" data-id="' + id + '" title="Eliminar Cuentas Bancarias"><img src="assets/img/circle-x.svg" alt=""></button>' +
+        '</div>'
+    ];
+}
+
+if (!document.getElementById('cuentaForm') && window.jQuery) {
 $(document).ready(function () {
 
     if($.trim($("#mensajes").text()) != ""){
@@ -410,51 +488,7 @@ $(document).ready(function () {
 
     function agregarFilaCuenta(cuenta) {
         const tabla = $('#tablaConsultas').DataTable();
-        const nuevaFila = [
-            `<span class="campo-numeros">${cuenta.id_cuenta}</span>`,
-            `<span class="campo-nombres">${cuenta.nombre_banco}</span>`,
-            `<span class="campo-numeros">${cuenta.numero_cuenta}</span>`,
-            `<span class="campo-numeros">${cuenta.telefono_cuenta}</span>`,
-            `<span class="campo-nombres">${(cuenta.metodos || '').split(',').join('<br>')}</span>`,
-            `<span class="campo-estatus ${cuenta.estado === 'habilitado' ? 'habilitado' : 'inhabilitado'}"
-                data-id="${cuenta.id_cuenta}"
-                style="cursor: pointer;"
-                title="Cambiar Estatus">
-                ${cuenta.estado}
-            </span>`,
-            `<ul>
-                <button class="btn-detalle"
-                    title="Ver Detalles"
-                    data-iddtl="${cuenta.id_cuenta}"
-                    data-nombredtl="${cuenta.nombre_banco}"
-                    data-numerodtl="${cuenta.numero_cuenta}"
-                    data-rifdtl="${cuenta.rif_cuenta}"
-                    data-telefonodtl="${cuenta.telefono_cuenta}"
-                    data-correodtl="${cuenta.correo_cuenta}"
-                    data-metodosdtl="${cuenta.metodos}"
-                    data-estatusdtl="${cuenta.estado}">
-                    <img src="assets/img/eye.svg">
-                </button>
-                <button class="btn-modificar" 
-                    id="btnModificarCuenta"
-                    title="Modificar Cuenta"
-                    data-id="${cuenta.id_cuenta}"
-                    data-nombre="${cuenta.nombre_banco}"
-                    data-numero="${cuenta.numero_cuenta}"
-                    data-rif="${cuenta.rif_cuenta}"
-                    data-telefono="${cuenta.telefono_cuenta}"
-                    data-correo="${cuenta.correo_cuenta}"
-                    data-metodos="${cuenta.metodos}">
-                    <img src="assets/img/pencil.svg">
-                </button>
-                <button class="btn-eliminar"
-                    title="Eliminar Cuenta"
-                    data-id="${cuenta.id_cuenta}">
-                    <img src="assets/img/circle-x.svg">
-                </button>
-            </ul>`
-        ];
-        const rowNode = tabla.row.add(nuevaFila).draw(false).node();
+        const rowNode = tabla.row.add(buildCuentaRow(cuenta, tabla.table().node())).draw(false).node();
         $(rowNode).attr('data-id', cuenta.id_cuenta);
     }
 
@@ -803,50 +837,7 @@ $(document).ready(function () {
                     const fila = tabla.row(`tr[data-id="${id}"]`);
                     const cuenta = response.cuenta;
                     if (fila.length) {
-                        fila.data([
-                            `<span class="campo-numeros">${cuenta.id_cuenta}</span>`,
-                            `<span class="campo-nombres">${cuenta.nombre_banco}</span>`,
-                            `<span class="campo-numeros">${cuenta.numero_cuenta}</span>`,
-                            `<span class="campo-numeros">${cuenta.telefono_cuenta}</span>`,
-                            `<span class="campo-nombres">${(cuenta.metodos || '').split(',').join('<br>')}</span>`,
-                            `<span class="campo-estatus ${cuenta.estado === 'habilitado' ? 'habilitado' : 'inhabilitado'}"
-                                data-id="${cuenta.id_cuenta}"
-                                style="cursor: pointer;"
-                                title="Cambiar Estatus">
-                                ${cuenta.estado}
-                            </span>`,
-                            `<ul>
-                                <button class="btn-detalle"
-                                    title="Ver Detalles"
-                                    data-iddtl="${cuenta.id_cuenta}"
-                                    data-nombredtl="${cuenta.nombre_banco}"
-                                    data-numerodtl="${cuenta.numero_cuenta}"
-                                    data-rifdtl="${cuenta.rif_cuenta}"
-                                    data-telefonodtl="${cuenta.telefono_cuenta}"
-                                    data-correodtl="${cuenta.correo_cuenta}"
-                                    data-metodosdtl="${cuenta.metodos}"
-                                    data-estatusdtl="${cuenta.estado}">
-                                    <img src="assets/img/eye.svg">
-                                </button>
-                                <button class="btn-modificar"
-                                    id="btnModificarCuenta"
-                                    title="Modificar Cuenta"
-                                    data-id="${cuenta.id_cuenta}"
-                                    data-nombre="${cuenta.nombre_banco}"
-                                    data-numero="${cuenta.numero_cuenta}"
-                                    data-rif="${cuenta.rif_cuenta}"
-                                    data-telefono="${cuenta.telefono_cuenta}"
-                                    data-correo="${cuenta.correo_cuenta}"
-                                    data-metodos="${cuenta.metodos}">
-                                    <img src="assets/img/pencil.svg">
-                                </button>
-                                <button class="btn-eliminar"
-                                    title="Eliminar Cuenta"
-                                    data-id="${cuenta.id_cuenta}">
-                                    <img src="assets/img/circle-x.svg">
-                                </button>
-                            </ul>`
-                        ]).draw(false);
+                        fila.data(buildCuentaRow(cuenta, tabla.table().node())).draw(false);
                         const filaNode = fila.node();
                         const botonModificar = $(filaNode).find(".btn-modificar");
                         botonModificar.data('nombre', cuenta.nombre_banco);
@@ -935,7 +926,7 @@ $(document).ready(function () {
 
     function cambiarEstado(id_cuenta) {
         const span = $(`span.campo-estatus[data-id="${id_cuenta}"]`);
-        const estadoActual = span.text().trim();
+        const estadoActual = span.text().trim().toLowerCase();
         const nuevoEstado = estadoActual === 'habilitado' ? 'inhabilitado' : 'habilitado';
 
         span.addClass('cambiando');
@@ -1087,7 +1078,7 @@ $(document).ready(function () {
 });
 
 // Modal de detalles
-$(document).on('click', '.btn-detalle', function () {
+$(document).on('click', '.btn-detallar', function () {
     const modal = document.getElementById('modalDetallesCuenta');
     document.getElementById('detalle-id').textContent = this.dataset.iddtl;
     document.getElementById('detalle-nombre').textContent = this.dataset.nombredtl;
@@ -1238,4 +1229,720 @@ $(window).on('click', function (e) {
     } else {
         initModalAyuda();
     }
+})();
+}
+
+(function () {
+    'use strict';
+
+    const form = document.getElementById('cuentaForm');
+    const table = document.getElementById('tablaCuentas');
+    if (!form || !table) return;
+
+    const endpoint = window.location.href.split('#')[0];
+    const modalIds = ['cuentaModal', 'cuentaDetailsModal', 'deleteCuentaModal', 'cuentaStatusModal'];
+    const textFields = {
+        nombre_banco: {
+            span: 'snombre_banco',
+            keypress: /^[A-Za-zÁÉÍÓÚáéíóúñÑüÜ0-9\s\-.'&]$/,
+            pattern: /^[A-Za-zÁÉÍÓÚáéíóúñÑüÜ0-9\s\-.'&]{3,20}$/,
+            message: 'Ingrese de 3 a 20 caracteres válidos para el nombre del banco.',
+            format: function (value) {
+                return value.replace(/[^A-Za-zÁÉÍÓÚáéíóúñÑüÜ0-9\s\-.'&]/g, '').replace(/\s{2,}/g, ' ');
+            }
+        },
+        numero_cuenta: {
+            span: 'snumero_cuenta',
+            keypress: /^[0-9-]$/,
+            pattern: /^\d{4}-\d{4}-\d{2}-\d{10}$/,
+            message: 'Use el formato 0100-0000-00-0000000000.',
+            format: function (value) {
+                const digits = value.replace(/\D/g, '').slice(0, 20);
+                return [digits.slice(0, 4), digits.slice(4, 8), digits.slice(8, 10), digits.slice(10)]
+                    .filter(Boolean).join('-');
+            }
+        },
+        rif_cuenta: {
+            span: 'srif_cuenta',
+            keypress: /^[VEJGCPvejgcp0-9-]$/,
+            pattern: /^[VEJGCP]-\d{8}(?:-\d)?$/i,
+            message: 'Use el formato V-12345678-9 (8 o 9 dígitos después de la letra).',
+            format: function (value) {
+                const chars = value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+                const prefix = 'VEJGCP'.includes(chars.charAt(0)) ? chars.charAt(0) : '';
+                const digits = chars.slice(prefix ? 1 : 0).replace(/\D/g, '').slice(0, 9);
+                return prefix + (digits ? '-' + digits.slice(0, 8) : '')
+                    + (digits.length > 8 ? '-' + digits.slice(8) : '');
+            }
+        },
+        telefono_cuenta: {
+            span: 'stelefono_cuenta',
+            keypress: /^[0-9-]$/,
+            pattern: /^\d{4}-\d{3}-\d{4}$/,
+            message: 'Use el formato telefónico 0400-000-0000.',
+            format: function (value) {
+                const digits = value.replace(/\D/g, '').slice(0, 11);
+                return [digits.slice(0, 4), digits.slice(4, 7), digits.slice(7)]
+                    .filter(Boolean).join('-');
+            }
+        },
+        correo_cuenta: {
+            span: 'scorreo_cuenta',
+            keypress: /^[A-Za-z0-9._%+\-@]$/,
+            pattern: /^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/,
+            message: 'Ingrese un correo electrónico válido.',
+            format: function (value) {
+                return value.replace(/[^A-Za-z0-9._%+\-@]/g, '');
+            }
+        }
+    };
+
+    let activeCuentaId = null;
+    let activeStatusControl = null;
+    let activeNextStatus = null;
+    let helpModalInstance = null;
+    let helpLoadPromise = null;
+
+    function byId(id) {
+        return document.getElementById(id);
+    }
+
+    function escapeHtml(value) {
+        const element = document.createElement('span');
+        element.textContent = value == null ? '' : String(value);
+        return element.innerHTML;
+    }
+
+    function getDataTable() {
+        const $ = window.jQuery;
+        if (!$ || !$.fn || !$.fn.DataTable || !$.fn.DataTable.isDataTable(table)) return null;
+        return $(table).DataTable();
+    }
+
+    function showModal(id) {
+        const modal = byId(id);
+        if (!modal) return;
+        modal.style.display = 'block';
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('modal-open');
+    }
+
+    function closeModal(id) {
+        const modal = byId(id);
+        if (!modal) return;
+        modal.style.display = 'none';
+        modal.setAttribute('aria-hidden', 'true');
+        if (!modalIds.some(function (modalId) {
+            const openModal = byId(modalId);
+            return openModal && openModal.style.display === 'block';
+        })) {
+            document.body.classList.remove('modal-open');
+        }
+        if (id === 'deleteCuentaModal') activeCuentaId = null;
+        if (id === 'cuentaStatusModal') {
+            activeCuentaId = null;
+            activeStatusControl = null;
+            activeNextStatus = null;
+        }
+    }
+
+    function setFieldError(field, message) {
+        const config = textFields[field.name];
+        const span = config ? byId(config.span) : null;
+        const invalid = Boolean(message);
+        field.classList.toggle('is-invalid', invalid);
+        field.classList.toggle('is-valid', !invalid);
+        field.setAttribute('aria-invalid', String(invalid));
+        if (span) span.textContent = message || '';
+        return !invalid;
+    }
+
+    function validateTextField(field) {
+        const config = textFields[field.name];
+        if (!config) return true;
+        const value = field.value.trim();
+        return setFieldError(field, config.pattern.test(value) ? '' : config.message);
+    }
+
+    function validateCurrency() {
+        const currency = byId('tipo_moneda');
+        const span = byId('stipo_moneda');
+        const valid = Boolean(currency.value);
+        currency.classList.toggle('is-invalid', !valid);
+        currency.classList.toggle('is-valid', valid);
+        currency.setAttribute('aria-invalid', String(!valid));
+        if (span) span.textContent = valid ? '' : 'Seleccione el tipo de moneda.';
+        return valid;
+    }
+
+    function validateMethods() {
+        const currency = byId('tipo_moneda').value;
+        const methodGroup = currency === 'usd' ? byId('metodosUsd') : byId('metodosBs');
+        const checked = methodGroup ? methodGroup.querySelectorAll('input[name="metodos_pago[]"]:checked').length : 0;
+        const span = byId('smetodos_pago');
+        const valid = Boolean(currency && checked);
+        if (span) span.textContent = valid ? '' : 'Seleccione al menos un método de pago.';
+        return valid;
+    }
+
+    function validateForm() {
+        let valid = true;
+        let firstInvalid = null;
+        Object.keys(textFields).forEach(function (name) {
+            const field = form.elements.namedItem(name);
+            if (field && !validateTextField(field)) {
+                valid = false;
+                firstInvalid = firstInvalid || field;
+            }
+        });
+        const currencyValid = validateCurrency();
+        const methodsValid = validateMethods();
+        if (!currencyValid || !methodsValid) {
+            valid = false;
+            firstInvalid = firstInvalid || byId('tipo_moneda');
+        }
+        return { valid: valid, firstInvalid: firstInvalid };
+    }
+
+    function applyCurrency() {
+        const currency = byId('tipo_moneda').value;
+        byId('metodosBs').style.display = currency === 'bs' ? 'flex' : 'none';
+        byId('metodosUsd').style.display = currency === 'usd' ? 'flex' : 'none';
+        if (currency === 'bs') {
+            byId('metodosUsd').querySelectorAll('input').forEach(function (input) { input.checked = false; });
+        } else if (currency === 'usd') {
+            byId('metodosBs').querySelectorAll('input').forEach(function (input) { input.checked = false; });
+            const zelle = byId('metodosUsd').querySelector('input[name="metodos_pago[]"]');
+            if (zelle) zelle.checked = true;
+        } else {
+            form.querySelectorAll('input[name="metodos_pago[]"]').forEach(function (input) { input.checked = false; });
+        }
+    }
+
+    function clearValidation() {
+        form.querySelectorAll('.span-value').forEach(function (span) { span.textContent = ''; });
+        form.querySelectorAll('.is-valid, .is-invalid').forEach(function (field) {
+            field.classList.remove('is-valid', 'is-invalid');
+            field.removeAttribute('aria-invalid');
+        });
+    }
+
+    function resetForm() {
+        form.reset();
+        byId('cuentaAccion').value = 'registrar';
+        byId('cuentaId').value = '';
+        byId('modalTitle').textContent = 'Incluir Cuentas Bancarias';
+        byId('modalSubtitle').textContent = 'Complete los datos para incluir una nueva cuenta bancaria';
+        const helpButton = byId('btn-ayuda-modal-cuenta');
+        helpButton.dataset.contexto = 'registrar';
+        helpButton.title = 'Ayuda para Incluir Cuentas Bancarias';
+        byId('btn-save-cuenta').innerHTML = '<i class="fas fa-check"></i> Incluir';
+        clearValidation();
+        applyCurrency();
+    }
+
+    function setServerErrors(errors) {
+        if (!errors || typeof errors !== 'object') return;
+        Object.keys(errors).forEach(function (name) {
+            const field = form.elements.namedItem(name);
+            if (field && textFields[name]) setFieldError(field, errors[name]);
+            else if (name === 'tipo_moneda') {
+                const span = byId('stipo_moneda');
+                if (span) span.textContent = errors[name];
+            } else if (name === 'metodos_pago') {
+                const span = byId('smetodos_pago');
+                if (span) span.textContent = errors[name];
+            }
+        });
+    }
+
+    async function postCuenta(formData) {
+        const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            credentials: 'same-origin',
+            body: formData
+        });
+        let data;
+        try {
+            data = await response.json();
+        } catch (error) {
+            throw new Error('El servidor respondió con un formato inesperado.');
+        }
+        if (!response.ok) {
+            throw new Error((data && data.message) || 'No se pudo completar la operación.');
+        }
+        return data;
+    }
+
+    function formatStatus(status) {
+        return String(status || 'habilitado').trim().toLowerCase() === 'habilitado'
+            ? 'Habilitado'
+            : 'Inhabilitado';
+    }
+
+    function buildRowData(account) {
+        return buildCuentaRow(account, table);
+    }
+
+    function findRow(id) {
+        return Array.from(table.querySelectorAll('tbody tr[data-id]')).find(function (row) {
+            return row.getAttribute('data-id') === String(id);
+        }) || null;
+    }
+
+    function addRow(account) {
+        const dataTable = getDataTable();
+        if (dataTable) {
+            const row = dataTable.row.add(buildRowData(account));
+            row.draw(false);
+            const node = row.node();
+            if (node) node.setAttribute('data-id', account.id_cuenta);
+        } else {
+            const row = document.createElement('tr');
+            row.dataset.id = account.id_cuenta;
+            buildRowData(account).forEach(function (content) {
+                const cell = document.createElement('td');
+                cell.innerHTML = content;
+                row.appendChild(cell);
+            });
+            table.tBodies[0].prepend(row);
+        }
+    }
+
+    function updateRow(account) {
+        const row = findRow(account.id_cuenta);
+        if (!row) throw new Error('No se encontró la cuenta actualizada en la tabla.');
+        const dataTable = getDataTable();
+        if (dataTable) {
+            dataTable.row(row).data(buildRowData(account)).draw(false);
+            row.setAttribute('data-id', account.id_cuenta);
+            return;
+        }
+        buildRowData(account).forEach(function (content, index) {
+            row.cells[index].innerHTML = content;
+        });
+    }
+
+    function removeRow(id) {
+        const row = findRow(id);
+        if (!row) return;
+        const dataTable = getDataTable();
+        if (dataTable) dataTable.row(row).remove().draw(false);
+        else row.remove();
+    }
+
+    function getAccountId(button) {
+        const row = button.closest('tr[data-id]');
+        return button.dataset.id || (row && row.dataset.id) || null;
+    }
+
+    async function fetchAccount(id) {
+        const data = new FormData();
+        data.append('accion', 'obtener_cuenta');
+        data.append('id_cuenta', id);
+        const account = await postCuenta(data);
+        if (!account || account.status === 'error') {
+            throw new Error((account && account.message) || 'No se encontró la cuenta bancaria.');
+        }
+        return account;
+    }
+
+    function setDetails(account) {
+        const fields = {
+            detailNameBanco: account.nombre_banco,
+            detailNumeroCuenta: account.numero_cuenta,
+            detailRIF: account.rif_cuenta,
+            detailTelefono: account.telefono_cuenta,
+            detailCorreo: account.correo_cuenta,
+            detailMetodosPago: account.metodos || account.metodos_pago,
+            detailStatus: account.estado
+        };
+        Object.keys(fields).forEach(function (id) {
+            const element = byId(id);
+            if (element) element.textContent = fields[id] || '-';
+        });
+    }
+
+    async function viewDetails(id) {
+        try {
+            const account = await fetchAccount(id);
+            setDetails(account);
+            showModal('cuentaDetailsModal');
+        } catch (error) {
+            await Swal.fire({ icon: 'error', title: 'No se pudo consultar la cuenta', text: error.message });
+        }
+    }
+
+    async function editAccount(id) {
+        try {
+            const account = await fetchAccount(id);
+            resetForm();
+            byId('cuentaAccion').value = 'modificar';
+            byId('cuentaId').value = account.id_cuenta;
+            byId('modalTitle').textContent = 'Modificar Cuenta Bancaria';
+            byId('modalSubtitle').textContent = 'Actualice los datos de la cuenta bancaria seleccionada';
+            byId('btn-save-cuenta').innerHTML = '<i class="fas fa-check"></i> Modificar';
+            const helpButton = byId('btn-ayuda-modal-cuenta');
+            helpButton.dataset.contexto = 'modificar';
+            helpButton.title = 'Ayuda para Modificar Cuentas Bancarias';
+            byId('nombre_banco').value = account.nombre_banco || '';
+            byId('numero_cuenta').value = account.numero_cuenta || '';
+            byId('rif_cuenta').value = account.rif_cuenta || '';
+            byId('telefono_cuenta').value = account.telefono_cuenta || '';
+            byId('correo_cuenta').value = account.correo_cuenta || '';
+            const methods = (account.metodos || account.metodos_pago || '').split(',').map(function (method) {
+                return method.trim();
+            });
+            byId('tipo_moneda').value = methods.includes('Zelle') ? 'usd' : 'bs';
+            applyCurrency();
+            form.querySelectorAll('input[name="metodos_pago[]"]').forEach(function (input) {
+                input.checked = methods.includes(input.value);
+            });
+            Object.keys(textFields).forEach(function (name) {
+                const field = form.elements.namedItem(name);
+                if (field) validateTextField(field);
+            });
+            validateCurrency();
+            validateMethods();
+            showModal('cuentaModal');
+        } catch (error) {
+            await Swal.fire({ icon: 'error', title: 'No se pudo abrir la cuenta', text: error.message });
+        }
+    }
+
+    async function saveAccount() {
+        const validation = validateForm();
+        if (!validation.valid) {
+            if (validation.firstInvalid) validation.firstInvalid.focus();
+            await Swal.fire({
+                icon: 'error',
+                title: 'Verifique los datos',
+                text: 'Corrija los campos señalados antes de continuar.'
+            });
+            return;
+        }
+        const button = byId('btn-save-cuenta');
+        button.disabled = true;
+        const action = byId('cuentaAccion').value;
+        try {
+            const data = new FormData(form);
+            data.set('accion', action);
+            const result = await postCuenta(data);
+            if (!result || result.status !== 'success' || !result.cuenta) {
+                setServerErrors(result && result.errors);
+                throw new Error((result && result.message) || 'No se pudo guardar la cuenta bancaria.');
+            }
+            if (action === 'modificar') updateRow(result.cuenta);
+            else addRow(result.cuenta);
+            closeModal('cuentaModal');
+            resetForm();
+            await Swal.fire({
+                icon: 'success',
+                title: action === 'modificar' ? 'Cuenta modificada' : 'Cuenta registrada',
+                text: result.message || 'La operación se completó correctamente.',
+                timer: 1600,
+                showConfirmButton: false
+            });
+        } catch (error) {
+            await Swal.fire({ icon: 'error', title: 'Error', text: error.message });
+        } finally {
+            button.disabled = false;
+        }
+    }
+
+    function openDelete(button) {
+        const id = getAccountId(button);
+        const row = button.closest('tr');
+        if (!id || !row) return;
+        activeCuentaId = id;
+        byId('deleteBancoName').textContent = row.cells[0].textContent.trim();
+        byId('deleteCuentaNumero').textContent = row.cells[1].textContent.trim();
+        showModal('deleteCuentaModal');
+    }
+
+    function openStatus(statusControl) {
+        const row = statusControl.closest('tr[data-id]');
+        const id = statusControl.dataset.id || (row && row.dataset.id);
+        if (!id || !row) return;
+        activeCuentaId = id;
+        activeStatusControl = statusControl;
+        activeNextStatus = statusControl.textContent.trim().toLowerCase() === 'habilitado'
+            ? 'inhabilitado' : 'habilitado';
+        byId('statusBancoName').textContent = row.cells[0].textContent.trim();
+        byId('statusCuentaNumero').textContent = row.cells[1].textContent.trim();
+        const nextStatus = byId('statusNuevoEstatus');
+        if (nextStatus) nextStatus.textContent = activeNextStatus;
+        showModal('cuentaStatusModal');
+    }
+
+    function renderDeleteError(data) {
+        let html = '<p>' + escapeHtml(data.message || 'No se pudo eliminar la cuenta.') + '</p>';
+        if (Array.isArray(data.pagos) && data.pagos.length) {
+            html += '<p><strong>Pagos vinculados:</strong></p><ul>';
+            data.pagos.forEach(function (payment) {
+                const client = [payment.nombre, payment.apellido].filter(Boolean).join(' ');
+                html += '<li>' + escapeHtml(client || 'Cliente no disponible') + ' — Factura ' +
+                    escapeHtml(payment.numero_factura || '-') + '</li>';
+            });
+            html += '</ul>';
+        } else if (data.total_pagos) {
+            html += '<p>Pagos vinculados: ' + escapeHtml(data.total_pagos) + '</p>';
+        }
+        return html;
+    }
+
+    async function confirmDelete() {
+        if (!activeCuentaId) return;
+        const button = byId('confirmDeleteCuenta');
+        button.disabled = true;
+        const data = new FormData();
+        data.append('accion', 'eliminar');
+        data.append('id_cuenta', activeCuentaId);
+        try {
+            const result = await postCuenta(data);
+            if (!result || result.status !== 'success') {
+                await Swal.fire({
+                    icon: 'error',
+                    title: 'No se puede eliminar',
+                    html: renderDeleteError(result || {})
+                });
+                return;
+            }
+            removeRow(activeCuentaId);
+            closeModal('deleteCuentaModal');
+            await Swal.fire({
+                icon: 'success',
+                title: 'Cuenta eliminada',
+                text: 'La cuenta bancaria fue eliminada correctamente.',
+                timer: 1600,
+                showConfirmButton: false
+            });
+        } catch (error) {
+            await Swal.fire({ icon: 'error', title: 'Error al eliminar', text: error.message });
+        } finally {
+            button.disabled = false;
+        }
+    }
+
+    async function confirmStatus() {
+        const cuentaId = activeCuentaId;
+        const nextStatus = activeNextStatus;
+        const statusControl = activeStatusControl;
+        if (!cuentaId || !nextStatus || !statusControl) return;
+        const button = byId('confirmCuentaStatus');
+        button.disabled = true;
+        const data = new FormData();
+        data.append('accion', 'cambiar_estado');
+        data.append('id_cuenta', cuentaId);
+        data.append('estado', nextStatus);
+        try {
+            const result = await postCuenta(data);
+            if (!result || result.status !== 'success') {
+                throw new Error((result && result.message) || 'No se pudo cambiar el estatus.');
+            }
+            statusControl.textContent = formatStatus(nextStatus);
+            statusControl.classList.toggle('active', nextStatus === 'habilitado');
+            statusControl.classList.toggle('inactive', nextStatus !== 'habilitado');
+            const dataTable = getDataTable();
+            if (dataTable) dataTable.row(statusControl.closest('tr')).invalidate('dom').draw(false);
+            closeModal('cuentaStatusModal');
+            await Swal.fire({
+                icon: 'success',
+                title: 'Estatus actualizado',
+                text: 'La cuenta ahora está ' + (nextStatus === 'habilitado' ? 'habilitada' : 'inhabilitada') + '.',
+                timer: 1600,
+                showConfirmButton: false
+            });
+        } catch (error) {
+            await Swal.fire({ icon: 'error', title: 'Error al cambiar el estatus', text: error.message });
+        } finally {
+            button.disabled = false;
+        }
+    }
+
+    async function loadHelpResources() {
+        if (helpLoadPromise) return helpLoadPromise;
+        helpLoadPromise = (async function () {
+            const cssPath = 'assets/public/ayuda/css/modal.css';
+            if (!document.querySelector('link[href*="ayuda/css/modal.css"]')) {
+                const link = document.createElement('link');
+                link.rel = 'stylesheet';
+                link.href = cssPath;
+                document.head.appendChild(link);
+                await new Promise(function (resolve, reject) {
+                    link.onload = resolve;
+                    link.onerror = reject;
+                });
+            }
+            if (!byId('modalAyuda')) {
+                const response = await fetch('assets/public/ayuda/cuenta.php', { credentials: 'same-origin' });
+                if (!response.ok) throw new Error('No se pudo cargar el contenido de ayuda.');
+                document.body.insertAdjacentHTML('beforeend', await response.text());
+            }
+            if (typeof window.inicializarModalAyudaUsuario !== 'function') {
+                await new Promise(function (resolve, reject) {
+                    const script = document.createElement('script');
+                    script.src = 'assets/public/ayuda/js/modal.js';
+                    script.onload = resolve;
+                    script.onerror = function () { reject(new Error('No se pudo cargar el controlador de ayuda.')); };
+                    document.head.appendChild(script);
+                });
+            }
+            if (typeof window.inicializarModalAyudaUsuario !== 'function') {
+                throw new Error('El controlador del modal de ayuda no está disponible.');
+            }
+            helpModalInstance = window.inicializarModalAyudaUsuario();
+        })();
+        return helpLoadPromise;
+    }
+
+    async function openHelp(context) {
+        try {
+            await loadHelpResources();
+            helpModalInstance.openModal();
+            if (context && helpModalInstance.mapeoContextos[context] !== undefined) {
+                helpModalInstance.goToSlide(helpModalInstance.mapeoContextos[context]);
+            }
+        } catch (error) {
+            helpLoadPromise = null;
+            await Swal.fire({ icon: 'error', title: 'Error al cargar la ayuda', text: error.message });
+        }
+    }
+
+    function validateCurrencyAndMethods() {
+        validateCurrency();
+        validateMethods();
+    }
+
+    form.querySelectorAll('input[name]').forEach(function (field) {
+        const config = textFields[field.name];
+        if (!config) return;
+        field.addEventListener('keypress', function (event) {
+            if (event.ctrlKey || event.metaKey || event.altKey || event.key.length !== 1) return;
+            if (!config.keypress.test(event.key)) event.preventDefault();
+        });
+        field.addEventListener('input', function () {
+            if (config.format) field.value = config.format(field.value);
+            validateTextField(field);
+        });
+        field.addEventListener('keyup', function () { validateTextField(field); });
+        field.addEventListener('blur', function () { validateTextField(field); });
+    });
+
+    byId('tipo_moneda').addEventListener('change', function () {
+        applyCurrency();
+        validateCurrencyAndMethods();
+    });
+    byId('tipo_moneda').addEventListener('keypress', validateCurrencyAndMethods);
+    byId('tipo_moneda').addEventListener('keyup', validateCurrencyAndMethods);
+    form.querySelectorAll('input[name="metodos_pago[]"]').forEach(function (checkbox) {
+        checkbox.addEventListener('change', validateMethods);
+        checkbox.addEventListener('keypress', validateMethods);
+        checkbox.addEventListener('keyup', validateMethods);
+    });
+
+    byId('btn-add-cuenta').addEventListener('click', function () {
+        resetForm();
+        showModal('cuentaModal');
+    });
+    form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        saveAccount();
+    });
+    byId('confirmDeleteCuenta').addEventListener('click', confirmDelete);
+    byId('confirmCuentaStatus').addEventListener('click', confirmStatus);
+
+    table.tBodies[0].addEventListener('click', function (event) {
+        const button = event.target.closest('.btn-detallar, .btn-modificar, .btn-eliminar');
+        const status = event.target.closest('.status');
+        if (button) {
+            const id = getAccountId(button);
+            if (button.classList.contains('btn-detallar')) viewDetails(id);
+            else if (button.classList.contains('btn-modificar')) editAccount(id);
+            else if (button.classList.contains('btn-eliminar')) openDelete(button);
+        } else if (status) {
+            openStatus(status);
+        }
+    });
+
+    document.addEventListener('click', function (event) {
+        const closeButton = event.target.closest('[data-close-modal]');
+        if (closeButton) closeModal(closeButton.dataset.closeModal);
+
+        const helpButton = event.target.closest('.btn-ayuda, .btn-help');
+        if (helpButton) {
+            event.preventDefault();
+            openHelp(helpButton.dataset.contexto || null);
+        }
+    });
+
+    modalIds.forEach(function (id) {
+        const modal = byId(id);
+        if (!modal) return;
+        modal.addEventListener('click', function (event) {
+            if (event.target === modal) closeModal(id);
+        });
+    });
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
+            const openId = modalIds.find(function (id) {
+                const modal = byId(id);
+                return modal && modal.style.display === 'block';
+            });
+            if (openId) closeModal(openId);
+        }
+    });
+
+    const statusFilter = byId('filtro-estatus');
+    if (statusFilter) statusFilter.addEventListener('change', function () {
+        const value = statusFilter.value;
+        const dataTable = getDataTable();
+        if (dataTable) {
+            dataTable.column(3).search(value ? '^\\s*' + value + '\\s*$' : '', true, false).draw();
+        } else {
+            table.querySelectorAll('tbody tr').forEach(function (row) {
+                const status = row.querySelector('.status');
+                row.style.display = !value ||
+                    (status && status.textContent.trim().toLowerCase() === value) ? '' : 'none';
+            });
+        }
+    });
+
+    async function verifyPermissions() {
+        const data = new FormData();
+        data.append('accion', 'permisos_tiempo_real');
+        try {
+            const permissions = await postCuenta(data);
+            const message = byId('mensaje-permiso');
+            if (!permissions || !permissions.consultar) {
+                byId('contenedor-cuentas').style.display = 'none';
+                if (message) {
+                    message.style.display = 'block';
+                    message.textContent = 'No tiene permiso para consultar las cuentas bancarias.';
+                }
+                return;
+            }
+            byId('contenedor-cuentas').style.display = '';
+            if (message) message.style.display = 'none';
+            byId('btn-add-cuenta').style.display = permissions.incluir ? '' : 'none';
+            table.querySelectorAll('.btn-modificar').forEach(function (button) {
+                button.style.display = permissions.modificar ? '' : 'none';
+            });
+            table.querySelectorAll('.btn-eliminar').forEach(function (button) {
+                button.style.display = permissions.eliminar ? '' : 'none';
+            });
+        } catch (error) {
+            console.error('Error al verificar permisos de cuentas:', error);
+            const message = byId('mensaje-permiso');
+            if (message) {
+                message.style.display = 'block';
+                message.textContent = 'No fue posible verificar los permisos de las cuentas bancarias.';
+            }
+        }
+    }
+
+    resetForm();
+    verifyPermissions();
+    window.setInterval(verifyPermissions, 10000);
 })();
