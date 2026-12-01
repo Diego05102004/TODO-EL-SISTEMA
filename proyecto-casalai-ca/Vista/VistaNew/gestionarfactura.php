@@ -156,12 +156,20 @@ $formatearMonto = static function ($valor): string {
                 $estadoPago = (string)($pedido['estatus_pago'] ?? '');
                 $estadoBadge = (strpos($estadoNormalizado, 'anul') !== false || strpos($estadoNormalizado, 'cancel') !== false)
                     ? 'bg-danger'
-                    : (($estado === 'Pagada Presencialmente' || $estado === 'Pagada' || $estadoPago === 'Pago Procesado')
+                    : (($estado === 'Pagada Presencialmente' || $estado === 'Pago Procesado' || $estadoPago === 'Pago Procesado')
                         ? 'bg-success'
                         : (($estado === 'Borrador' || $estadoPago !== '') ? 'bg-warning' : 'bg-secondary'));
                 $estaAnulada = strpos($estadoNormalizado, 'anul') !== false || strpos($estadoNormalizado, 'cancel') !== false;
-                $estaPagada = $estado === 'Pagada Presencialmente' || $estado === 'Pagada' || $estadoPago === 'Pago Procesado';
+                $estaPagada = $estado === 'Pagada Presencialmente' || $estado === 'Pago Procesado' || $estadoPago === 'Pago Procesado';
                 $puedeGestionarBorrador = $estado === 'Borrador' && $estadoPago !== 'En Proceso';
+                $pagosPedido = is_array($pedido['pagos'] ?? null) ? $pedido['pagos'] : [];
+                $tienePagoProcesado = false;
+                foreach ($pagosPedido as $pagoPedido) {
+                    if (is_array($pagoPedido) && ($pagoPedido['estatus'] ?? '') === 'Pago Procesado') {
+                        $tienePagoProcesado = true;
+                        break;
+                    }
+                }
                 $productosPedido = is_array($pedido['productos'] ?? null) ? $pedido['productos'] : [];
                 $totalBase = 0.0;
                 foreach ($productosPedido as $productoPedido) {
@@ -237,18 +245,20 @@ $formatearMonto = static function ($valor): string {
                                 <div><strong>Descuento:</strong> <?php echo $escapar($descuentoPedido); ?>%</div>
                             </div>
 
-                            <?php if ($estadoPago === 'En Proceso'): ?>
+                            <?php if ($estaAnulada): ?>
+                                <div class="alert alert-danger"><strong>Anulada:</strong> La factura ha sido anulada.</div>
+                            <?php elseif ($tienePagoProcesado || $estadoPago === 'Pago Procesado'): ?>
+                                <div class="alert alert-success"><strong>Pago Procesado:</strong> El pago se procesó correctamente.</div>
+                            <?php elseif ($estadoPago === 'En Proceso'): ?>
                                 <div class="alert alert-info"><strong>En Proceso:</strong> El pago está siendo validado. Por favor, espere la confirmación.</div>
                             <?php elseif ($estado === 'Borrador'): ?>
                                 <div class="alert alert-warning"><strong>Borrador:</strong> El pago aún no ha sido enviado para validación.</div>
-                            <?php elseif ($estaAnulada): ?>
-                                <div class="alert alert-danger"><strong>Anulada:</strong> La factura ha sido anulada.</div>
                             <?php elseif ($estadoPago === 'Pago Incompleto'): ?>
                                 <div class="alert alert-danger"><strong>Pago Incompleto:</strong> <?php echo $escapar($pedido['observaciones_pago'] ?? ''); ?></div>
                             <?php elseif ($estadoPago === 'Pago No Encontrado'): ?>
                                 <div class="alert alert-danger"><strong>Pago no Encontrado:</strong> <?php echo $escapar($pedido['observaciones_pago'] ?? ''); ?></div>
                             <?php elseif ($estaPagada): ?>
-                                <div class="alert alert-success"><strong>Pago Procesado:</strong></div>
+                                <div class="alert alert-success"><strong>Pago Procesado:</strong> El pago se procesó correctamente.</div>
                             <?php endif; ?>
 
                             <div class="table-responsive">
@@ -259,7 +269,7 @@ $formatearMonto = static function ($valor): string {
                                             <th>Modelo</th>
                                             <th>Marca</th>
                                             <th>Cantidad</th>
-                                            <th>Precio unitario</th>
+                                            <th>Precio Unitario</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -295,7 +305,7 @@ $formatearMonto = static function ($valor): string {
     </table>
 </div>
 
-<div id="pedidoDetallesModal" cclass="modal modal-container">
+<div id="pedidoDetallesModal" class="modal modal-container">
     <div class="modal-broad">
         <div class="background-blue">
             <div class="modal-header-content">
@@ -304,12 +314,57 @@ $formatearMonto = static function ($valor): string {
                 </div>
                 <div class="modal-title-content">
                     <h2 id="pedidoDetallesTitulo">Detallar Pedido</h2>
-                    <p>Información completa del usuario seleccionado</p>
+                    <p>Información completa del pedido seleccionado</p>
                 </div>
                 <button type="button" class="close-modal" data-cerrar-detalle aria-label="Cerrar">&times;</button>
             </div>
         </div>
         <div class="modal-body" id="pedidoDetallesContenido"></div>
+    </div>
+</div>
+
+<!-- Modal para Anular Pedido -->
+<div id="anularModal" class="modal modal-container">
+    <div class="modal-narrow">
+        <div class="background-red">
+            <div class="modal-header-content">
+                <div class="modal-icon background-red">
+                    <i class="fas fa-exclamation-triangle"></i>
+                </div>
+                <div class="modal-title-content">
+                    <h2>Anular Pedido</h2>
+                    <p>Confirmación de anulación de pedido</p>
+                </div>
+                <button type="button" class="btn-help red" title="Ayuda para Anular Pedidos" data-contexto="anular">
+                    <img src="assets/img/info-ayuda.svg" alt="Ayuda">
+                </button>
+            </div>
+        </div>
+        <div class="modal-body">
+            <div class="content-eliminacion">
+                <div class="quest-icon">
+                    <i class="fas fa-exclamation-circle"></i>
+                </div>
+                <h3>¿Está seguro de anular este pedido?</h3>
+                <p>Esta acción no se puede deshacer y afectará el inventario del sistema.</p>
+
+                <div class="info-eliminacion">
+                    <div class="info-row">
+                        <label>Número del Pedido:</label>
+                        <span id="anularPedido"></span>
+                    </div>
+                </div>
+
+                <div class="modal-footer-content">
+                    <button type="button" class="btn-confirmar btn-cancel" data-cerrar-anular>
+                        <i class="fas fa-times"></i> Cancelar
+                    </button>
+                    <button type="button" class="btn-confirmar btn-danger" data-confirmar-anulacion>
+                        <i class="fas fa-check"></i> Anular
+                    </button>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 

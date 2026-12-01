@@ -4,6 +4,11 @@
 
     let botonDetalleActivo = null;
     let overflowAnterior = '';
+    let pedidoAnularActivo = null;
+    let filaPedidoAnularActiva = null;
+    let botonAnularActivo = null;
+    let anulacionPedidoEnCurso = false;
+    let cerrarAnulacionTimer = null;
 
     function cerrarModalDetallePedido(modal) {
         modal.style.display = 'none';
@@ -14,8 +19,195 @@
         }
     }
 
+    function abrirModalAnularPedido(boton) {
+        const modal = document.getElementById('anularModal');
+        const numeroPedido = document.getElementById('anularPedido');
+        const confirmar = modal && modal.querySelector('[data-confirmar-anulacion]');
+        if (!modal || !numeroPedido || !confirmar) {
+            console.error('No se pudo abrir el modal de anulación: faltan elementos requeridos.');
+            return;
+        }
+
+        if (cerrarAnulacionTimer) {
+            window.clearTimeout(cerrarAnulacionTimer);
+            cerrarAnulacionTimer = null;
+        }
+        pedidoAnularActivo = boton.dataset.id || '';
+        filaPedidoAnularActiva = boton.closest('tr');
+        botonAnularActivo = boton;
+        numeroPedido.textContent = pedidoAnularActivo;
+        confirmar.disabled = false;
+        modal.style.display = 'block';
+        modal.style.animation = 'fadeIn 0.3s ease';
+    }
+
+    function cerrarModalAnularPedido(forzar) {
+        const modal = document.getElementById('anularModal');
+        if (!modal || (anulacionPedidoEnCurso && !forzar)) return;
+
+        modal.style.animation = 'fadeOut 0.3s ease';
+        cerrarAnulacionTimer = window.setTimeout(function () {
+            modal.style.display = 'none';
+            modal.style.animation = '';
+            cerrarAnulacionTimer = null;
+        }, 300);
+
+        const botonEnfoque = botonAnularActivo && document.contains(botonAnularActivo)
+            ? botonAnularActivo
+            : filaPedidoAnularActiva && filaPedidoAnularActiva.querySelector('.pedido-detallar');
+        if (botonEnfoque) botonEnfoque.focus();
+        pedidoAnularActivo = null;
+        filaPedidoAnularActiva = null;
+        botonAnularActivo = null;
+    }
+
+    function actualizarResumenDesdeTablaPedidos() {
+        const tabla = document.getElementById('tablaPedidos');
+        if (!tabla) return;
+
+        let filas = Array.from(tabla.tBodies[0] ? tabla.tBodies[0].rows : []);
+        if ($.fn.DataTable && $.fn.DataTable.isDataTable(tabla)) {
+            filas = $(tabla).DataTable().rows().nodes().toArray();
+        }
+
+        const resumen = { total: filas.length, pending: 0, completed: 0, cancelled: 0 };
+        filas.forEach(function (fila) {
+            const estado = String(fila.dataset.summaryStatus || fila.cells[3]?.textContent || '')
+                .trim()
+                .toLowerCase();
+            if (estado.includes('anul') || estado.includes('cancel')) {
+                resumen.cancelled++;
+            } else if (!estado
+                || estado.includes('borrador')
+                || estado.includes('proceso')
+                || estado.includes('incompleto')
+                || estado.includes('no encontrado')) {
+                resumen.pending++;
+            } else {
+                resumen.completed++;
+            }
+        });
+
+        Object.keys(resumen).filter(function (tipo) {
+            return tipo !== 'total';
+        }).forEach(function (tipo) {
+            const tarjeta = document.querySelector('[data-summary-card="' + tipo + '"]');
+            if (!tarjeta) return;
+
+            const cantidad = resumen[tipo];
+            const porcentaje = resumen.total > 0 ? Math.round((cantidad / resumen.total) * 100) : 0;
+            const valor = tarjeta.querySelector('.card-value');
+            const etiqueta = tarjeta.querySelector('.percentage');
+            const circulo = tarjeta.querySelector('.circle');
+            if (valor) valor.textContent = String(cantidad);
+            if (etiqueta) etiqueta.textContent = porcentaje + '%';
+            if (circulo) circulo.setAttribute('stroke-dasharray', porcentaje + ', 100');
+        });
+    }
+
+    function actualizarPedidoAnulado(fila) {
+        if (!fila) return;
+        const badge = fila.cells[3] && fila.cells[3].querySelector('.role-badge');
+        if (badge) {
+            badge.textContent = 'Anulada';
+            badge.classList.remove('bg-success', 'bg-warning', 'bg-secondary');
+            badge.classList.add('bg-danger');
+        }
+        fila.dataset.summaryStatus = 'Anulada';
+
+        const acciones = fila.querySelector('.pedido-action-group');
+        if (acciones) {
+            const botonDetalle = acciones.querySelector('.pedido-detallar');
+            acciones.replaceChildren();
+            if (botonDetalle) acciones.appendChild(botonDetalle);
+            const noDisponible = document.createElement('span');
+            noDisponible.className = 'text-muted';
+            noDisponible.textContent = 'NO DISPONIBLE';
+            acciones.appendChild(noDisponible);
+        }
+
+        const tabla = document.getElementById('tablaPedidos');
+        if ($.fn.DataTable && $.fn.DataTable.isDataTable(tabla)) {
+            $(tabla).DataTable().row(fila).invalidate('dom').draw(false);
+        }
+        actualizarResumenDesdeTablaPedidos();
+    }
+
+    async function confirmarAnulacionPedido() {
+        if (!pedidoAnularActivo || anulacionPedidoEnCurso) return;
+
+        const modal = document.getElementById('anularModal');
+        const confirmar = modal && modal.querySelector('[data-confirmar-anulacion]');
+        const idPedido = pedidoAnularActivo;
+        const fila = filaPedidoAnularActiva;
+        if (!confirmar) {
+            console.error('No se encontró el botón para confirmar la anulación del pedido.');
+            return;
+        }
+
+        anulacionPedidoEnCurso = true;
+        confirmar.disabled = true;
+        const datos = new FormData();
+        datos.append('accion', 'cancelar');
+        datos.append('id_factura', idPedido);
+
+        try {
+            const respuestaHttp = await fetch(window.location.href, {
+                method: 'POST',
+                body: datos,
+                headers: { Accept: 'application/json' }
+            });
+            const respuesta = await respuestaHttp.json();
+            if (!respuestaHttp.ok || respuesta.status !== 'success') {
+                throw new Error(respuesta.message || 'No se pudo anular el pedido.');
+            }
+
+            actualizarPedidoAnulado(fila);
+            cerrarModalAnularPedido(true);
+            await Swal.fire({
+                icon: 'success',
+                title: 'Pedido anulado',
+                text: respuesta.message || 'El pedido se anuló correctamente.',
+                confirmButtonText: 'Aceptar'
+            });
+        } catch (error) {
+            console.error('Error al anular el pedido:', error);
+            await Swal.fire({
+                icon: 'error',
+                title: 'Error al anular el pedido',
+                text: error.message || 'No se pudo anular el pedido. Inténtelo nuevamente.',
+                confirmButtonText: 'Entendido'
+            });
+        } finally {
+            anulacionPedidoEnCurso = false;
+            if (confirmar) confirmar.disabled = false;
+        }
+    }
+
     document.addEventListener('click', function (event) {
         if (!(event.target instanceof Element)) return;
+
+        const botonAnular = event.target.closest('#tablaPedidos .pedido-cancelar');
+        if (botonAnular) {
+            event.preventDefault();
+            abrirModalAnularPedido(botonAnular);
+            return;
+        }
+
+        if (event.target.closest('#anularModal [data-cerrar-anular]')) {
+            cerrarModalAnularPedido();
+            return;
+        }
+        if (event.target.closest('#anularModal [data-confirmar-anulacion]')) {
+            confirmarAnulacionPedido();
+            return;
+        }
+
+        const modalAnular = document.getElementById('anularModal');
+        if (event.target === modalAnular) {
+            cerrarModalAnularPedido();
+            return;
+        }
 
         const modal = document.getElementById('pedidoDetallesModal');
         if (!modal) return;
@@ -52,6 +244,7 @@
         if (event.key === 'Escape' && modal && modal.getAttribute('aria-hidden') === 'false') {
             cerrarModalDetallePedido(modal);
         }
+        if (event.key === 'Escape') cerrarModalAnularPedido();
     });
 })();
 
@@ -75,7 +268,7 @@ $(document).ready(function () {
         });
     });
 
-    $(document).on('click', '#cancelar, .pedido-cancelar', function (e) {
+    $(document).on('click', '#cancelar', function (e) {
         e.preventDefault();
         const id = $(this).data('id');
         cancelarFactura(id);
