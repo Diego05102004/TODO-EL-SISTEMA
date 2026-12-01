@@ -52,10 +52,6 @@ ob_start();
         font-weight: bold;
         cursor: not-allowed;
     }
-    #modalp .tablaConsultas tr:hover:not(.agregado) {
-        background: #f1f3f5;
-        cursor: pointer;
-    }
     #modalp .btn-agregar-prod {
         background: #198754;
         color: #fff;
@@ -370,8 +366,18 @@ ob_start();
         display: block;
         width: 60px;
         height: 60px;
+        margin: 0 auto;
         object-fit: contain;
         border-radius: 6px;
+    }
+    #modalDetallesVenta #detallePagos td:last-child {
+        text-align: center;
+        vertical-align: middle;
+    }
+    #modalDetallesVenta .comprobante-no-interactivo {
+        pointer-events: none;
+        cursor: default;
+        transition: none;
     }
     .btn-more{
         background: linear-gradient(135deg, #a8e7f7 0%, #059cf3 100%);
@@ -447,8 +453,8 @@ ob_start();
                         </td>
                         <td>
                             <span class="campo-texto">
-                                <strong style="color: green;"><?= number_format($montoTotalUsd, 2, '.', ',') ?> $</strong>
-                                <strong>/ <?= number_format($montoTotalBsActual, 2, '.', ',') ?> Bs</strong>
+                                <strong style="color: green;"><?= number_format($montoTotalUsd, 2, ',', '.') ?> $</strong>
+                                <strong>/ <?= number_format($montoTotalBsActual, 2, ',', '.') ?> Bs</strong>
                             </span>
                         </td>
                         <td class="action-buttons">
@@ -460,6 +466,7 @@ ob_start();
                                 data-id="<?= htmlspecialchars($compra['id_factura']) ?>"
                                 data-productos="<?= htmlspecialchars(json_encode($compra['productos'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>"
                                 data-pagos="<?= htmlspecialchars(json_encode($compra['pagos'], JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8') ?>"
+                                data-total-bs="<?= number_format($montoTotalBsActual, 2, '.', '') ?>"
                                 data-cliente="<?= htmlspecialchars($compra['nombre_cliente']) ?>"
                                 data-cedula="<?= htmlspecialchars($compra['cedula']) ?>"
                                 data-telefono="<?= htmlspecialchars($compra['telefono'] ?? '') ?>"  
@@ -515,15 +522,13 @@ ob_start();
                                 <span id="scliente" class="span-value"></span>
                                 <input type="hidden" name="cliente" id="cliente_id">
                                 <div id="clienteSeleccionado" class="cliente-info" style="display: none; margin-top: 10px; padding: 10px; background: #f8f9fa; border-radius: 4px;">
-                                    <strong id="clienteNombre"></strong>
-                                    <br>
-                                    <small id="clienteCedula"></small>
-                                    <button type="button" id="btnCambiarCliente" class="btn-cambiar-cliente" title="Seleccionar otro cliente">
-                                        <svg viewBox="0 0 24 24" width="14" height="14">
-                                            <path d="M19 8l-4 4h3c0 3.31-2.69 6-6 6-1.01 0-1.97-.25-2.8-.7l-1.46 1.46C8.97 19.54 10.43 20 12 20c4.42 0 8-3.58 8-8h3l-4-4zM6 12c0-3.31 2.69-6 6-6 1.01 0 1.97.25 2.8.7l1.46-1.46C15.03 4.46 13.57 4 12 4c-4.42 0-8 3.58-8 8H1l4 4 4-4H6z"/>
-                                        </svg>
-                                        Cambiar
-                                    </button>
+                                    <div class="form-row">
+                                        <strong id="clienteNombre"></strong>
+                                        <strong id="clienteCedula"></strong>
+                                        <button type="button" id="btnCambiarCliente" class="btn-confirmar btn-more" title="Seleccionar otro cliente">
+                                            <i class="fas fa-exchange-alt"></i> Cambiar Cliente
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -556,6 +561,9 @@ ob_start();
                                     </tr>
                                 </thead>
                                 <tbody class="" id="recepcion1">
+                                    <tr data-empty-products>
+                                        <td colspan="7" class="text-center">No hay productos agregados</td>
+                                    </tr>
                                 </tbody>
                             </table>
                         </div>
@@ -575,23 +583,22 @@ ob_start();
                                 <label><strong>TOTAL DE LA COMPRA EN BS:</strong></label>
                                 <input class="input-textnum bloqueo" id="totalCompra" name="totalCompra" readonly>
                             </div>
-                            <div class="form-group">
-                                <button type="button" id="agregarPago" class="btn-confirmar btn-more"><i class="fa fa-plus-circle"></i> Agregar otro Pago</button>
-                            </div>
+                            <button type="button" id="agregarPago" class="btn-confirmar btn-more"><i class="fa fa-plus-circle"></i> Agregar otro Pago</button>
                         </div>
 
                         <div class="form-row">
                             <div class="form-group">
                                 <label for="monto_total" class="form-label">Monto total Cancelado</label>
-                                <input type="text" id="monto_total" name="monto_total" class="input-textnum bloqueo" value="0.00" style="cursor: default;" readonly>
+                                <input type="text" id="monto_total" name="monto_total" class="input-textnum bloqueo" value="0,00" style="cursor: default;" readonly>
                             </div>
                             <div class="form-group">
                                 <label for="monto_faltante" class="form-label">Monto Faltante</label>
-                                <input type="text" id="monto_faltante" name="monto_faltante" class="input-textnum bloqueo" value="0.00" style="cursor: default;" readonly>
+                                <input type="text" id="monto_faltante" name="monto_faltante" class="input-textnum bloqueo" value="0,00" style="cursor: default;" readonly>
+                                <span id="smonto_faltante" class="span-value" role="alert" aria-live="polite"></span>
                             </div>
                             <div class="form-group">
                                 <label for="cambio_efectivo" class="form-label">Cambio</label>
-                                <input type="text" id="cambio_efectivo" name="cambio_efectivo" class="input-textnum bloqueo" value="0.00" style="cursor: default;" readonly>
+                                <input type="text" id="cambio_efectivo" name="cambio_efectivo" class="input-textnum bloqueo" value="0,00" style="cursor: default;" readonly>
                             </div>
                         </div>
 
@@ -600,7 +607,7 @@ ob_start();
                                 <i class="fas fa-times"></i> Cancelar
                             </button>
                             <button type="button" class="btn-confirmar btn-save">
-                                <i class="fas fa-check"></i> Registrar
+                                <i class="fas fa-check"></i> Incluir
                             </button>
                         </div>
                     </div>
