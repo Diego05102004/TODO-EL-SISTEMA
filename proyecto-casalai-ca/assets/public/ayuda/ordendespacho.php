@@ -87,10 +87,10 @@
                         <ul>
                             <li>Ubique la orden de despacho en la tabla</li>
                             <li>Haga clic en el botón de check (verde) en "Acciones"</li>
-                            <li>El estatus cambiará automáticamente</li>
+                            <li>Confirme la acción para cambiar el estatus</li>
                         </ul>
                         <div class="alert alert-info">
-                            <strong>Instantáneo:</strong> Sin confirmación
+                            <strong>Confirmación:</strong> Revise la orden antes de marcarla como entregada
                         </div>
                     </div>
                 </div>
@@ -133,7 +133,7 @@
                         <ul>
                             <li>Encuentre la orden de despacho que desea anular</li>
                             <li>Haga clic en el ícono de la X en "Acciones"</li>
-                            <li>Confirme la anulación en el mensaje de advertencia</li>
+                            <li>Confirme la anulación en el modal de advertencia</li>
                         </ul>
                         <div class="alert alert-danger">
                             <strong>¡Cuidado!</strong> Esta acción no se puede deshacer

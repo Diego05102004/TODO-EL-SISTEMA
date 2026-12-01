@@ -72,24 +72,6 @@ function descargarOrdenDespacho(idOrden, event) {
             console.log('Recurso temporal de URL liberado.');
         }, 250); // 250 milisegundos son más que suficientes
     })
-    /*.then(blob => {
-        if (!blob || blob.size === 0) {
-            throw new Error('El archivo PDF recibido está vacío');
-        }
-        console.log('Tamaño del archivo recibido:', blob.size, 'bytes');
-        console.log('Tipo MIME del archivo:', blob.type);
-        
-        // Crear enlace de descarga
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `orden_despacho_${idOrden}.pdf`;
-        document.body.appendChild(a);
-        console.log('Iniciando descarga...');
-        a.click();
-        window.URL.revokeObjectURL(url);
-        a.remove();
-    })*/
     .catch(error => {
         console.error('Error en la descarga:', error);
         console.error('Stack:', error.stack);
@@ -624,6 +606,7 @@ const tablaOrden = document.getElementById('tablaConsultas');
 const modalOrden = document.getElementById('modalDetallesOrden');
 const cerrarOrden = document.getElementById('cerrarModalDetallesOrden');
 
+if (tablaOrden && modalOrden && cerrarOrden) {
 tablaOrden.addEventListener('click', function (e) {
     const btn = e.target.closest('.btn-detalle');
     if (!btn) return;
@@ -666,4 +649,445 @@ window.addEventListener('click', (e) => {
     if (e.target === modalOrden) {
         modalOrden.classList.remove('mostrar');
     }
-})});
+});
+}
+});
+
+(function () {
+    'use strict';
+
+    const table = document.getElementById('tablaOrdenesDespacho');
+    const detailModal = document.getElementById('detalleOrdenModal');
+    const detailProducts = document.getElementById('detalleOrdenProductos');
+    const statusModal = document.getElementById('ordenStatusModal');
+    const cancelModal = document.getElementById('anularModal');
+
+    if (!table || !detailModal || !detailProducts) {
+        return;
+    }
+
+    let activeStatusButton = null;
+    let activeCancelButton = null;
+    let helpModalInstance = null;
+    let helpLoading = null;
+
+    function showMessage(icon, title, text) {
+        if (window.Swal && typeof window.Swal.fire === 'function') {
+            return window.Swal.fire({ icon: icon, title: title, text: text });
+        }
+        window.alert(title + '\n' + text);
+        return Promise.resolve();
+    }
+
+    async function displayDetails(button) {
+        document.getElementById('detalleOrdenId').textContent = button.dataset.orderId || '';
+        document.getElementById('detalleFacturaId').textContent = button.dataset.invoiceId || '';
+        document.getElementById('detalleOrdenFecha').textContent = button.dataset.date || '';
+        document.getElementById('detalleOrdenCliente').textContent = button.dataset.client || '';
+        document.getElementById('detalleOrdenCedula').textContent = button.dataset.cedula || '';
+        detailProducts.replaceChildren();
+
+        let products = [];
+        try {
+            const formData = new FormData();
+            formData.append('accion', 'obtenerProductosFactura');
+            formData.append('id_factura', button.dataset.invoiceId);
+            const response = await fetch(requestUrl(), {
+                method: 'POST',
+                body: formData,
+                credentials: 'same-origin'
+            });
+            const result = await response.json();
+            if (!response.ok || result.status !== 'success') {
+                throw new Error(result.message || 'No se pudieron cargar los productos.');
+            }
+            products = Array.isArray(result.productos) ? result.productos : [];
+        } catch (error) {
+            showMessage('error', 'No se pudieron cargar los detalles', error.message);
+            return;
+        }
+
+        products.forEach(function (product) {
+            const quantity = Number(product.cantidad) || 0;
+            const price = Number(product.precio_unitario) || 0;
+            const subtotal = Number(product.subtotal);
+            const values = [
+                product.codigo,
+                product.producto,
+                product.modelo,
+                product.marca,
+                product.serial,
+                quantity,
+                formatAmount(price),
+                formatAmount(Number.isFinite(subtotal) ? subtotal : quantity * price)
+            ];
+            const row = document.createElement('tr');
+
+            values.forEach(function (value) {
+                const cell = document.createElement('td');
+                cell.textContent = value == null ? '' : String(value);
+                row.appendChild(cell);
+            });
+            detailProducts.appendChild(row);
+        });
+
+        if (products.length === 0) {
+            const row = document.createElement('tr');
+            const cell = document.createElement('td');
+            cell.colSpan = 8;
+            cell.textContent = 'La orden no tiene productos asociados.';
+            row.appendChild(cell);
+            detailProducts.appendChild(row);
+        }
+
+        detailModal.style.display = 'block';
+        detailModal.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function formatAmount(value) {
+        return new Intl.NumberFormat('es-VE', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        }).format(value) + ' Bs.';
+    }
+
+    function closeDetails() {
+        detailModal.style.display = 'none';
+        detailModal.setAttribute('aria-hidden', 'true');
+        restoreBodyScroll();
+    }
+
+    function restoreBodyScroll() {
+        const modalOpen = [detailModal, statusModal, cancelModal].some(function (modal) {
+            return modal && modal.getAttribute('aria-hidden') === 'false';
+        });
+        if (!modalOpen) document.body.style.overflow = '';
+    }
+
+    function openStatusModal(button) {
+        if (!statusModal) {
+            showMessage('error', 'No se pudo abrir el estatus', 'No se encontró el modal de cambio de estatus.');
+            return;
+        }
+
+        activeStatusButton = button;
+        document.getElementById('statusOrdenNumero').textContent = button.dataset.orderId || '';
+        document.getElementById('statusClientName').textContent = button.dataset.client || '';
+        document.getElementById('statusClientCedula').textContent = button.dataset.cedula || '';
+        statusModal.style.display = 'block';
+        statusModal.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+        const confirmButton = document.getElementById('confirmOrdenStatus');
+        if (confirmButton) confirmButton.focus();
+    }
+
+    function closeStatusModal() {
+        if (!statusModal) return;
+        statusModal.style.display = 'none';
+        statusModal.setAttribute('aria-hidden', 'true');
+        restoreBodyScroll();
+        if (activeStatusButton && activeStatusButton.isConnected) activeStatusButton.focus();
+        activeStatusButton = null;
+    }
+
+    function openCancelModal(button) {
+        if (!cancelModal) {
+            showMessage('error', 'No se pudo abrir la anulación', 'No se encontró el modal de anulación.');
+            return;
+        }
+
+        activeCancelButton = button;
+        document.getElementById('anularOrdenNumero').textContent = button.dataset.orderId || '';
+        document.getElementById('anularClienteDespacho').textContent = button.dataset.client || '';
+        document.getElementById('anularCedulaDespacho').textContent = button.dataset.cedula || '';
+        cancelModal.style.display = 'block';
+        cancelModal.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+        const confirmButton = document.getElementById('confirmarAnulacionOrden');
+        if (confirmButton) confirmButton.focus();
+    }
+
+    function closeCancelModal() {
+        if (!cancelModal) return;
+        cancelModal.style.display = 'none';
+        cancelModal.setAttribute('aria-hidden', 'true');
+        restoreBodyScroll();
+        if (activeCancelButton && activeCancelButton.isConnected) activeCancelButton.focus();
+        activeCancelButton = null;
+    }
+
+    async function openHelp(context) {
+        try {
+            if (!helpLoading && !helpModalInstance) {
+                helpLoading = (async function () {
+                    if (!document.querySelector('link[href*="ayuda/css/modal.css"]')) {
+                        const css = document.createElement('link');
+                        css.rel = 'stylesheet';
+                        css.href = 'assets/public/ayuda/css/modal.css';
+                        document.head.appendChild(css);
+                    }
+
+                    if (!document.getElementById('modalAyuda')) {
+                        const html = await $.get('assets/public/ayuda/ordendespacho.php');
+                        const wrapper = document.createElement('div');
+                        wrapper.innerHTML = html;
+                        while (wrapper.firstElementChild) {
+                            document.body.appendChild(wrapper.firstElementChild);
+                        }
+                    }
+
+                    if (typeof window.inicializarModalAyudaUsuario !== 'function') {
+                        await $.getScript('assets/public/ayuda/js/modal.js');
+                    }
+                    if (typeof window.inicializarModalAyudaUsuario !== 'function') {
+                        throw new Error('No se pudo inicializar el modal de ayuda.');
+                    }
+                    helpModalInstance = window.inicializarModalAyudaUsuario();
+                })();
+            }
+
+            if (helpLoading) await helpLoading;
+            if (!helpModalInstance) {
+                throw new Error('No se pudo cargar el modal de ayuda.');
+            }
+
+            helpModalInstance.openModal(context || null);
+            if (context) {
+                const slideIndex = helpModalInstance.mapeoContextos[context];
+                if (slideIndex !== undefined) helpModalInstance.goToSlide(slideIndex);
+            }
+        } catch (error) {
+            console.error('Error al cargar la ayuda de órdenes de despacho:', error);
+            showMessage('error', 'Error al cargar la ayuda', error.message || 'No se pudo cargar el contenido de ayuda.');
+        } finally {
+            if (!helpModalInstance) helpLoading = null;
+        }
+    }
+
+    function requestUrl() {
+        const url = new URL(window.location.href);
+        url.hash = '';
+        return url.toString();
+    }
+
+    function setButtonBusy(button, busy, originalText) {
+        button.disabled = busy;
+        button.setAttribute('aria-busy', busy ? 'true' : 'false');
+        if (busy) {
+            button.dataset.originalHtml = button.innerHTML;
+            button.textContent = originalText;
+        } else if (button.dataset.originalHtml !== undefined) {
+            button.innerHTML = button.dataset.originalHtml;
+            delete button.dataset.originalHtml;
+        }
+    }
+
+    async function downloadOrder(button) {
+        const orderId = button.dataset.orderId;
+        const formData = new FormData();
+        formData.append('accion', 'descargarOrden');
+        formData.append('descargarOrden', orderId);
+        setButtonBusy(button, true, '...');
+
+        try {
+            const response = await fetch(requestUrl(), {
+                method: 'POST',
+                body: formData,
+                credentials: 'same-origin'
+            });
+            const blob = await response.blob();
+            const contentType = (response.headers.get('Content-Type') || '').toLowerCase();
+
+            if (!response.ok || !contentType.includes('application/pdf') || blob.size === 0) {
+                const message = (await blob.text()).trim();
+                throw new Error(message || 'El servidor no pudo generar el PDF.');
+            }
+
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'orden_despacho_' + orderId + '.pdf';
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.setTimeout(function () {
+                URL.revokeObjectURL(url);
+            }, 1000);
+        } catch (error) {
+            showMessage('error', 'Error al descargar la orden', error.message);
+        } finally {
+            setButtonBusy(button, false);
+        }
+    }
+
+    function getDataTable() {
+        if (window.jQuery && window.jQuery.fn && window.jQuery.fn.DataTable
+            && window.jQuery.fn.DataTable.isDataTable(table)) {
+            return window.jQuery(table).DataTable();
+        }
+        return null;
+    }
+
+    function invalidateTableRow(row) {
+        const dataTable = getDataTable();
+        if (dataTable && row) dataTable.row(row).invalidate('dom').draw(false);
+    }
+
+    async function cancelOrder() {
+        const button = activeCancelButton;
+        const orderId = button && button.dataset.orderId;
+        if (!orderId) return;
+
+        const formData = new FormData();
+        formData.append('accion', 'anularOrden');
+        formData.append('id_orden_despachos', orderId);
+        const confirmButton = document.getElementById('confirmarAnulacionOrden');
+        if (confirmButton) setButtonBusy(confirmButton, true, 'Anulando...');
+
+        try {
+            const response = await fetch(requestUrl(), {
+                method: 'POST',
+                body: formData,
+                credentials: 'same-origin'
+            });
+            const result = await response.json();
+
+            if (!response.ok || result.status !== 'success') {
+                throw new Error(result.message || 'No se pudo anular la orden.');
+            }
+
+            const row = button.closest('tr');
+            const dataTable = getDataTable();
+
+            if (dataTable) {
+                dataTable.row(row).remove().draw(false);
+            } else if (row) {
+                row.remove();
+            }
+            closeCancelModal();
+            await showMessage('success', 'Orden anulada', result.message || 'La orden de despacho fue anulada correctamente.');
+        } catch (error) {
+            console.error('Error al anular la orden de despacho:', error);
+            await showMessage('error', 'Error al anular la orden', error.message);
+        } finally {
+            if (confirmButton) setButtonBusy(confirmButton, false);
+        }
+    }
+
+    async function confirmOrder() {
+        const button = activeStatusButton;
+        const orderId = button && button.dataset.orderId;
+        if (!orderId) return;
+
+        const formData = new FormData();
+        formData.append('accion', 'cambiar_estado_orden');
+        formData.append('id_orden_despachos', orderId);
+        formData.append('estado_actual', button.dataset.orderStatus || '');
+        const confirmButton = document.getElementById('confirmOrdenStatus');
+        if (confirmButton) setButtonBusy(confirmButton, true, 'Procesando...');
+
+        try {
+            const response = await fetch(requestUrl(), {
+                method: 'POST',
+                body: formData,
+                credentials: 'same-origin'
+            });
+            const result = await response.json();
+            if (!response.ok || result.status !== 'success') {
+                throw new Error(result.message || 'No se pudo cambiar el estatus de la orden.');
+            }
+
+            const row = button.closest('tr');
+            if (row) {
+                const status = row.querySelector('.role-badge');
+                if (status) status.textContent = result.nuevo_estado || 'Entregada';
+                row.querySelectorAll('[data-order-action="confirm"], [data-order-action="cancel"]').forEach(function (action) {
+                    action.remove();
+                });
+                invalidateTableRow(row);
+            }
+            closeStatusModal();
+            await showMessage('success', 'Estatus actualizado', 'La orden quedó marcada como Entregada.');
+        } catch (error) {
+            console.error('Error al cambiar el estatus de la orden:', error);
+            await showMessage('error', 'Error al cambiar el estatus', error.message);
+        } finally {
+            if (confirmButton) setButtonBusy(confirmButton, false);
+        }
+    }
+
+    table.addEventListener('click', function (event) {
+        if (!(event.target instanceof Element)) return;
+        const button = event.target.closest('[data-order-action]');
+        if (!button) {
+            return;
+        }
+
+        if (button.dataset.orderAction === 'detail') {
+            displayDetails(button);
+        } else if (button.dataset.orderAction === 'download') {
+            downloadOrder(button);
+        } else if (button.dataset.orderAction === 'cancel') {
+            openCancelModal(button);
+        } else if (button.dataset.orderAction === 'confirm') {
+            openStatusModal(button);
+        }
+    });
+
+    detailModal.addEventListener('click', function (event) {
+        if (event.target === detailModal
+            || (event.target instanceof Element && event.target.closest('[data-close-details]'))) {
+            closeDetails();
+        }
+    });
+
+    if (statusModal) {
+        statusModal.addEventListener('click', function (event) {
+            if (event.target === statusModal
+                || (event.target instanceof Element && event.target.closest('[data-close-modal="ordenStatusModal"]'))) {
+                closeStatusModal();
+            }
+        });
+    }
+
+    if (cancelModal) {
+        cancelModal.addEventListener('click', function (event) {
+            if (event.target === cancelModal
+                || (event.target instanceof Element && event.target.closest('[data-close-modal="anularModal"]'))) {
+                closeCancelModal();
+            }
+        });
+    }
+
+    document.addEventListener('click', function (event) {
+        if (!(event.target instanceof Element)) return;
+
+        const helpButton = event.target.closest('.btn-ayuda, .btn-help');
+        if (helpButton && !helpButton.closest('#modalAyuda')) {
+            event.preventDefault();
+            openHelp(helpButton.dataset.contexto || '');
+            return;
+        }
+
+        if (event.target.closest('#confirmOrdenStatus')) {
+            confirmOrder();
+        } else if (event.target.closest('#confirmarAnulacionOrden')) {
+            cancelOrder();
+        }
+    });
+
+    document.addEventListener('modal:closed', restoreBodyScroll);
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && detailModal.getAttribute('aria-hidden') === 'false') {
+            closeDetails();
+        }
+        if (event.key === 'Escape' && statusModal && statusModal.getAttribute('aria-hidden') === 'false') {
+            closeStatusModal();
+        }
+        if (event.key === 'Escape' && cancelModal && cancelModal.getAttribute('aria-hidden') === 'false') {
+            closeCancelModal();
+        }
+    });
+})();

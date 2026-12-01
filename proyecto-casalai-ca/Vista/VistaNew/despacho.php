@@ -177,7 +177,7 @@ $porcentaje_completados = $total_despachos > 0 ? round(($despachos_completados /
                                 <img src="assets/img/eye.svg">
                             </button>
                             <?php if ($despacho['estado'] !== 'Despachado'): ?>
-                                <button type="button" class="btn-action btn-modificar btn-marcar"
+                                <button type="button" class="btn-action btn-more btn-marcar"
                                     title="Marcar Despachos"
                                     data-fecha="<?= htmlspecialchars($despacho['fecha'], ENT_QUOTES, 'UTF-8') ?>"
                                     data-cliente="<?= htmlspecialchars($despacho['nombre_cliente'], ENT_QUOTES, 'UTF-8') ?>"
@@ -336,7 +336,7 @@ $porcentaje_completados = $total_despachos > 0 ? round(($despachos_completados /
 
                 <div class="modal-footer-content">
                     <button type="button" class="btn-confirmar btn-cancel" data-close-modal="despachoStatusModal">
-                        <i class="fas fa-times"></i> Cerrar
+                        <i class="fas fa-times"></i> Cancelar
                     </button>
                     <button type="button" class="btn-confirmar btn-cambiar" id="confirmDespachoStatus">
                         <i class="fas fa-check"></i> Confirmar
@@ -389,10 +389,10 @@ $porcentaje_completados = $total_despachos > 0 ? round(($despachos_completados /
 
                 <div class="modal-footer-content">
                     <button type="button" class="btn-confirmar btn-cancel" data-close-modal="anularModal">
-                        Cerrar
+                        <i class="fas fa-times"></i> Cancelar
                     </button>
                     <button type="button" class="btn-confirmar btn-danger" id="confirmarAnulacionDespacho">
-                        Confirmar
+                        <i class="fas fa-check"></i> Anular
                     </button>
                 </div>
             </div>

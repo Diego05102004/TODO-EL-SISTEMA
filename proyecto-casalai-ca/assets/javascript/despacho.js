@@ -227,14 +227,6 @@ $(document).ready(function () {
         $("#btnIncluirDespacho").hide();
         }
 
-        // Mostrar/ocultar botones de modificar/eliminar
-        $(".btn-modificar").each(function () {
-        if (permisos.modificar) {
-            $(this).show();
-        } else {
-            $(this).hide();
-        }
-        });
         $(".btn-eliminar").each(function () {
         if (permisos.eliminar) {
             $(this).show();
