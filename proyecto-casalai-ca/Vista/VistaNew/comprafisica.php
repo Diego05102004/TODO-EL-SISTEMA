@@ -576,7 +576,7 @@ ob_start();
                                 <label><strong>TOTAL DE LA COMPRA EN BS:</strong></label>
                                 <input class="input-textnum bloqueo" id="totalCompra" name="totalCompra" readonly>
                             </div>
-                            <button type="button" id="agregarPago" class="btn-confirmar btn-more"><i class="fa fa-plus-circle"></i> Agregar otro Pago</button>
+                            <button type="button" id="agregarPago" class="btn-confirmar btn-more"><i class="fa fa-plus-circle"></i> Agregar Método de Pago</button>
                         </div>
 
                         <div class="form-row">

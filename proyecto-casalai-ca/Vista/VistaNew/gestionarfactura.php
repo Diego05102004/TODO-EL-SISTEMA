@@ -183,7 +183,7 @@ $formatearMonto = static function ($valor): string {
         <thead>
             <tr>
                 <th>Fecha</th>
-                <th>N.º de Pedido</th>
+                <th>N° de Pedido</th>
                 <th>Cliente</th>
                 <th>Estatus</th>
                 <th>Total</th>
@@ -235,7 +235,7 @@ $formatearMonto = static function ($valor): string {
                     </td>
                     <td>
                         <span class="campo-texto">
-                            <?php echo $escapar($idPedido); ?>
+                            <?php echo $escapar('#' . $idPedido); ?>
                         </span>
                     </td>
                     <td>

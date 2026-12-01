@@ -101,7 +101,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['accion'])) {
             if (!empty($errores)) {
                 echo json_encode([
                     'status' => 'error',
-                    'message' => 'Error en los datos de los pagos',
+                    'message' => 'Error en los datos del pago',
                     'errors' => $errores
                 ]);
                 exit;
@@ -196,8 +196,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['accion'])) {
                         $notificacionModel->crear(
                             $_SESSION['id_usuario'],
                             'pago',
-                            'Nuevo pago registrado',
-                            "Se ha registrado un nuevo pago con referencia " . $pagoData['referencia'] . " por el usuario " . $_SESSION['name'],
+                            'Nuevo pago incluido',
+                            "Se ha incluido un nuevo pago con referencia " . $pagoData['referencia'] . " por el usuario " . $_SESSION['name'],
                             null,
                             'alta',
                             MODULO_PASARELA_PAGOS,
@@ -227,7 +227,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['accion'])) {
             if (empty($errores)) {
                 echo json_encode([
                     'status' => 'success',
-                    'message' => 'Los Datos de los pagos se registraron correctamente ahora debe esperar que su pago sea verificado por un administrador',
+                    'message' => 'El pago fue incluido correctamente. Ahora debe esperar que su pago sea verificado por un administrador.',
                     'pagos' => $resultados
                 ]);
             } elseif (!empty($resultados)) {

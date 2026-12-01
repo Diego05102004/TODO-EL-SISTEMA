@@ -74,20 +74,20 @@ ob_start();
 
                     <h3 class="section-title"><i class="fas fa-file-invoice-dollar"></i> Información del Pago</h3>
 
-                    <!-- Monto Total -->
-                    <div class="monto-section">
-                        <label for="monto_total">Monto Total a Pagar</label>
-                        <input type="text" class="monto-input" id="monto_total" name="monto_total" value="<?php echo number_format((float)($monto ?? 0), 2, ',', '.'); ?> Bs" readonly>
-                    </div>
-
                     <!-- Contenedor de Pagos -->
                     <div id="pagos-container">
                         <!-- Los bloques de pago se agregarán aquí dinámicamente -->
                     </div>
 
+                    <!-- Monto Total -->
+                    <div>
+                        <label for="monto_total" class="monto-pagar-title">Monto Total a Pagar</label>
+                        <input type="text" class="monto-input" id="monto_total" name="monto_total" value="<?php echo number_format((float)($monto ?? 0), 2, ',', '.'); ?> Bs" readonly>
+                    </div>
+
                     <!-- Resumen de Pagos -->
                     <div id="resumen-pagos" style="display: none;">
-                        <h4 class="resumen-title">Resumen de Pagos</h4>
+                        <label class="resumen-title">Resumen de Pagos</label>
                         <div class="resumen-grid">
                             <div class="resumen-card">
                                 <div class="resumen-label">Total Ingresado</div>
@@ -109,7 +109,7 @@ ob_start();
                             <i class="fas fa-plus"></i> Agregar Método de Pago
                         </button>
                         <button type="submit" class="btn-pago btn-primary" id="btn-registrar" disabled>
-                            <i class="fas fa-check"></i> Incluir Pagos
+                            <i class="fas fa-check"></i> Incluir
                         </button>
                     </div>
                 </form>
@@ -237,13 +237,6 @@ ob_start();
         font-style: italic;
     }
 
-    .monto-section label {
-        display: block;
-        font-weight: 600;
-        color: #2d3748;
-        margin-bottom: 8px;
-    }
-
     .monto-input {
         width: 100%;
         padding: 15px;
@@ -298,9 +291,10 @@ ob_start();
     }
 
     /* Resumen */
-    .resumen-title {
-        font-size: 1rem;
-        color: #495057;
+    .resumen-title, .monto-pagar-title{
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: #2196F3;
         margin: 15px 0 10px 0;
     }
 
@@ -340,6 +334,10 @@ ob_start();
         color: #dc3545;
         font-size: 0.9rem;
         margin: 10px 0 0 0;
+    }
+
+    .error-message.payment-success {
+        color: #28a745;
     }
 
     /* Botones */

@@ -215,27 +215,31 @@
         }
 
         function actualizarResumen() {
-            let total = 0;
+            let totalCentimos = 0;
             pagosContainer.querySelectorAll('.bloque-pago').forEach(function (bloque) {
-                const valor = Number(bloque.querySelector('.monto-bs').value);
-                if (Number.isFinite(valor)) total += valor;
+                const valor = parsearMonto(bloque.querySelector('.monto-bs').value);
+                if (Number.isFinite(valor)) totalCentimos += Math.round(valor * 100);
             });
 
-            const restante = montoTotal - total;
+            const diferenciaCentimos = Math.round(montoTotal * 100) - totalCentimos;
+            const restanteCentimos = Math.max(0, diferenciaCentimos);
+            const total = totalCentimos / 100;
+            const restante = restanteCentimos / 100;
             document.getElementById('total-registrado').textContent = formatearMonto(total) + ' Bs';
             const restanteElemento = document.getElementById('restante-pagar');
             restanteElemento.textContent = formatearMonto(restante) + ' Bs';
-            restanteElemento.classList.toggle('success', Math.abs(restante) <= 0.01);
-            restanteElemento.classList.toggle('danger', Math.abs(restante) > 0.01);
+            restanteElemento.classList.toggle('success', diferenciaCentimos <= 1);
+            restanteElemento.classList.toggle('danger', diferenciaCentimos > 1);
             resumen.style.display = pagosContainer.children.length ? 'block' : 'none';
-            botonRegistrar.disabled = Math.abs(restante) > 0.01 || total <= 0;
+            botonRegistrar.disabled = Math.abs(diferenciaCentimos) > 1 || totalCentimos <= 0;
 
             if (mensajeValidacion && !mensajeValidacion.dataset.submitError) {
-                mensajeValidacion.textContent = Math.abs(restante) <= 0.01
+                mensajeValidacion.classList.toggle('payment-success', diferenciaCentimos <= 1);
+                mensajeValidacion.textContent = Math.abs(diferenciaCentimos) <= 1
                     ? 'Los montos coinciden con el total a pagar.'
-                    : restante > 0
+                    : diferenciaCentimos > 1
                         ? 'Faltan ' + formatearMonto(restante) + ' Bs por registrar.'
-                        : 'Hay ' + formatearMonto(-restante) + ' Bs de más.';
+                        : 'Hay ' + formatearMonto(-diferenciaCentimos / 100) + ' Bs de más.';
             }
         }
 
@@ -559,11 +563,11 @@
                 });
             });
 
-            const total = bloques.reduce(function (suma, bloque) {
+            const totalCentimos = bloques.reduce(function (suma, bloque) {
                 const valor = parsearMonto(bloque.querySelector('.monto-bs').value);
-                return suma + (Number.isFinite(valor) ? valor : 0);
+                return suma + (Number.isFinite(valor) ? Math.round(valor * 100) : 0);
             }, 0);
-            if (Math.abs(total - montoTotal) > 0.01) {
+            if (Math.abs(totalCentimos - Math.round(montoTotal * 100)) > 1) {
                 errores.push('La suma de los pagos debe coincidir con el total a pagar.');
             }
             if (bloques.some(function (bloque) {
@@ -596,6 +600,7 @@
             const errores = validarFormulario();
             if (errores.length) {
                 mensajeValidacion.textContent = errores.join(' ');
+                mensajeValidacion.classList.remove('payment-success');
                 mensajeValidacion.dataset.submitError = 'true';
                 return;
             }
@@ -617,16 +622,17 @@
                 if (window.Swal && typeof window.Swal.fire === 'function') {
                     await window.Swal.fire({
                         icon: 'success',
-                        title: 'Pago registrado',
-                        text: resultado.message || 'Los pagos se registraron correctamente.'
+                        title: 'Pago incluido',
+                        text: resultado.message || 'El pago fue incluido correctamente.'
                     });
                 } else {
-                    window.alert(resultado.message || 'Los pagos se registraron correctamente.');
+                    window.alert(resultado.message || 'El pago fue incluido correctamente.');
                 }
                 window.location.href = '?pagina=gestionarfactura';
             } catch (error) {
                 console.error('Error al registrar los pagos:', error);
                 mensajeValidacion.textContent = error.message || 'Error al registrar los pagos.';
+                mensajeValidacion.classList.remove('payment-success');
                 mensajeValidacion.dataset.submitError = 'true';
                 actualizarResumen();
                 botonRegistrar.disabled = false;
