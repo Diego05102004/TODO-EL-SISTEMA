@@ -1,201 +1,593 @@
-    $('#formularioPago').on('submit', function(event) {
-        event.preventDefault();
+(function () {
+    'use strict';
 
-        // Validación previa antes de enviar (puedes mejorarla según tus reglas)
-        let isValid = true;
-        let errorMessages = [];
+    function normalizarTexto(valor) {
+        return String(valor || '').trim().toLowerCase();
+    }
 
-        // Parser robusto: usa el último separador como decimal
-        function parsearNumeroFormateado(texto) {
-            if (texto === null || texto === undefined) return 0;
-            let s = String(texto).trim();
-            if (s === '') return 0;
-            s = s.replace(/[^0-9.,\-]/g, '');
-            const lastDot = s.lastIndexOf('.');
-            const lastComma = s.lastIndexOf(',');
-            const decIdx = Math.max(lastDot, lastComma);
-            if (decIdx >= 0) {
-                const integerPart = s.slice(0, decIdx).replace(/[^0-9\-]/g, '');
-                const fracPart = s.slice(decIdx + 1).replace(/[^0-9]/g, '');
-                const composed = integerPart + '.' + fracPart;
-                const n = parseFloat(composed);
-                return isNaN(n) ? 0 : n;
-            } else {
-                const n = parseFloat(s.replace(/[^0-9\-]/g, ''));
-                return isNaN(n) ? 0 : n;
+    function parsearMonto(valor) {
+        const normalizado = String(valor || '').trim().replace(',', '.');
+        if (!/^\d+(?:\.\d{1,2})?$/.test(normalizado)) return NaN;
+        return Number(normalizado);
+    }
+
+    function inicializarFormularioPago() {
+        const form = document.getElementById('formularioPago');
+        if (!form || form.dataset.initialized === 'true') return;
+        form.dataset.initialized = 'true';
+
+        const pagosContainer = document.getElementById('pagos-container');
+        const cuentasContainer = document.getElementById('cuentas-list');
+        const resumen = document.getElementById('resumen-pagos');
+        const mensajeValidacion = document.getElementById('mensaje-validacion');
+        const botonRegistrar = document.getElementById('btn-registrar');
+        const montoTotal = Number(form.dataset.montoTotal);
+        const tasaDolar = Number(form.dataset.tasaDolar);
+        let cuentas;
+
+        try {
+            cuentas = JSON.parse(form.dataset.cuentas || '[]');
+            if (!Array.isArray(cuentas)) {
+                throw new TypeError('Los datos de cuentas no tienen el formato esperado.');
             }
-        }
-
-        // Validar que la suma de montos sea igual al total
-let montoTotal = parsearNumeroFormateado($('#monto_total').val());
-
-let totalRegistrado = 0;
-$('.monto-pago').each(function() {
-    totalRegistrado += parsearNumeroFormateado($(this).val());
-});
-
-        if (Math.abs(totalRegistrado - montoTotal) > 0.01) {
-            isValid = false;
-            errorMessages.push(`La suma de los montos (${totalRegistrado.toFixed(2)} Bs) no coincide con el total a pagar (${montoTotal.toFixed(2)} Bs).`);
-        }
-
-        $('.bloque-pago').each(function(index) {
-            const tipoPago = $(this).find('select[id^="tipo-"]').val();
-            if (!tipoPago) {
-                isValid = false;
-                errorMessages.push(`Debe seleccionar un tipo de pago para el método ${index + 1}.`);
+        } catch (error) {
+            console.error('No se pudieron cargar las cuentas de pago:', error);
+            if (mensajeValidacion) {
+                mensajeValidacion.textContent = 'No se pudieron cargar las cuentas bancarias. Recargue la vista e inténtelo de nuevo.';
             }
-            if (!$(this).find('.monto-pago').val()) {
-                isValid = false;
-                errorMessages.push(`Debe ingresar el monto para el método de pago ${index + 1}.`);
-            }
-            if (tipoPago === 'Pago Movil' || tipoPago === 'Transferencia') {
-                const cuenta = $(this).find('select[id^="cuenta-"]').val();
-                if (!cuenta) {
-                    isValid = false;
-                    errorMessages.push(`Debe seleccionar una cuenta para el método de pago ${index + 1}.`);
-                }
-                if (!$(this).find('input[id^="referencia-"]').val()) {
-                    isValid = false;
-                    errorMessages.push(`Debe ingresar la referencia para el método de pago ${index + 1}.`);
-                }
-                if (!$(this).find('input[id^="comprobante-"]')[0].files.length) {
-                    isValid = false;
-                    errorMessages.push(`Debe adjuntar el comprobante para el método de pago ${index + 1}.`);
-                }
-            }
-        });
-
-        if (!isValid) {
-            Swal.fire({
-                icon: 'error',
-                title: 'Error de validación',
-                html: errorMessages.join('<br>'),
-                confirmButtonColor: '#dc3545'
-            });
+            botonRegistrar.disabled = true;
             return;
         }
 
-        // Si pasa la validación, envía el formulario por AJAX
-        const formData = new FormData(this);
+        if (!Number.isFinite(montoTotal) || montoTotal < 0 || !Number.isFinite(tasaDolar)) {
+            console.error('La configuración de monto o tasa del formulario de pago no es válida.');
+            mensajeValidacion.textContent = 'No se pudo cargar correctamente el monto o la tasa del pago.';
+            botonRegistrar.disabled = true;
+            return;
+        }
 
-            enviarAjaxPago(formData, function(data) {
-        if (data.status === 'success') {
-            Swal.fire({
-                title: 'Éxito',
-                text: data.message || 'Pago registrado exitosamente',
-                icon: 'success',
-                confirmButtonText: 'Aceptar'
-            }).then(() => {
-                window.location.href = '?pagina=pasarela'; // Cambia la redirección si lo necesitas
-            });
-        } else {
-            Swal.fire({
-                title: 'Error',
-                text: data.message || 'Error al registrar el pago',
-                icon: 'error',
-                confirmButtonText: 'Aceptar'
+        let siguientePago = 0;
+        const extensionesComprobante = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf'];
+        const metodosPermitidos = ['Pago Movil', 'Transferencia', 'Zelle'];
+
+        function formatearMonto(monto) {
+            return monto.toLocaleString('es-VE', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
             });
         }
-    });
-    });
 
-
-function enviarAjax(datos, callback) {
-    console.log("Enviando datos AJAX: ", datos);
-    $.ajax({
-        url: '', 
-        type: 'POST',
-        contentType: false,
-        data: datos,
-        processData: false,
-        cache: false,
-        success: function (respuesta) {
-            console.log("Respuesta del servidor: ", respuesta); 
-            callback(JSON.parse(respuesta));
-        },
-        error: function () {
-            console.error('Error en la solicitud AJAX');
-            muestraMensaje('Error en la solicitud AJAX');
+        function crearCampo(labelText, input) {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'envolver-form';
+            const label = document.createElement('label');
+            label.htmlFor = input.id;
+            label.textContent = labelText;
+            const error = document.createElement('span');
+            error.className = 'span-value';
+            error.dataset.errorFor = input.id;
+            error.setAttribute('aria-live', 'polite');
+            wrapper.append(label, input, error);
+            return wrapper;
         }
-    });
-}
 
-function muestraMensaje(mensaje) {
-    Swal.fire({
-        icon: 'error',
-        title: 'Oops...',
-        text: mensaje
-    });
-}
+        function crearInput(id, name, type, attributes) {
+            const input = document.createElement('input');
+            input.id = id;
+            input.name = name;
+            input.type = type;
+            Object.entries(attributes || {}).forEach(function (entry) {
+                input.setAttribute(entry[0], entry[1]);
+            });
+            return input;
+        }
 
+        function obtenerError(input) {
+            const wrapper = input.closest('.envolver-form');
+            return wrapper ? wrapper.querySelector('[data-error-for]') : null;
+        }
 
-document.getElementById('cuenta').addEventListener('change', function () {
-    const selectedOption = this.options[this.selectedIndex];
+        function mostrarError(input, mensaje) {
+            const error = obtenerError(input);
+            if (error) error.textContent = mensaje;
+            input.classList.toggle('is-invalid', Boolean(mensaje));
+            input.setAttribute('aria-invalid', String(Boolean(mensaje)));
+        }
 
-    if (selectedOption.value !== "") {
-      // Obtener los datos del atributo data-*
-      const banco = selectedOption.getAttribute('data-nombre');
-      const numero = selectedOption.getAttribute('data-numero');
-      const rif = selectedOption.getAttribute('data-rif');
-      const telefono = selectedOption.getAttribute('data-telefono');
-      const correo = selectedOption.getAttribute('data-correo');
+        function metodoDeCuenta(cuenta) {
+            return String(cuenta.metodos || '')
+                .split(',')
+                .map(function (metodo) { return normalizarTexto(metodo); });
+        }
 
-      // Insertar los datos en la tabla
-      document.getElementById('datoBanco').textContent = banco;
-      document.getElementById('datoNumero').textContent = numero;
-      document.getElementById('datoRif').textContent = rif;
-      document.getElementById('datoTelefono').textContent = telefono;
-      document.getElementById('datoCorreo').textContent = correo;
+        function cuentasPorMetodo(metodo) {
+            const metodoNormalizado = normalizarTexto(metodo);
+            return cuentas.filter(function (cuenta) {
+                return metodoDeCuenta(cuenta).includes(metodoNormalizado);
+            });
+        }
 
-      // Mostrar la tabla y el título
-      const contenedor = document.getElementById('tablaDatosCuenta');
-      contenedor.style.display = 'block';
+        function validarCampo(input, mostrarMensaje) {
+            if (!input || input.type === 'hidden' || input.disabled) return true;
 
-      // Agregar título si no existe aún
-      if (!document.getElementById('tituloDatosPago')) {
-        const titulo = document.createElement('h4');
-        titulo.id = 'tituloDatosPago';
-        titulo.textContent = 'DATOS PARA REALIZAR EL PAGO';
-        titulo.style.marginBottom = '10px';
-        titulo.style.marginTop = '20px';
-        contenedor.insertBefore(titulo, contenedor.firstChild);
-      }
-    }
-  });
+            const valor = String(input.value || '').trim();
+            let valido = true;
+            let mensaje = '';
 
-// ...existing code...
+            if (input.classList.contains('metodo-pago')) {
+                valido = metodosPermitidos.includes(valor);
+                mensaje = 'Seleccione un método de pago.';
+            } else if (input.classList.contains('cuenta-pago')) {
+                valido = Boolean(valor);
+                mensaje = 'Seleccione una cuenta de destino.';
+            } else if (input.classList.contains('pago-referencia')) {
+                const metodo = input.closest('.bloque-pago').querySelector('.metodo-pago').value;
+                valido = metodo === 'Zelle'
+                    ? /^[A-Za-z0-9\s]{1,20}$/.test(valor)
+                    : /^\d{10,15}$/.test(valor);
+                mensaje = metodo === 'Zelle'
+                    ? 'Use de 1 a 20 letras, números o espacios.'
+                    : 'La referencia debe contener entre 10 y 15 dígitos.';
+            } else if (input.classList.contains('pago-propietario')) {
+                valido = /^[A-Za-zÁÉÍÓÚáéíóúÑñ\s]{2,80}$/.test(valor);
+                mensaje = 'Ingrese el nombre del titular (2 a 80 letras).';
+            } else if (input.classList.contains('pago-monto')) {
+                const monto = parsearMonto(valor);
+                valido = Number.isFinite(monto) && monto > 0 && monto <= 999999999.99;
+                mensaje = 'Ingrese un monto mayor que cero, con hasta 2 decimales.';
+            } else if (input.classList.contains('comprobante-pago')) {
+                const archivo = input.files && input.files[0];
+                const extension = archivo ? archivo.name.split('.').pop().toLowerCase() : '';
+                valido = Boolean(archivo)
+                    && extensionesComprobante.includes(extension)
+                    && archivo.size <= 5 * 1024 * 1024;
+                mensaje = !archivo
+                    ? 'Adjunte el comprobante del pago.'
+                    : !extensionesComprobante.includes(extension)
+                        ? 'El comprobante debe ser JPG, JPEG, PNG, GIF, WEBP o PDF.'
+                        : 'El comprobante no debe exceder los 5 MB.';
+            }
 
-function enviarAjaxPago(datos, callback) {
-    $.ajax({
-        async: true,
-        url: "", // mismo archivo PHP
-        type: "POST",
-        data: datos,
-        contentType: false,
-        processData: false,
-        cache: false,
-        beforeSend: function () {
-            // Puedes mostrar un loader aquí si lo deseas
-        },
-        timeout: 10000,
-        success: function (respuesta) {
-            let data;
-            try {
-                data = typeof respuesta === "object" ? respuesta : JSON.parse(respuesta);
-            } catch (e) {
-                Swal.fire("Error", "Respuesta inesperada del servidor. Intente de nuevo.", "error");
-                console.error("Error en JSON:", respuesta);
+            mostrarError(input, valido || !mostrarMensaje ? '' : mensaje);
+            return valido;
+        }
+
+        function mostrarInformacionCuenta(panel, metodo, cuenta) {
+            const tarjeta = document.createElement('div');
+            tarjeta.className = 'cuenta-card';
+            tarjeta.dataset.cuenta = cuenta.id_cuenta;
+
+            const encabezado = document.createElement('div');
+            encabezado.className = 'cuenta-header';
+            const banco = document.createElement('span');
+            banco.className = 'cuenta-banco';
+            banco.textContent = metodo === 'Zelle'
+                ? 'Datos para Zelle'
+                : (cuenta.nombre_banco || 'Banco');
+            encabezado.appendChild(banco);
+            tarjeta.appendChild(encabezado);
+
+            const info = document.createElement('div');
+            info.className = 'cuenta-info';
+            let datos;
+            if (metodo === 'Pago Movil') {
+                datos = [
+                    ['Banco', cuenta.nombre_banco],
+                    ['Número de cuenta', cuenta.numero_cuenta],
+                    ['Teléfono', cuenta.telefono_cuenta],
+                    ['RIF', cuenta.rif_cuenta]
+                ];
+            } else if (metodo === 'Transferencia') {
+                datos = [
+                    ['Banco', cuenta.nombre_banco],
+                    ['Número de cuenta', cuenta.numero_cuenta],
+                    ['RIF', cuenta.rif_cuenta]
+                ];
+            } else {
+                datos = [['Correo electrónico', cuenta.correo_cuenta]];
+            }
+
+            datos.forEach(function (dato) {
+                const linea = document.createElement('div');
+                linea.className = 'cuenta-numero';
+                const etiqueta = document.createElement('strong');
+                etiqueta.textContent = dato[0] + ': ';
+                linea.append(etiqueta, document.createTextNode(dato[1] || 'No disponible'));
+                info.appendChild(linea);
+            });
+            tarjeta.appendChild(info);
+            panel.replaceChildren(tarjeta);
+        }
+
+        function actualizarResumen() {
+            let total = 0;
+            pagosContainer.querySelectorAll('.bloque-pago').forEach(function (bloque) {
+                const valor = Number(bloque.querySelector('.monto-bs').value);
+                if (Number.isFinite(valor)) total += valor;
+            });
+
+            const restante = montoTotal - total;
+            document.getElementById('total-registrado').textContent = formatearMonto(total) + ' Bs';
+            const restanteElemento = document.getElementById('restante-pagar');
+            restanteElemento.textContent = formatearMonto(restante) + ' Bs';
+            restanteElemento.classList.toggle('success', Math.abs(restante) <= 0.01);
+            restanteElemento.classList.toggle('danger', Math.abs(restante) > 0.01);
+            resumen.style.display = pagosContainer.children.length ? 'block' : 'none';
+            botonRegistrar.disabled = Math.abs(restante) > 0.01 || total <= 0;
+
+            if (mensajeValidacion && !mensajeValidacion.dataset.submitError) {
+                mensajeValidacion.textContent = Math.abs(restante) <= 0.01
+                    ? 'Los montos coinciden con el total a pagar.'
+                    : restante > 0
+                        ? 'Faltan ' + formatearMonto(restante) + ' Bs por registrar.'
+                        : 'Hay ' + formatearMonto(-restante) + ' Bs de más.';
+            }
+        }
+
+        function actualizarMontoZelle(bloque) {
+            const entradaUsd = parsearMonto(bloque.querySelector('.monto-usd').value);
+            const montoBs = Number.isFinite(entradaUsd) ? entradaUsd * tasaDolar : NaN;
+            bloque.querySelector('.monto-bs').value = Number.isFinite(montoBs) ? montoBs.toFixed(2) : '';
+            const conversion = bloque.querySelector('.conversion-zelle');
+            conversion.textContent = Number.isFinite(montoBs) && entradaUsd > 0 && tasaDolar > 0
+                ? 'Equivalente: ' + formatearMonto(montoBs) + ' Bs (tasa: ' + formatearMonto(tasaDolar) + ' Bs/USD)'
+                : '';
+            validarCampo(bloque.querySelector('.monto-usd'), true);
+            actualizarResumen();
+        }
+
+        function mostrarCamposPago(bloque, id, metodo) {
+            const campos = bloque.querySelector('.campos-pago');
+            campos.replaceChildren();
+
+            const referencia = crearInput('referencia-' + id, 'pagos[' + id + '][referencia]', 'text', {
+                maxlength: metodo === 'Zelle' ? '20' : '15',
+                placeholder: metodo === 'Zelle' ? 'ID o referencia de la transacción' : 'Número de referencia',
+                required: '',
+                autocomplete: 'off',
+                inputmode: metodo === 'Zelle' ? 'text' : 'numeric'
+            });
+            referencia.className = 'control-form input-textnum input-texnum pago-referencia';
+            campos.appendChild(crearCampo(
+                metodo === 'Zelle' ? 'ID/referencia de transacción *' : 'Número de referencia *',
+                referencia
+            ));
+
+            if (metodo === 'Zelle') {
+                const titular = crearInput('titular-' + id, 'pagos[' + id + '][observaciones]', 'text', {
+                    maxlength: '80',
+                    placeholder: 'Nombre del titular de la cuenta Zelle',
+                    required: '',
+                    autocomplete: 'name'
+                });
+                titular.className = 'control-form input-textnum input-texnum pago-propietario';
+                campos.appendChild(crearCampo('Nombre del titular de la cuenta Zelle *', titular));
+            }
+
+            const comprobante = crearInput('comprobante-' + id, 'pagos[' + id + '][comprobante]', 'file', {
+                accept: 'image/*,.pdf',
+                required: ''
+            });
+            comprobante.className = 'control-form input-select comprobante-pago';
+            campos.appendChild(crearCampo('Comprobante del pago *', comprobante));
+
+            const montoBs = crearInput(
+                'monto-bs-' + id,
+                'pagos[' + id + '][monto]',
+                metodo === 'Zelle' ? 'hidden' : 'text',
+                metodo === 'Zelle'
+                    ? {}
+                    : { required: '', inputmode: 'decimal', placeholder: '0,00', autocomplete: 'off' }
+            );
+            montoBs.classList.add('monto-bs');
+
+            if (metodo === 'Zelle') {
+                const montoUsd = crearInput('monto-usd-' + id, 'pagos[' + id + '][monto_dolar]', 'text', {
+                    required: '',
+                    inputmode: 'decimal',
+                    placeholder: '0.00',
+                    autocomplete: 'off'
+                });
+                montoUsd.className = 'control-form input-textnum input-texnum pago-monto monto-usd';
+                const wrapperUsd = crearCampo('Monto (USD) *', montoUsd);
+                const conversion = document.createElement('small');
+                conversion.className = 'conversion-zelle';
+                conversion.setAttribute('aria-live', 'polite');
+                wrapperUsd.appendChild(conversion);
+                campos.append(wrapperUsd, montoBs);
+                montoUsd.addEventListener('input', function () {
+                    actualizarMontoZelle(bloque);
+                });
+            } else {
+                montoBs.className = 'control-form input-textnum input-texnum pago-monto monto-bs';
+                campos.appendChild(crearCampo('Monto (Bs) *', montoBs));
+                montoBs.addEventListener('input', function () {
+                    validarCampo(montoBs, true);
+                    actualizarResumen();
+                });
+            }
+
+            campos.classList.add('show');
+            actualizarResumen();
+        }
+
+        function actualizarNumeracion() {
+            pagosContainer.querySelectorAll('.bloque-pago h4').forEach(function (titulo, index) {
+                titulo.textContent = 'Método ' + (index + 1);
+            });
+        }
+
+        function agregarPago() {
+            if (pagosContainer.children.length >= 5) {
+                window.alert('Solo puedes agregar hasta 5 métodos de pago.');
                 return;
             }
-            if (callback) callback(data);
-        },
-        error: function (xhr, status, error) {
-            Swal.fire("Error", "Error en la solicitud AJAX: " + (xhr.responseText || error), "error");
-            console.error("AJAX error:", status, error, xhr.responseText);
-        },
-        complete: function () {
-            // Oculta loader si lo usaste
+
+            const id = siguientePago++;
+            const esPrimerPago = pagosContainer.children.length === 0;
+            const bloque = document.createElement('div');
+            bloque.className = 'bloque-pago';
+            bloque.id = 'pago-' + id;
+
+            const titulo = document.createElement('h4');
+            titulo.style.cssText = 'margin: 0 0 15px 0; color: #2196F3;';
+            titulo.textContent = 'Método ' + (pagosContainer.children.length + 1);
+            bloque.appendChild(titulo);
+
+            if (!esPrimerPago) {
+                const quitar = document.createElement('button');
+                quitar.type = 'button';
+                quitar.className = 'btn-quitar-pago';
+                quitar.setAttribute('aria-label', 'Quitar método de pago');
+                quitar.innerHTML = '<i class="fas fa-times" aria-hidden="true"></i> Quitar Pago';
+                quitar.addEventListener('click', function () {
+                    const panel = document.getElementById('datos-cuenta-' + id);
+                    bloque.remove();
+                    if (panel) panel.remove();
+                    actualizarNumeracion();
+                    actualizarResumen();
+                });
+                bloque.insertBefore(quitar, titulo);
+            }
+
+            const metodoWrapper = document.createElement('div');
+            metodoWrapper.className = 'envolver-form';
+            const metodoLabel = document.createElement('label');
+            metodoLabel.htmlFor = 'tipo-' + id;
+            metodoLabel.textContent = 'Método de pago *';
+            const tipo = document.createElement('select');
+            tipo.id = 'tipo-' + id;
+            tipo.name = 'pagos[' + id + '][tipo]';
+            tipo.className = 'input-select metodo-pago';
+            tipo.required = true;
+            [
+                ['Seleccione método', ''],
+                ['Pago Móvil', 'Pago Movil'],
+                ['Transferencia', 'Transferencia'],
+                ['Zelle', 'Zelle']
+            ].forEach(function (opcion) {
+                tipo.add(new Option(opcion[0], opcion[1]));
+            });
+            const metodoError = document.createElement('span');
+            metodoError.className = 'span-value';
+            metodoError.dataset.errorFor = tipo.id;
+            metodoError.setAttribute('aria-live', 'polite');
+            metodoWrapper.append(metodoLabel, tipo, metodoError);
+            bloque.appendChild(metodoWrapper);
+
+            const cuentaWrapper = document.createElement('div');
+            cuentaWrapper.className = 'envolver-form campo-cuenta';
+            cuentaWrapper.hidden = true;
+            const cuentaLabel = document.createElement('label');
+            cuentaLabel.htmlFor = 'cuenta-' + id;
+            cuentaLabel.textContent = 'Cuenta de destino *';
+            const cuentaSelect = document.createElement('select');
+            cuentaSelect.id = 'cuenta-' + id;
+            cuentaSelect.name = 'pagos[' + id + '][cuenta]';
+            cuentaSelect.className = 'input-select cuenta-pago';
+            cuentaSelect.required = true;
+            cuentaSelect.add(new Option('Seleccione una cuenta', ''));
+            const cuentaError = document.createElement('span');
+            cuentaError.className = 'span-value';
+            cuentaError.dataset.errorFor = cuentaSelect.id;
+            cuentaError.setAttribute('aria-live', 'polite');
+            cuentaWrapper.append(cuentaLabel, cuentaSelect, cuentaError);
+            bloque.appendChild(cuentaWrapper);
+
+            const camposPago = document.createElement('div');
+            camposPago.className = 'campos-pago';
+            bloque.appendChild(camposPago);
+            pagosContainer.appendChild(bloque);
+
+            const panel = document.createElement('div');
+            panel.id = 'datos-cuenta-' + id;
+            cuentasContainer.querySelector('.no-cuentas')?.remove();
+            cuentasContainer.appendChild(panel);
+
+            tipo.addEventListener('change', function () {
+                cuentaSelect.replaceChildren(new Option('Seleccione una cuenta', ''));
+                panel.replaceChildren();
+                camposPago.replaceChildren();
+                camposPago.classList.remove('show');
+                const metodo = tipo.value;
+                cuentaWrapper.hidden = !metodo;
+
+                if (metodo) {
+                    cuentasPorMetodo(metodo).forEach(function (cuenta) {
+                        let textoOpcion;
+                        if (metodo === 'Zelle') {
+                            textoOpcion = cuenta.correo_cuenta || cuenta.nombre_banco || 'Cuenta Zelle';
+                        } else {
+                            textoOpcion = cuenta.nombre_banco || 'Cuenta';
+                            if (cuenta.numero_cuenta) textoOpcion += ' - ' + cuenta.numero_cuenta;
+                        }
+                        cuentaSelect.add(new Option(textoOpcion, cuenta.id_cuenta));
+                    });
+                    if (cuentaSelect.options.length === 1) {
+                        cuentaSelect.options[0].textContent = 'No hay cuentas activas para este método';
+                    }
+                }
+                validarCampo(tipo, true);
+                actualizarResumen();
+            });
+
+            cuentaSelect.addEventListener('change', function () {
+                const cuenta = cuentas.find(function (item) {
+                    return String(item.id_cuenta) === cuentaSelect.value;
+                });
+                panel.replaceChildren();
+                camposPago.replaceChildren();
+                camposPago.classList.remove('show');
+                validarCampo(cuentaSelect, true);
+                if (!cuenta) return;
+                mostrarInformacionCuenta(panel, tipo.value, cuenta);
+                mostrarCamposPago(bloque, id, tipo.value);
+            });
+
+            actualizarResumen();
         }
-    });
-}
+
+        function validarTecla(event) {
+            const input = event.target;
+            if (!(input instanceof HTMLInputElement) || event.ctrlKey || event.metaKey || event.altKey || event.key.length !== 1) {
+                return;
+            }
+
+            let permitido = true;
+            if (input.classList.contains('pago-referencia')) {
+                const metodo = input.closest('.bloque-pago').querySelector('.metodo-pago').value;
+                permitido = metodo === 'Zelle'
+                    ? /^[A-Za-z0-9\s]$/.test(event.key)
+                    : /^\d$/.test(event.key);
+            } else if (input.classList.contains('pago-propietario')) {
+                permitido = /^[A-Za-zÁÉÍÓÚáéíóúÑñ\s]$/.test(event.key);
+            } else if (input.classList.contains('pago-monto')) {
+                permitido = /^\d$/.test(event.key);
+                if (/^[.,]$/.test(event.key)) {
+                    const inicio = input.selectionStart || 0;
+                    const fin = input.selectionEnd || inicio;
+                    const separadorSeleccionado = /[.,]/.test(input.value.slice(inicio, fin));
+                    permitido = !/[.,]/.test(input.value) || separadorSeleccionado;
+                }
+            }
+            if (!permitido) event.preventDefault();
+        }
+
+        function validarEntrada(event) {
+            const input = event.target;
+            if (!(input instanceof HTMLInputElement)) return;
+            if (input.matches('.pago-referencia, .pago-propietario, .pago-monto, .comprobante-pago')) {
+                validarCampo(input, true);
+            }
+            if (input.classList.contains('pago-monto')) {
+                const bloque = input.closest('.bloque-pago');
+                if (bloque && bloque.querySelector('.monto-usd') === input) {
+                    actualizarMontoZelle(bloque);
+                } else {
+                    actualizarResumen();
+                }
+            }
+            if (mensajeValidacion) delete mensajeValidacion.dataset.submitError;
+        }
+
+        function validarFormulario() {
+            const bloques = Array.from(pagosContainer.querySelectorAll('.bloque-pago'));
+            const errores = [];
+
+            if (!bloques.length) errores.push('Debe permanecer al menos un método de pago.');
+            bloques.forEach(function (bloque, index) {
+                const numeroMetodo = index + 1;
+                const metodo = bloque.querySelector('.metodo-pago');
+                const cuenta = bloque.querySelector('.cuenta-pago');
+                if (!validarCampo(metodo, true)) errores.push('Seleccione el método del pago ' + numeroMetodo + '.');
+                if (!validarCampo(cuenta, true)) errores.push('Seleccione una cuenta activa para el pago ' + numeroMetodo + '.');
+                bloque.querySelectorAll('.campos-pago input').forEach(function (input) {
+                    if (input.type !== 'hidden' && !validarCampo(input, true)) {
+                        errores.push('Revise el campo "' + input.closest('.envolver-form').querySelector('label').textContent.replace(/\s*\*$/, '') + '" del pago ' + numeroMetodo + '.');
+                    }
+                });
+            });
+
+            const total = bloques.reduce(function (suma, bloque) {
+                const valor = parsearMonto(bloque.querySelector('.monto-bs').value);
+                return suma + (Number.isFinite(valor) ? valor : 0);
+            }, 0);
+            if (Math.abs(total - montoTotal) > 0.01) {
+                errores.push('La suma de los pagos debe coincidir con el total a pagar.');
+            }
+            if (bloques.some(function (bloque) {
+                return bloque.querySelector('.metodo-pago').value === 'Zelle';
+            }) && tasaDolar <= 0) {
+                errores.push('No se pudo obtener una tasa BCV válida para calcular el pago Zelle.');
+            }
+            return errores;
+        }
+
+        form.addEventListener('keypress', validarTecla);
+        form.addEventListener('keyup', validarEntrada);
+        form.addEventListener('input', validarEntrada);
+        form.addEventListener('change', function (event) {
+            if (event.target.matches('.metodo-pago, .cuenta-pago')) {
+                validarCampo(event.target, true);
+            } else if (event.target.classList.contains('comprobante-pago')) {
+                validarCampo(event.target, true);
+            }
+        });
+
+        document.getElementById('agregar-pago').addEventListener('click', agregarPago);
+        document.querySelector('.btn-volver-pedidos').addEventListener('click', function () {
+            window.location.href = '?pagina=gestionarfactura';
+        });
+        form.addEventListener('submit', async function (event) {
+            event.preventDefault();
+            delete mensajeValidacion.dataset.submitError;
+            const errores = validarFormulario();
+            if (errores.length) {
+                mensajeValidacion.textContent = errores.join(' ');
+                mensajeValidacion.dataset.submitError = 'true';
+                return;
+            }
+
+            botonRegistrar.disabled = true;
+            mensajeValidacion.textContent = '';
+            try {
+                const respuesta = await fetch(window.location.href, {
+                    method: 'POST',
+                    body: new FormData(form),
+                    credentials: 'same-origin'
+                });
+                const resultado = await respuesta.json();
+                if (!respuesta.ok || resultado.status !== 'success') {
+                    const detalles = Array.isArray(resultado.errors) ? ' ' + resultado.errors.join(' ') : '';
+                    throw new Error((resultado.message || 'No se pudieron registrar los pagos.') + detalles);
+                }
+
+                if (window.Swal && typeof window.Swal.fire === 'function') {
+                    await window.Swal.fire({
+                        icon: 'success',
+                        title: 'Pago registrado',
+                        text: resultado.message || 'Los pagos se registraron correctamente.'
+                    });
+                } else {
+                    window.alert(resultado.message || 'Los pagos se registraron correctamente.');
+                }
+                window.location.href = '?pagina=gestionarfactura';
+            } catch (error) {
+                console.error('Error al registrar los pagos:', error);
+                mensajeValidacion.textContent = error.message || 'Error al registrar los pagos.';
+                mensajeValidacion.dataset.submitError = 'true';
+                actualizarResumen();
+                botonRegistrar.disabled = false;
+            }
+        });
+
+        agregarPago();
+        actualizarResumen();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', inicializarFormularioPago, { once: true });
+    } else {
+        inicializarFormularioPago();
+    }
+})();

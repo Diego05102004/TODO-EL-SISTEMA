@@ -224,12 +224,8 @@ $porcentajeProcesados = $porcentajesPagos['pago-procesado'];
                                 data-src="<?= htmlspecialchars($ruta_alternativa); ?>"
                                 data-factura="<?= htmlspecialchars($dato['id_factura']); ?>"
                                 data-referencia="<?= htmlspecialchars($dato['referencia']); ?>"
-                                <?php endif; ?>>
-                        <?php else: ?>
-                            <img src="assets/img/no-disponible.png" alt="No disponible" style="max-width:80px;max-height:80px;border-radius:6px;border:1px solid #ccc;padding:3px;object-fit:contain;background:#fff;">
+                            <?php endif; ?>>
                         <?php endif; ?>
-                    <?php else: ?>
-                        <img src="assets/img/no-disponible.png" alt="No disponible" style="max-width:80px;max-height:80px;border-radius:6px;border:1px solid #ccc;padding:3px;object-fit:contain;background:#fff;">
                     <?php endif; ?>
                 </td>
                 <?php if ($_SESSION['nombre_rol'] != 'Cliente') {?>

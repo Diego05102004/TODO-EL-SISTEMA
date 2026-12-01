@@ -2379,7 +2379,7 @@ function calcularMontoTotalCancelado() {
 
     function crearBloquePago(index) {
         return '<div class="bloque-pago form-section" data-payment-index="' + index + '">' +
-            '<button type="button" style="margin-bottom: 10px;" class="btn-confirmar btn-danger btn-quitar-pago"' +
+            '<button type="button" style="margin-bottom: 10px;" class="btn-quitar-pago"' +
             (index === 0 ? ' hidden' : '') + '><i class="fas fa-times"></i> Quitar Pago</button>' +
             '<div class="envolver-form"><label for="tipo_' + index + '">Tipo de pago*</label>' +
             '<select class="form-select tipo-pago" name="pagos[' + index + '][tipo]" id="tipo_' + index + '" required>' +

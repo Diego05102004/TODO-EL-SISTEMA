@@ -266,7 +266,7 @@ $formatearMonto = static function ($valor): string {
                         <?php if ($puedeGestionarBorrador && !$estaAnulada): ?>
                             <form action="?pagina=PasareladePago" method="POST">
                                 <input type="hidden" name="id_factura" value="<?php echo $escapar($idPedido); ?>">
-                                <button type="submit" class="btn-action btn-more" title="Pagar Pedido">
+                                <button type="submit" class="btn-action btn-more" title="Incluir Pagos">
                                     <img src="assets/img/credit-card.svg">
                                 </button>
                             </form>

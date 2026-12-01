@@ -213,10 +213,6 @@
             const botonDetalle = acciones.querySelector('.pedido-detallar');
             acciones.replaceChildren();
             if (botonDetalle) acciones.appendChild(botonDetalle);
-            const noDisponible = document.createElement('span');
-            noDisponible.className = 'text-muted';
-            noDisponible.textContent = 'NO DISPONIBLE';
-            acciones.appendChild(noDisponible);
         }
 
         const tabla = document.getElementById('tablaPedidos');
@@ -800,48 +796,3 @@ function enviaAjax(datos) {
         }
     });
 }
-
-document.getElementById('registrar').addEventListener('click', function (event) {
-    // Obtén el contenido de la tabla de detalles de la factura
-    var detalleFactura = document.getElementById('detalle_factura').getElementsByTagName('tr');
-
-    // Verifica si hay filas en la tabla de detalles
-    if (detalleFactura.length === 0) {
-        // Muestra un mensaje de advertencia si no hay productos
-        Swal.fire({
-            title: 'Error',
-            text: 'No hay productos registrados en la factura.',
-            icon: 'error',
-            confirmButtonText: 'Cerrar'
-        });
-
-        // Previene el envío del formulario
-        event.preventDefault();
-    }
-});
-
-document.getElementById("f").addEventListener("submit", function(event) {
-    event.preventDefault(); // Evita el envío automático del formulario
-
-    let productos = [];
-    let filas = document.querySelectorAll("#detalle_factura tr");
-
-    filas.forEach(fila => {
-        let producto = {
-            id: fila.cells[1].textContent.trim(), // ID del producto (celda oculta)
-            producto: fila.cells[2].textContent.trim(),
-            modelo: fila.cells[3].textContent.trim(),
-            marca: fila.cells[4].textContent.trim(),
-            stock: fila.cells[5].textContent.trim(),
-            cantidad: fila.cells[6].querySelector("input").value, // Obtener cantidad ingresada
-            precio: fila.cells[7].textContent.trim(),
-            subtotal: fila.cells[8].textContent.trim()
-        };
-        productos.push(producto);
-    });
-
-    document.getElementById("detalle_factura_input").value = JSON.stringify(productos);
-    
-    // Ahora sí enviamos el formulario
-    this.submit();
-});
