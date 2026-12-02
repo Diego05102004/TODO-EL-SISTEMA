@@ -1,531 +1,533 @@
-$(document).ready(function () {
+(function () {
+    'use strict';
 
-    if($.trim($("#mensajes").text()) != ""){
-        mensajes("warning", "Atención", $("#mensajes").html());
+    const ENDPOINT = '?pagina=rol';
+    const table = document.querySelector('.roles-table');
+    const tbody = table ? table.tBodies[0] : null;
+    const roleForm = document.getElementById('rolForm');
+    const roleNameInput = document.getElementById('nombre_rol');
+    const roleNameError = document.getElementById('snombre_rol');
+    const roleHelpButton = document.querySelector('#rolModal .btn-help');
+    const deleteModal = document.getElementById('deleteRolModal');
+    const protectedNames = new Set(['superusuario', 'administrador', 'cliente']);
+    const allowedRoleCharacter = /^[a-zA-Z0-9ÁÉÍÓÚÜÑáéíóúüñ\s.&'-]$/;
+    const validRoleName = /^[a-zA-Z0-9ÁÉÍÓÚÜÑáéíóúüñ\s.&'-]{2,15}$/;
+    let activeRoleId = null;
+    let helpModalInstance = null;
+    let helpLoadPromise = null;
+    let permissionCache = null;
+
+    if (!table || !tbody || !roleForm || !roleNameInput || !roleNameError || !deleteModal) return;
+
+    function byId(id) {
+        return document.getElementById(id);
     }
 
-    // Inicializar DataTable de roles y crear dinámicamente el botón Incluir en el filtro
-    var $tabla = $('#tablaConsultas');
-    if ($tabla.length) {
-        var tablaRoles;
-        if (!$.fn.DataTable.isDataTable('#tablaConsultas')) {
-            tablaRoles = $tabla.DataTable({
-                language: {
-                    url: 'assets/public/js/es-ES.json'
-                },
+    function escapeHtml(value) {
+        const element = document.createElement('span');
+        element.textContent = value == null ? '' : String(value);
+        return element.innerHTML;
+    }
 
-                scrollX: true,
-                scrollCollapse: true,
-                order: [[0, 'desc']],
-                columnDefs: [
-                    { orderable: false, targets: 2 } // Deshabilitar ordenamiento en columna de acciones
-                ],
-                initComplete: function () {
-                    var api = this.api();
-                    var $wrapper = $(api.table().container());
+    function normalizeRoleName(value) {
+        return String(value || '').replace(/\s+/g, ' ').trim();
+    }
 
-                    api.columns.adjust();
+    function isProtectedRole(name) {
+        return protectedNames.has(normalizeRoleName(name).replace(/\s/g, '').toLowerCase());
+    }
 
-                    var $filter = $wrapper.find('.dataTables_filter');
-                    if (!$filter.length) return;
+    function getDataTable() {
+        const $ = window.jQuery;
+        if (!$ || !$.fn || !$.fn.DataTable || !$.fn.DataTable.isDataTable(table)) return null;
+        return $(table).DataTable();
+    }
 
-                    // Evitar duplicar el botón si ya existe
-                    if ($filter.find('#btnIncluirRol').length) return;
+    function buildRoleRow(role) {
+        const id = escapeHtml(role.id_rol);
+        const name = escapeHtml(role.nombre_rol);
+        const protectedRole = isProtectedRole(role.nombre_rol);
+        const actions = protectedRole
+            ? '<button type="button" class="btn-action btn-permisos js-btn-permisos" data-id="' + id + '" title="Gestionar Permisos"><img src="assets/img/eye.svg"></button>' +
+                ' <button class="btn-action btn-disabled" title="Rol Protegido"><img src="assets/img/circle-x.svg"></button>'
+            : '<button type="button" class="btn-action btn-permisos js-btn-permisos" data-id="' + id + '" title="Gestionar Permisos"><img src="assets/img/eye.svg"></button>' +
+                ' <button type="button" class="btn-action btn-modificar btn-edit js-btn-edit" data-id="' + id + '" title="Modificar Rol"><img src="assets/img/pencil.svg"></button>' +
+                ' <button type="button" class="btn-action btn-eliminar btn-delete js-btn-delete" data-id="' + id + '" title="Eliminar Rol"><img src="assets/img/circle-x.svg"></button>';
+        const template = document.createElement('template');
+        template.innerHTML = '<tr data-id="' + id + '" data-nombre="' + name + '">' +
+            '<td><span class="campo-texto">' + id + '</span></td>' +
+            '<td><span class="campo-texto">' + name + '</span></td>' +
+            '<td class="action-buttons">' + actions + '</td>' +
+            '</tr>';
+        return template.content.firstElementChild;
+    }
 
-                    // Estilos flex para alinear label + buscador + botón
-                    $filter.css({
-                        display: 'flex',
-                        'align-items': 'center',
-                        'justify-content': 'flex-end',
-                        gap: '10px'
-                    });
+    function getRoleRows(dataTable) {
+        if (dataTable) return dataTable.rows().nodes().toArray();
+        return Array.from(tbody.querySelectorAll('tr[data-id]'));
+    }
 
-                    $filter.find('label').css({ 'margin-bottom': '0' });
+    function findRoleRow(id, dataTable) {
+        const idString = String(id);
+        return getRoleRows(dataTable).find(function (row) {
+            return row.dataset.id === idString;
+        }) || null;
+    }
 
-                    var $btnWrapper = $('<div>', { 'class': 'space-btn-incluir' });
-                    var $btn = $('<button>', {
-                        id: 'btnIncluirRol',
-                        'class': 'btn-incluir',
-                        type: 'button',
-                        title: 'Incluir Rol'
-                    }).append($('<img>', { src: 'assets/img/plus.svg' }));
+    function syncRoleRow(role) {
+        const dataTable = getDataTable();
+        const row = buildRoleRow(role);
+        const existingRow = findRoleRow(role.id_rol, dataTable);
 
-                    $btnWrapper.append($btn);
-                    $filter.append($btnWrapper);
-                }
-            });
+        if (existingRow && dataTable) {
+            dataTable.row(existingRow).remove();
+            dataTable.row.add(row).draw(false);
+        } else if (existingRow) {
+            existingRow.replaceWith(row);
+        } else if (dataTable) {
+            dataTable.row.add(row).draw(false);
         } else {
-            tablaRoles = $tabla.DataTable();
+            tbody.appendChild(row);
+        }
+
+        applyPermissions();
+    }
+
+    function removeRoleRow(id) {
+        const dataTable = getDataTable();
+        const row = findRoleRow(id, dataTable);
+        if (!row) return;
+
+        if (dataTable) dataTable.row(row).remove().draw(false);
+        else row.remove();
+    }
+
+    async function postRoleAction(data) {
+        const body = new URLSearchParams();
+        Object.keys(data).forEach(function (key) {
+            body.append(key, String(data[key]));
+        });
+
+        const response = await fetch(ENDPOINT, {
+            method: 'POST',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
+            },
+            credentials: 'same-origin',
+            body: body.toString()
+        });
+
+        let result;
+        try {
+            result = await response.json();
+        } catch (error) {
+            throw new Error('El servidor devolvió una respuesta inválida.');
+        }
+        if (!response.ok) {
+            const requestError = new Error(result.message || 'No se pudo completar la operación.');
+            requestError.response = result;
+            throw requestError;
+        }
+        return result;
+    }
+
+    function getResponseMessage(result, fallback) {
+        const fieldErrors = result && result.errors;
+        if (fieldErrors && typeof fieldErrors === 'object') {
+            if (fieldErrors.nombre_rol) {
+                setNameError(String(fieldErrors.nombre_rol));
+            }
+            const messages = Object.values(fieldErrors).filter(Boolean).map(function (message) {
+                return Array.isArray(message) ? message.join(' ') : String(message);
+            });
+            if (messages.length) return messages.join(' ');
+        }
+        return (result && (result.message || result.msg || result.error)) || fallback;
+    }
+
+    function setNameError(message) {
+        roleNameError.textContent = message || '';
+        roleNameInput.classList.toggle('is-invalid', Boolean(message));
+        roleNameInput.classList.toggle('is-valid', !message && roleNameInput.value.trim() !== '');
+        roleNameInput.setAttribute('aria-invalid', String(Boolean(message)));
+    }
+
+    function validateRoleName() {
+        const value = normalizeRoleName(roleNameInput.value);
+        let message = '';
+        if (!value) {
+            message = '*Este campo es obligatorio*';
+        } else if (value.length < 2) {
+            message = '*El nombre debe tener al menos 2 caracteres*';
+        } else if (value.length > 15) {
+            message = '*El nombre no puede superar los 15 caracteres*';
+        } else if (!validRoleName.test(value)) {
+            message = '*Use solo letras, números, espacios y los caracteres . & - \' *';
+        }
+        setNameError(message);
+        return { valid: !message, message: message, value: value };
+    }
+
+    function showModal(id) {
+        const modal = byId(id);
+        if (!modal) return;
+        modal.style.display = 'block';
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('modal-open');
+    }
+
+    function closeModal(id) {
+        const modalId = id || 'rolModal';
+        const modal = byId(modalId);
+        if (modal) {
+            modal.style.display = 'none';
+            modal.setAttribute('aria-hidden', 'true');
+        }
+        const openModal = Array.from(document.querySelectorAll('#rolModal, #deleteRolModal')).some(function (element) {
+            return element.style.display === 'block';
+        });
+        if (!openModal) document.body.classList.remove('modal-open');
+    }
+
+    function prepareRoleModal(action, role) {
+        roleForm.reset();
+        roleNameError.textContent = '';
+        roleNameInput.classList.remove('is-valid', 'is-invalid');
+        roleNameInput.removeAttribute('aria-invalid');
+        roleForm.elements.accion.value = action;
+        byId('rolId').value = role ? role.id_rol : '';
+        roleNameInput.value = role ? role.nombre_rol : '';
+        byId('modalTitle').textContent = action === 'modificar' ? 'Modificar Rol' : 'Incluir Rol';
+        byId('modalSubtitle').textContent = action === 'modificar'
+            ? 'Actualice el nombre del rol seleccionado'
+            : 'Complete los datos para incluir un nuevo rol';
+        roleForm.querySelector('.btn-save').innerHTML = action === 'modificar'
+            ? '<i class="fas fa-check"></i> Modificar'
+            : '<i class="fas fa-check"></i> Incluir';
+        if (roleHelpButton) roleHelpButton.dataset.contexto = action === 'modificar' ? 'modificar' : 'registrar';
+        showModal('rolModal');
+        roleNameInput.focus();
+    }
+
+    function openModal(type) {
+        prepareRoleModal(type === 'modificar' ? 'modificar' : 'registrar', null);
+    }
+
+    async function editRole(id) {
+        window.Swal.fire({
+            title: 'Cargando rol...',
+            allowOutsideClick: false,
+            didOpen: function () { window.Swal.showLoading(); }
+        });
+        try {
+            const result = await postRoleAction({ accion: 'obtener_rol', id_rol: id });
+            if (!result || !result.id_rol) {
+                throw new Error(getResponseMessage(result, 'No se encontró el rol seleccionado.'));
+            }
+            window.Swal.close();
+            prepareRoleModal('modificar', result);
+        } catch (error) {
+            window.Swal.close();
+            await showError('No se pudo cargar el rol', error);
         }
     }
 
-    $("#nombre_rol").on("keypress", function(e){
-        validarKeyPress(/^[a-zA-ZÁÉÍÓÚñÑáéíóúüÜ\s\b]*$/, e);
-        let nombre = document.getElementById("nombre_rol");
-        nombre.value = space(nombre.value);
-    });
-    $("#nombre_rol").on("keyup", function(){
-        validarKeyUp(
-            /^[a-zA-ZÁÉÍÓÚñÑáéíóúüÜ\s\b]{2,25}$/,
-            $(this),
-            $("#snombre_rol"),
-            "*El formato solo permite letras*"
-        );
-    });
+    function openDeleteRole(id, row) {
+        activeRoleId = String(id);
+        byId('deleteRolName').textContent = row ? row.dataset.nombre : '';
+        showModal('deleteRolModal');
+    }
 
-    function verificarPermisosEnTiempoRealRoles() {
-        var datos = new FormData();
-        datos.append('accion', 'permisos_tiempo_real');
-        enviarAjax(datos, function(permisos) {
-            // Si no tiene permiso de consultar
-            if (!permisos.consultar) {
-                $('#tablaConsultas').hide();
-                $('.space-btn-incluir').hide();
-                if ($('#mensaje-permiso').length === 0) {
-                    $('.contenedor-tabla').prepend('<div id="mensaje-permiso" style="color:red; text-align:center; margin:20px 0;">No tiene permiso para consultar los registros.</div>');
-                }
+    async function confirmDeleteRole() {
+        const button = byId('confirmDeleteRol');
+        button.disabled = true;
+        try {
+            const result = await postRoleAction({ accion: 'eliminar', id_rol: activeRoleId });
+            if (!result || result.status !== 'success') {
+                throw new Error(getResponseMessage(result, 'No se pudo eliminar el rol.'));
+            }
+            removeRoleRow(activeRoleId);
+            closeModal('deleteRolModal');
+            await window.Swal.fire({
+                icon: 'success',
+                title: 'Rol eliminado',
+                text: 'El rol se eliminó correctamente.',
+                confirmButtonText: 'Entendido'
+            });
+        } catch (error) {
+            await showError('No se pudo eliminar el rol', error);
+        } finally {
+            button.disabled = false;
+        }
+    }
+
+    async function saveRole(event) {
+        if (event) event.preventDefault();
+        const validation = validateRoleName();
+        if (!validation.valid) {
+            await window.Swal.fire({
+                icon: 'error',
+                title: 'Verifique el nombre del rol',
+                text: validation.message.replace(/\*/g, '')
+            });
+            roleNameInput.focus();
+            return;
+        }
+
+        roleNameInput.value = validation.value;
+        const action = roleForm.elements.accion.value;
+        const button = roleForm.querySelector('.btn-save');
+        button.disabled = true;
+        window.Swal.fire({
+            title: action === 'modificar' ? 'Guardando cambios...' : 'Registrando rol...',
+            allowOutsideClick: false,
+            didOpen: function () { window.Swal.showLoading(); }
+        });
+
+        try {
+            const result = await postRoleAction({
+                accion: action,
+                id_rol: byId('rolId').value,
+                nombre_rol: roleNameInput.value
+            });
+            if (!result || result.status !== 'success') {
+                throw new Error(getResponseMessage(
+                    result,
+                    action === 'modificar' ? 'No se pudo modificar el rol.' : 'No se pudo registrar el rol.'
+                ));
+            }
+
+            if (!result.rol || !result.rol.id_rol || !result.rol.nombre_rol) {
+                throw new Error('El servidor no devolvió los datos del rol para actualizar la tabla.');
+            }
+            syncRoleRow(result.rol);
+            closeModal('rolModal');
+            await window.Swal.fire({
+                icon: 'success',
+                title: action === 'modificar' ? 'Rol modificado' : 'Rol incluido',
+                text: result.message || (action === 'modificar'
+                    ? 'El rol se modificó correctamente.'
+                    : 'El rol se incluyó correctamente.'),
+                confirmButtonText: 'Entendido'
+            });
+        } catch (error) {
+            const response = error.response;
+            if (response) getResponseMessage(response, '');
+            await showError(action === 'modificar' ? 'No se pudo modificar el rol' : 'No se pudo registrar el rol', error);
+        } finally {
+            window.Swal.close();
+            button.disabled = false;
+        }
+    }
+
+    function initializeValidation() {
+        roleNameInput.addEventListener('keypress', function (event) {
+            if (event.ctrlKey || event.metaKey || event.altKey || event.key.length !== 1) return;
+            if (!allowedRoleCharacter.test(event.key)) {
+                event.preventDefault();
+                setNameError('*Use solo letras, números, espacios y los caracteres . & - \' *');
                 return;
-            } else {
-                $('#tablaConsultas').show();
-                $('.space-btn-incluir').show();
-                $('#mensaje-permiso').remove();
             }
-
-            // Mostrar/ocultar botón de incluir
-            if (permisos.incluir) {
-                $('#btnIncluirRol').show();
-            } else {
-                $('#btnIncluirRol').hide();
+            const replacesSelection = roleNameInput.selectionStart !== roleNameInput.selectionEnd;
+            if (roleNameInput.value.length >= 15 && !replacesSelection) {
+                event.preventDefault();
+                setNameError('*El nombre no puede superar los 15 caracteres*');
             }
+        });
+        roleNameInput.addEventListener('input', function () {
+            this.value = this.value.replace(/\s{2,}/g, ' ');
+            validateRoleName();
+        });
+        roleNameInput.addEventListener('keyup', validateRoleName);
+        roleNameInput.addEventListener('blur', validateRoleName);
+        roleForm.addEventListener('submit', saveRole);
+    }
 
-            // Mostrar/ocultar botones de modificar/eliminar
-            $('.btn-modificar').each(function() {
-                if (permisos.modificar) {
-                    $(this).show();
-                } else {
-                    $(this).hide();
-                }
-            });
-            $('.btn-eliminar').each(function() {
-                if (permisos.eliminar) {
-                    $(this).show();
-                } else {
-                    $(this).hide();
-                }
-            });
+    function isPermissionGranted(value) {
+        return value === true || value === 1 || value === '1' || value === 'true';
+    }
 
-            // Ocultar columna Acciones si ambos permisos son falsos
-            if (!permisos.modificar && !permisos.eliminar) {
-                $('#tablaConsultas th:first-child, #tablaConsultas td:first-child').hide();
-            } else {
-                $('#tablaConsultas th:first-child, #tablaConsultas td:first-child').show();
+    function applyPermissions() {
+        if (!permissionCache) return;
+        const wrapper = table.closest('.dataTables_wrapper, .dt-container') || table;
+        const canConsult = isPermissionGranted(permissionCache.consultar);
+        wrapper.style.display = canConsult ? '' : 'none';
+
+        let message = byId('mensaje-permiso-rol');
+        if (!canConsult) {
+            if (!message) {
+                message = document.createElement('p');
+                message.id = 'mensaje-permiso-rol';
+                message.className = 'text-danger text-center';
+                message.textContent = 'No tiene permiso para consultar los roles.';
+                wrapper.parentElement.insertBefore(message, wrapper);
             }
+        } else if (message) {
+            message.remove();
+        }
+
+        document.querySelectorAll('.js-btn-add-rol').forEach(function (button) {
+            button.style.display = isPermissionGranted(permissionCache.incluir) ? '' : 'none';
+        });
+        document.querySelectorAll('.js-btn-edit').forEach(function (button) {
+            button.style.display = isPermissionGranted(permissionCache.modificar) ? '' : 'none';
+        });
+        document.querySelectorAll('.js-btn-delete').forEach(function (button) {
+            button.style.display = isPermissionGranted(permissionCache.eliminar) ? '' : 'none';
         });
     }
 
-    // Llama la función al cargar la página y luego cada 10 segundos
-    $(document).ready(function() {
-        verificarPermisosEnTiempoRealRoles();
-        setInterval(verificarPermisosEnTiempoRealRoles, 10000); // 10 segundos
-    });
-    function validarEnvioRol(){
-        let nombre = $("#nombre_rol");
-        nombre.val(space(nombre.val()).trim());
-        const rolVal = nombre.val();
-
-        if (rolVal === "") {
-            $("#snombre_rol").text("*Este campo es obligatorio*");
-            mensajes('error','Verifique el nombre del rol','El campo está vacío.');
-            return false;
+    async function checkPermissions() {
+        try {
+            permissionCache = await postRoleAction({ accion: 'permisos_tiempo_real' });
+            applyPermissions();
+        } catch (error) {
+            console.error('Error al verificar los permisos del módulo Roles:', error);
         }
-        if (rolVal.length < 2) {
-            $("#snombre_rol").text("*Mínimo 2 caracteres*");
-            mensajes('error','Verifique el nombre del rol','Debe tener mínimo 2 caracteres.');
-            return false;
-        }
-        return true;
     }
 
-    function agregarFilaRol(rol) {
-        const tabla = $('#tablaConsultas').DataTable();
-        const nuevaFila = [
-            `<span class="campo-numeros">${rol.id_rol}</span>`,
-            `<span class="campo-nombres">${rol.nombre_rol}</span>`,
-            `<ul>
-                <button class="btn-modificar"
-                    id="btnModificarRol"
-                    title="Modificar Rol"
-                    data-id="${rol.id_rol}"
-                    data-nombre="${rol.nombre_rol}">
-                    <img src="assets/img/pencil.svg">
-                </button>
-                <a href="?pagina=permiso">
-                    <button class="btn-permisos"
-                        title="Gestionar Permisos">
-                        <img src="assets/img/comprobacion-de-lista.svg">
-                    </button>
-                </a>
-                <button class="btn-eliminar"
-                    title="Eliminar Rol"
-                    data-id="${rol.id_rol}">
-                    <img src="assets/img/circle-x.svg">
-                </button>
-            </ul>`
-        ];
-        const rowNode = tabla.row.add(nuevaFila).draw(false).node();
-        $(rowNode).attr('data-id', rol.id_rol);
-    }
-
-    function resetRol() {
-        $("#nombre_rol").val('');
-        $("#snombre_rol").text('');
-    }
-
-    // Abrir modal de registro (botón Incluir Rol dentro del DataTable)
-    $(document).on('click', '#btnIncluirRol', function() {
-        $('#registrarRol')[0].reset();
-        $('#snombre_rol').text('');
-        $('#registrarRolModal').modal('show');
-    });
-
-    $('#registrarRol').on('submit', function(e) {
-        e.preventDefault();
-
-        if(validarEnvioRol()){
-            var datos = new FormData(this);
-            datos.append('accion', 'registrar');
-            enviarAjax(datos, function(respuesta){
-                if(respuesta.status === "success" || respuesta.resultado === "success"){
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'Éxito',
-                        text: respuesta.message || respuesta.msg || 'Rol registrado correctamente'
-                    });
-                    agregarFilaRol(respuesta.rol);
-                    resetRol();
-                } else {
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Error',
-                        text: respuesta.message || respuesta.msg || 'No se pudo registrar el rol'
-                    });
-                }
-            });
-        }
-    });
-
-    $(document).on('click', '#registrarRolModal .close', function() {
-        $('#registrarRolModal').modal('hide');
-    });
-
-    function enviarAjax(datos, callback) {
-        $.ajax({
-            url: '',
-            type: 'POST',
-            data: datos,
-            contentType: false,
-            processData: false,
-            cache: false,
-            success: function (respuesta) {
-                if (typeof respuesta === "string") {
-                    respuesta = JSON.parse(respuesta);
-                }
-                if(callback) callback(respuesta);
-            },
-            error: function () {
-                Swal.fire('Error', 'Error en la solicitud AJAX', 'error');
-            }
+    function ensureHelpStyle() {
+        if (document.querySelector('link[href*="ayuda/css/modal.css"]')) return Promise.resolve();
+        return new Promise(function (resolve, reject) {
+            const style = document.createElement('link');
+            style.rel = 'stylesheet';
+            style.href = 'assets/public/ayuda/css/modal.css';
+            style.addEventListener('load', resolve, { once: true });
+            style.addEventListener('error', function () {
+                reject(new Error('No se pudieron cargar los estilos de ayuda.'));
+            }, { once: true });
+            document.head.appendChild(style);
         });
     }
 
-    function muestraMensaje(mensaje) {
-        Swal.fire({
-            icon: 'error',
-            title: 'Oops...',
-            text: mensaje
+    function ensureHelpScript() {
+        if (typeof window.inicializarModalAyudaUsuario === 'function') return Promise.resolve();
+        const existingScript = document.querySelector('script[src*="ayuda/js/modal.js"]');
+        return new Promise(function (resolve, reject) {
+            const script = existingScript || document.createElement('script');
+            if (!existingScript) script.src = 'assets/public/ayuda/js/modal.js';
+            script.addEventListener('load', resolve, { once: true });
+            script.addEventListener('error', function () {
+                reject(new Error('No se pudo cargar el comportamiento de la ayuda.'));
+            }, { once: true });
+            if (!existingScript) document.body.appendChild(script);
         });
     }
 
-    $(document).on('click', '#btnModificarRol', function () {
-        $('#modificar_id_rol').val($(this).data('id'));
-        $('#modificar_nombre_rol').val($(this).data('nombre'));
-        $('#smnombre_rol').text('');
-        $('#modificarRolModal').modal('show');
-    });
+    function openHelp(context) {
+        helpModalInstance.openModal();
+        if (context) {
+            window.setTimeout(function () {
+                const slide = helpModalInstance.getSlideIndex(context);
+                if (slide > 0) helpModalInstance.goToSlide(slide);
+            }, 300);
+        }
+    }
 
-    $("#modificar_nombre_rol").on("keypress", function(e){
-        validarKeyPress(/^[a-zA-ZÁÉÍÓÚñÑáéíóúüÜ\s\b]*$/, e);
-        let nombre = document.getElementById("modificar_nombre_rol");
-        nombre.value = space(nombre.value);
-    });
-    $("#modificar_nombre_rol").on("keyup", function(){
-        validarKeyUp(
-            /^[a-zA-ZÁÉÍÓÚñÑáéíóúüÜ\s\b]{2,25}$/,
-            $(this),
-            $("#smnombre_rol"),
-            "*El formato solo permite letras*"
-        );
-    });
-
-    $('#modificarRol').on('submit', function(e) {
-        e.preventDefault();
-
-        const $nombre = $('#modificar_nombre_rol');
-        $nombre.val(space($nombre.val()).trim());
-        const valor = $nombre.val();
-
-        if (valor === '') {
-            $('#smnombre_rol').text('*Este campo es obligatorio*');
-            mensajes('error','Verifique el nombre del rol','El campo está vacío.');
+    async function loadHelpModal(context) {
+        if (helpModalInstance) {
+            openHelp(context);
             return;
         }
-        if (valor.length < 2) {
-            $('#smnombre_rol').text('*Mínimo 2 caracteres*');
-            mensajes('error','Verifique el nombre del rol','Debe tener mínimo 2 caracteres.');
+        if (helpLoadPromise) {
+            await helpLoadPromise;
+            if (helpModalInstance) openHelp(context);
             return;
         }
 
-        var formData = new FormData(this);
-        formData.append('accion', 'modificar');
-        
-        $.ajax({
-            url: '',
-            type: 'POST',
-            data: formData,
-            processData: false,
-            contentType: false,
-            dataType: 'json',
-            success: function(response) {
-                if (response.status === 'success') {
-                    $('#modificarRolModal').modal('hide');
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'Modificado',
-                        text: 'El rol se ha modificado correctamente'
-                    });
-
-                    const tabla = $("#tablaConsultas").DataTable();
-                    const id = $("#modificar_id_rol").val();
-                    const fila = tabla.row(`tr[data-id="${id}"]`);
-                    const rol = response.rol;
-
-                    if (fila.length) {
-                        fila.data([
-                            `<span class="campo-numeros">${rol.id_rol}</span>`,
-                            `<span class="campo-nombres">${rol.nombre_rol}</span>`,
-                            `<ul>
-                                <button class="btn-modificar"
-                                    id="btnModificarRol"
-                                    title="Modificar Rol"
-                                    data-id="${rol.id_rol}"
-                                    data-nombre="${rol.nombre_rol}">
-                                    <img src="assets/img/pencil.svg">
-                                </button>
-                                <a href="?pagina=permiso">
-                                    <button class="btn-permisos"
-                                        title="Gestionar Permisos">
-                                        <img src="assets/img/comprobacion-de-lista.svg">
-                                    </button>
-                                </a>
-                                <button class="btn-eliminar"
-                                    title="Eliminar Rol"
-                                    data-id="${rol.id_rol}">
-                                    <img src="assets/img/circle-x.svg">
-                                </button>
-                            </ul>`
-                        ]).draw(false);
-
-                        const filaNode = fila.node();
-                        const botonModificar = $(filaNode).find(".btn-modificar");
-                        botonModificar.data('nombre', rol.nombre_rol);
-                    }
-                } else {
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Error',
-                        text: response.message || 'No se pudo modificar el rol'
-                    });
-                }
-            },
-            error: function(jqXHR, textStatus, errorThrown) {
-                console.error('Error al modificar el rol:', textStatus, errorThrown);
-                muestraMensaje('Error al modificar el rol.');
-            }
-        });
-    });
-
-    $(document).on('click', '#modificarRolModal .close', function() {
-        $('#modificarRolModal').modal('hide');
-    });
-
-    $(document).on('click', '.btn-eliminar', function (e) {
-        e.preventDefault();
-        Swal.fire({
-            title: '¿Está seguro?',
-            text: "¡No podrás revertir esto!",
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#3085d6',
-            cancelButtonColor: '#d33',
-            confirmButtonText: 'Sí, eliminarla!'
-        }).then((result) => {
-            if (result.isConfirmed) {
-                var id_rol = $(this).data('id');
-                var datos = new FormData();
-                datos.append('accion', 'eliminar');
-                datos.append('id_rol', id_rol);
-                enviarAjax(datos, function(respuesta){
-                    if (respuesta.status === 'success') {
-                        Swal.fire(
-                            'Eliminada!',
-                            'El rol ha sido eliminada.',
-                            'success'
-                        );
-                        eliminarFilaRol(id_rol);
-                    } else {
-                        Swal.fire('Error', respuesta.message, 'error');
-                    }
+        helpLoadPromise = (async function () {
+            await ensureHelpStyle();
+            if (!byId('modalAyuda')) {
+                const response = await fetch('assets/public/ayuda/rolypermisos.php', {
+                    credentials: 'same-origin'
                 });
+                if (!response.ok) throw new Error('No se pudo cargar el contenido de ayuda.');
+                const html = await response.text();
+                document.body.insertAdjacentHTML('beforeend', html);
             }
-        });
-    });
+            await ensureHelpScript();
+            if (typeof window.inicializarModalAyudaUsuario !== 'function') {
+                throw new Error('No se pudo inicializar el modal de ayuda.');
+            }
+            helpModalInstance = window.inicializarModalAyudaUsuario();
+        })();
 
-    function eliminarFilaRol(id_rol) {
-        const tabla = $('#tablaConsultas').DataTable();
-        const fila = $(`#tablaConsultas tbody tr[data-id="${id_rol}"]`);
-        tabla.row(fila).remove().draw();
-    }
-
-    function mensajes(icono, titulo, mensaje){
-        Swal.fire({
-            icon: icono,
-            title: titulo,
-            text: mensaje,
-            showConfirmButton: true,
-            confirmButtonText: 'Aceptar',
-        });
-    }
-
-    function validarKeyPress(er, e) {
-        key = e.keyCode;
-        tecla = String.fromCharCode(key);
-        a = er.test(tecla);
-
-        if (!a) {
-            e.preventDefault();
+        try {
+            await helpLoadPromise;
+            openHelp(context);
+        } catch (error) {
+            console.error('Error al cargar la ayuda de Roles:', error);
+            await showError('No se pudo abrir la ayuda', error);
+        } finally {
+            helpLoadPromise = null;
         }
     }
 
-    function validarKeyUp(er, etiqueta, etiquetamensaje, mensaje) {
-        a = er.test(etiqueta.val());
-
-        if (a) {
-            etiquetamensaje.text("");
-            return 1;
+    async function showError(title, error) {
+        const message = error && error.message ? error.message : 'Intente nuevamente.';
+        if (window.Swal) {
+            await window.Swal.fire({
+                icon: 'error',
+                title: title,
+                text: message,
+                confirmButtonText: 'Entendido'
+            });
         } else {
-            etiquetamensaje.text(mensaje);
-            return 0;
+            console.error(title + ': ' + message);
         }
     }
 
-    function space(str) {
-        const regex = /\s{2,}/g;
-        var str = str.replace(regex, ' ');
-        return str;
-    }
+    document.addEventListener('click', function (event) {
+        if (!(event.target instanceof Element)) return;
 
-    let modalAyudaInstance = null;
-
-    // Función para cargar y mostrar el modal de ayuda con contexto específico
-    function cargarYMostrarModalAyuda(contexto = null) {
-        // Cargar CSS si no está cargado
-        if (!$('link[href*="ayuda/css/modal.css"]').length) {
-            $('<link>')
-                .attr({
-                    'rel': 'stylesheet',
-                    'type': 'text/css',
-                    'href': 'assets/public/ayuda/css/modal.css'
-                })
-                .appendTo('head');
+        const helpButton = event.target.closest('.btn-ayuda, .btn-help, .btn-ayuda-modal');
+        if (helpButton) {
+            event.preventDefault();
+            loadHelpModal(helpButton.dataset.contexto || '');
+            return;
         }
 
-        // Cargar HTML del modal
-        $.get('assets/public/ayuda/rolypermisos.php')
-            .done(function(html) {
-                // Solo agregar modal si no existe
-                if (!$('#modalAyuda').length) {
-                    $('body').append(html);
-                }
+        const closeButton = event.target.closest('[data-close-modal]');
+        if (closeButton) {
+            closeModal(closeButton.dataset.closeModal);
+            return;
+        }
 
-                // Cargar JS del modal si no está cargado
-                if (!$('script[src*="ayuda/js/modal.js"]').length) {
-                    $.getScript('assets/public/ayuda/js/modal.js')
-                        .done(function() {
-                            // Inicializar modal
-                            if (typeof inicializarModalAyudaUsuario === 'function') {
-                                modalAyudaInstance = inicializarModalAyudaUsuario();
+        const addButton = event.target.closest('.js-btn-add-rol');
+        if (addButton) {
+            openModal('registrar');
+            return;
+        }
 
-                                // Abrir modal con contexto si se proporciona
-                                if (contexto) {
-                                    setTimeout(() => {
-                                        const slideIndex = modalAyudaInstance.mapeoContextos[contexto];
-                                        if (slideIndex !== undefined) {
-                                            modalAyudaInstance.goToSlide(slideIndex);
-                                        }
-                                    }, 300);
-                                }
+        const editButton = event.target.closest('.js-btn-edit');
+        const deleteButton = event.target.closest('.js-btn-delete');
+        const permissionButton = event.target.closest('.js-btn-permisos');
+        if (editButton) {
+            editRole(editButton.dataset.id);
+        } else if (deleteButton) {
+            openDeleteRole(deleteButton.dataset.id, deleteButton.closest('tr'));
+        } else if (permissionButton) {
+            window.location.href = '?pagina=permiso';
+        }
 
-                                // Abrir modal
-                                modalAyudaInstance.openModal();
-                            } else {
-                                console.error('La función inicializarModalAyudaUsuario no está disponible');
-                            }
-                        })
-                        .fail(function() {
-                            console.error('Error al cargar el JavaScript del modal de ayuda');
-                        });
-                } else {
-                    // Si el JS ya está cargado, solo abrir el modal existente
-                    if (typeof inicializarModalAyudaUsuario === 'function') {
-                        modalAyudaInstance = inicializarModalAyudaUsuario();
-
-                        // Abrir modal con contexto si se proporciona
-                        if (contexto) {
-                            setTimeout(() => {
-                                const slideIndex = modalAyudaInstance.mapeoContextos[contexto];
-                                if (slideIndex !== undefined) {
-                                    modalAyudaInstance.goToSlide(slideIndex);
-                                }
-                            }, 300);
-                        }
-
-                        // Abrir modal
-                        modalAyudaInstance.openModal();
-                    }
-                }
-            })
-            .fail(function() {
-                console.error('Error al cargar el HTML del modal');
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Error',
-                    text: 'No se pudo cargar el contenido de ayuda'
-                });
-            });
-    }
-
-    // Botón de ayuda principal
-    $('.btn-ayuda').off('click.ayuda-modal').on('click.ayuda-modal', function(e) {
-        e.preventDefault();
-        console.log('Clic en botón de ayuda detectado');
-        cargarYMostrarModalAyuda(); // Sin contexto específico
+        if (event.target.classList.contains('modal-container')) {
+            closeModal(event.target.id);
+        }
     });
 
-    // Botón de ayuda dentro de modales
-    $(document).on('click.ayuda-modal', '.btn-ayuda-modal', function(e) {
-        e.preventDefault();
-        const contexto = $(this).data('contexto');
-        console.log('Clic en botón de ayuda modal con contexto:', contexto);
-        cargarYMostrarModalAyuda(contexto);
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
+            closeModal('rolModal');
+            closeModal('deleteRolModal');
+        }
     });
-});
+
+    byId('confirmDeleteRol').addEventListener('click', confirmDeleteRole);
+    initializeValidation();
+    checkPermissions();
+    window.setInterval(checkPermissions, 10000);
+    window.openModal = openModal;
+    window.closeModal = closeModal;
+    window.saveRol = saveRole;
+})();
