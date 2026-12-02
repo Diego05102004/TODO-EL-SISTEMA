@@ -313,7 +313,7 @@ ob_start();
             (function () {
                 'use strict';
 
-                const BACKUP_CONTROLLER = 'Modelo/Controlador/backup.php';
+                const BACKUP_CONTROLLER = '?pagina=backup&accion=';
                 const tabla = document.querySelector('.backups-table tbody');
 
                 function escaparHtml(texto) {
@@ -394,7 +394,7 @@ ob_start();
                     if (!tabla) return;
                     tabla.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:40px;">Cargando respaldos...</td></tr>';
                     try {
-                        const data = await fetchJson(BACKUP_CONTROLLER + '?accion=listar');
+                        const data = await fetchJson(BACKUP_CONTROLLER + 'listar');
                         const lista = Array.isArray(data) ? data : (Array.isArray(data.data) ? data.data : []);
                         if (!lista.length) {
                             tabla.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:40px;">' +
@@ -429,7 +429,7 @@ ob_start();
                     Swal.fire({ title: 'Generando respaldo', text: 'Por favor espere...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
 
                     try {
-                        const data = await fetchJson(BACKUP_CONTROLLER + '?accion=generar&tipo=' + tipoBackend);
+                        const data = await fetchJson(BACKUP_CONTROLLER + 'generar&tipo=' + tipoBackend);
                         await Swal.fire({ icon: 'success', title: '¡Éxito!', text: data.message || 'Respaldo generado correctamente' });
                         await cargarRespaldos();
                     } catch (err) {
@@ -453,7 +453,7 @@ ob_start();
                     Swal.fire({ title: 'Restaurando...', text: 'Por favor espere...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
 
                     try {
-                        const data = await fetchJson(BACKUP_CONTROLLER + '?accion=restaurar&archivo=' + encodeURIComponent(archivo));
+                        const data = await fetchJson(BACKUP_CONTROLLER + 'restaurar&archivo=' + encodeURIComponent(archivo));
                         await Swal.fire({ icon: 'success', title: 'Restauración completada', text: data.message || 'La base de datos fue restaurada correctamente' });
                         await cargarRespaldos();
                     } catch (err) {
@@ -478,7 +478,7 @@ ob_start();
                     Swal.fire({ title: 'Eliminando...', text: 'Por favor espere...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
 
                     try {
-                        const data = await fetchJson(BACKUP_CONTROLLER + '?accion=eliminar&archivo=' + encodeURIComponent(archivo));
+                        const data = await fetchJson(BACKUP_CONTROLLER + 'eliminar&archivo=' + encodeURIComponent(archivo));
                         await Swal.fire({ icon: 'success', title: 'Respaldo eliminado', text: data.message || 'El respaldo fue eliminado correctamente' });
                         await cargarRespaldos();
                     } catch (err) {
@@ -490,7 +490,7 @@ ob_start();
                 }
 
                 function descargarBackup(archivo) {
-                    window.location.href = BACKUP_CONTROLLER + '?accion=descargar&archivo=' + encodeURIComponent(archivo);
+                    window.location.href = BACKUP_CONTROLLER + 'descargar&archivo=' + encodeURIComponent(archivo);
                 }
 
                 // Delegación de eventos para los botones de acción

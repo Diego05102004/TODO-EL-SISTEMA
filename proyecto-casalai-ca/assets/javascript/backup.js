@@ -2,7 +2,7 @@
 document.addEventListener('DOMContentLoaded', function () {
     const DEBUG = true;
     const dlog = (...args) => { if (DEBUG) console.log('[BACKUP]', ...args); };
-    const BACKUP_CONTROLLER = 'Modelo/Controlador/backup.php';
+    const BACKUP_CONTROLLER = '?pagina=backup&accion=';
     dlog('Inicializando módulo de respaldo...');
 
     /* ---------------------------
@@ -221,7 +221,7 @@ document.addEventListener('DOMContentLoaded', function () {
         tbody.innerHTML = `<tr><td colspan="5" class="text-center">Cargando respaldos...</td></tr>`;
 
         try {
-            const data = await fetchJson(`${BACKUP_CONTROLLER}?accion=listar`, { method: 'GET' });
+            const data = await fetchJson(`${BACKUP_CONTROLLER}listar`, { method: 'GET' });
             // Data puede ser array o objeto {success:true, data: [...]}
             let lista = Array.isArray(data) ? data : (Array.isArray(data.data) ? data.data : []);
             if (!lista || lista.length === 0) {
@@ -285,7 +285,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         try {
             // Usar fetch con GET o POST según tu backend; aquí usamos GET similar al original
-            const data = await fetchJson(`${BACKUP_CONTROLLER}?accion=generar&tipo=${encodeURIComponent(tipo)}`, { method: 'GET' });
+            const data = await fetchJson(`${BACKUP_CONTROLLER}generar&tipo=${encodeURIComponent(tipo)}`, { method: 'GET' });
             // Si el backend devuelve {archivo, fecha, tamano, tipo}
             const info = {
                 nombre: data.archivo || data.data?.archivo || 'desconocido',
@@ -320,7 +320,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const archivo = btnD.dataset.archivo;
             if (!archivo) return toast('Error', 'Archivo inválido', 'error');
             // Descarga directa
-            window.location.href = `${BACKUP_CONTROLLER}?accion=descargar&archivo=${encodeURIComponent(archivo)}`;
+            window.location.href = `${BACKUP_CONTROLLER}descargar&archivo=${encodeURIComponent(archivo)}`;
             return;
         }
 
@@ -343,7 +343,7 @@ document.addEventListener('DOMContentLoaded', function () {
             Swal.fire({ title: 'Restaurando...', text: 'Por favor espere...', allowOutsideClick: false, didOpen: Swal.showLoading });
 
             try {
-                const data = await fetchJson(`${BACKUP_CONTROLLER}?accion=restaurar&archivo=${encodeURIComponent(archivo)}`, { method: 'GET' });
+                const data = await fetchJson(`${BACKUP_CONTROLLER}restaurar&archivo=${encodeURIComponent(archivo)}`, { method: 'GET' });
                 await mostrarDialogoResultado(data, { tituloExito: 'Restauración completada' });
                 actualizarTablaRespaldos();
             } catch (err) {
@@ -376,7 +376,7 @@ document.addEventListener('DOMContentLoaded', function () {
             Swal.fire({ title: 'Eliminando...', text: 'Por favor espere...', allowOutsideClick: false, didOpen: Swal.showLoading });
 
             try {
-                const data = await fetchJson(`${BACKUP_CONTROLLER}?accion=eliminar&archivo=${encodeURIComponent(archivo)}`, { method: 'GET' });
+                const data = await fetchJson(`${BACKUP_CONTROLLER}eliminar&archivo=${encodeURIComponent(archivo)}`, { method: 'GET' });
                 await mostrarDialogoResultado(data, { tituloExito: 'Respaldo eliminado' });
                 actualizarTablaRespaldos();
             } catch (err) {
@@ -421,13 +421,13 @@ document.addEventListener('DOMContentLoaded', function () {
             Swal.fire({ title: 'Consultando respaldos...', text: 'Por favor espere...', allowOutsideClick: false, didOpen: Swal.showLoading });
 
             try {
-                const listaResp = await fetchJson(`${BACKUP_CONTROLLER}?accion=consultar`, { method: 'GET' });
+                const listaResp = await fetchJson(`${BACKUP_CONTROLLER}consultar`, { method: 'GET' });
                 const lista = Array.isArray(listaResp) ? listaResp : (Array.isArray(listaResp.data) ? listaResp.data : []);
                 if (!lista || lista.length === 0) throw new Error('No hay respaldos disponibles');
                 // Asumimos que los nombres contienen fecha o están en orden; usar sort descendente
                 const ultimo = lista.slice().sort().reverse()[0];
                 const archivo = typeof ultimo === 'string' ? ultimo : (ultimo.nombre || ultimo);
-                const restoreData = await fetchJson(`${BACKUP_CONTROLLER}?accion=restaurar&archivo=${encodeURIComponent(archivo)}`, { method: 'GET' });
+                const restoreData = await fetchJson(`${BACKUP_CONTROLLER}restaurar&archivo=${encodeURIComponent(archivo)}`, { method: 'GET' });
                 await mostrarDialogoResultado(restoreData, { tituloExito: 'Restauración completada' });
                 actualizarTablaRespaldos();
             } catch (err) {
