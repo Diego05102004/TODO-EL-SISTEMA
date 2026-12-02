@@ -2,11 +2,17 @@
 // Validar token JWT antes de cualquier otra operación
 use Usuario\ProyectoCasalaiCa\Config\Auth;
 $payload = Auth::requireAuth();
- $idRol = $_SESSION['id_rol']; // o el rol actual del usuario
+$idRol = (int)($_SESSION['id_rol'] ?? 0);
 $idModulo = 12;
+$permisosRolActual = $permisosUsuario[$idRol] ?? [];
+$puedeIngresarPagos = $idRol === 6 || (($permisosRolActual[$idModulo]['ingresar'] ?? false) === true);
+$puedeConsultarPagos = $idRol === 6 || (($permisosRolActual[$idModulo]['consultar'] ?? false) === true);
 
-if (isset($permisosUsuario[$idRol][$idModulo]['consultar']) && $permisosUsuario[$idRol][$idModulo]['consultar'] === true) {?>
-<?php
+if (!$puedeIngresarPagos) {
+    header('Location: ?pagina=acceso-denegado');
+    exit;
+}
+
 $pagina_actual = 'pasarela';
 $titulo_pagina = 'Gestionar Pagos';
 ob_start();
@@ -54,10 +60,12 @@ $porcentajeProcesados = $porcentajesPagos['pago-procesado'];
 <script src="assets/public/js/jquery-3.7.1.min.js"></script>
 <script src="assets/javascript/datatable.js"></script>
 <script defer src="assets/javascript/pasarela.js?v=<?php echo filemtime(__DIR__ . '/../../assets/javascript/pasarela.js'); ?>"></script>
+<style>[hidden] { display: none !important; }</style>
 
+<p role="status" <?php echo $puedeConsultarPagos ? 'hidden' : ''; ?>>Tienes acceso a esta vista, pero no tienes permiso para consultar los pagos.</p>
 <!-- Summary Cards para Pagos -->
-<div class="summary-cards">
-    <div class="summary-card purple" data-summary-card="en-proceso" data-status-filter="en-proceso">
+<div class="summary-cards" <?php echo $puedeConsultarPagos ? '' : 'hidden'; ?>>
+    <div class="summary-card check" data-summary-card="en-proceso" data-status-filter="en-proceso">
         <div class="card-icon"><i class="fas fa-credit-card"></i></div>
         <div class="card-content">
             <h3>Pagos en Proceso</h3>
@@ -92,7 +100,7 @@ $porcentajeProcesados = $porcentajesPagos['pago-procesado'];
     </div>
 </div>
 
-<div class="summary-cards">
+<div class="summary-cards" <?php echo $puedeConsultarPagos ? '' : 'hidden'; ?>>
     <div class="summary-card expenses" data-summary-card="pago-no-encontrado" data-status-filter="pago-no-encontrado">
         <div class="card-icon"><i class="fas fa-ban"></i></div>
         <div class="card-content">
@@ -128,7 +136,7 @@ $porcentajeProcesados = $porcentajesPagos['pago-procesado'];
     </div>
 </div>
 
-<div class="table-section">
+<div class="table-section" <?php echo $puedeConsultarPagos ? '' : 'hidden'; ?>>
     <div class="section-header">
         <h2>Listar Pagos</h2>
 
@@ -669,8 +677,4 @@ $porcentajeProcesados = $porcentajesPagos['pago-procesado'];
 <?php
 $contenido_pagina = ob_get_clean();
 require_once __DIR__ . '/dashboard_base.php';
-} else {
-    header("Location: ?pagina=acceso-denegado");
-    exit;
-}
 ?>

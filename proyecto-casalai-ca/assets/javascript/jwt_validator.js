@@ -12,7 +12,6 @@
     if (typeof window !== 'undefined') {
         window.__jwt_validator_queue = window.__jwt_validator_queue || [];
         window.openJwtExtensionModal = window.openJwtExtensionModal || function(secondsLeft) {
-            console.warn('[JWT] openJwtExtensionModal placeholder called before validator init:', secondsLeft);
             window.__jwt_validator_queue.push(secondsLeft);
         };
     }
@@ -20,10 +19,8 @@
     if (typeof window !== 'undefined') {
         window.JWTValidator = window.JWTValidator || {};
         window.JWTValidator.openModal = window.JWTValidator.openModal || function(secondsLeft) {
-            console.warn('[JWT] placeholder openModal called before validator initialization:', secondsLeft);
         };
         window.openJwtExtensionModal = window.openJwtExtensionModal || function(secondsLeft) {
-            console.warn('[JWT] placeholder openJwtExtensionModal called before validator initialization:', secondsLeft);
             if (window.JWTValidator && typeof window.JWTValidator.openModal === 'function') {
                 window.JWTValidator.openModal(secondsLeft);
             }
@@ -49,9 +46,6 @@
     let isModalShown = false;
     let isVerificationInProgress = false;
     let lastVerifyData = null;
-    
-    console.log('[JWT] Script jwt_validator.js cargado');
-    console.log('[JWT] Configuración:', CONFIG);
     
     /**
      * Obtiene el número de extensiones de sesión usadas
@@ -92,10 +86,8 @@
         }
 
         const seconds = Number(secondsLeft);
-        console.log('[JWT] scheduleExtensionModal:', { secondsLeft: secondsLeft, parsed: seconds, remainingExtensions });
 
         if (!Number.isFinite(seconds) || seconds <= 0) {
-            console.log('[JWT] El tiempo restante no es válido para agendar modal:', secondsLeft);
             return;
         }
 
@@ -107,7 +99,6 @@
         }
 
         const delayMs = (seconds - CONFIG.extensionThreshold) * 1000;
-        console.log('[JWT] Agendando apertura de modal en:', delayMs, 'ms');
         modalShowTimer = setTimeout(() => {
             if (!isModalShown) {
                 showExtensionModal(CONFIG.extensionThreshold, remainingExtensions);
@@ -117,16 +108,10 @@
 
     function verifyToken() {
         if (isRedirecting || isModalShown || isVerificationInProgress) {
-            console.log('[JWT] Verificación omitida:', {
-                isRedirecting,
-                isModalShown,
-                isVerificationInProgress
-            });
             return;
         }
         
         isVerificationInProgress = true;
-        console.log('[JWT] Verificando token...');
         fetch(CONFIG.verifyEndpoint, {
             method: 'GET',
             credentials: 'same-origin',
@@ -149,22 +134,18 @@
                 return;
             }
 
-            console.log('[JWT] Respuesta de verificación:', data);
             lastVerifyData = data;
 
             const state = data.state;
             const remainingExtensions = data.extensions_remaining ?? CONFIG.maxExtensions;
             const secondsLeft = Number(data.expires_in);
-            console.log('[JWT] token state:', state, 'expires_in parsed:', secondsLeft, 'type:', typeof secondsLeft);
 
             if (!Number.isFinite(secondsLeft)) {
-                console.log('[JWT] expires_in no es numérico:', data.expires_in);
                 return;
             }
 
             if (state === 'warning') {
                 if (remainingExtensions <= 0) {
-                    console.log('[JWT] No hay extensiones disponibles, invalidando sesión');
                     invalidateSession();
                     return;
                 }
@@ -178,7 +159,6 @@
             }
 
             if (['expired', 'invalid', 'missing'].includes(state)) {
-                console.log('[JWT] Token expirado o inválido, invalidando sesión');
                 invalidateSession();
                 return;
             }
@@ -197,16 +177,12 @@
      * Muestra el modal de extensión de sesión
      */
     function showExtensionModal(secondsLeft, remainingExtensions) {
-        console.log('[JWT] showExtensionModal llamado con secondsLeft:', secondsLeft, 'remainingExtensions:', remainingExtensions);
         isModalShown = true;
         
         if (remainingExtensions <= 0) {
-            console.log('[JWT] No hay extensiones disponibles, invalidando sesión');
             invalidateSession();
             return;
         }
-        
-        console.log('[JWT] Creando modal HTML...');
         
         try {
             const existingModal = document.getElementById('session-extension-modal');
@@ -260,13 +236,10 @@
             document.head.appendChild(style);
             document.body.appendChild(modal);
             
-            console.log('[JWT] Modal agregado al DOM');
-            
             startCountdownAnimation(secondsLeft, modal);
             
             const btnExtend = modal.querySelector('#btn-extend-session');
             const btnLogout = modal.querySelector('#btn-logout-session');
-            console.log('[JWT] btnExtend encontrado:', !!btnExtend, 'btnLogout encontrado:', !!btnLogout);
             if (btnExtend) {
                 btnExtend.addEventListener('click', (event) => {
                     event.preventDefault();
@@ -294,9 +267,7 @@
     function startCountdownAnimation(secondsLeft, modalElement) {
         const progressCircle = modalElement ? modalElement.querySelector('.countdown-progress') : null;
         const countdownText = modalElement ? modalElement.querySelector('.countdown-text') : null;
-        console.log('[JWT] Iniciando animación de cuenta regresiva:', { progressCircle, countdownText, modalElement: !!modalElement });
         if (!progressCircle || !countdownText) {
-            console.warn('[JWT] No se encontró el círculo o el texto del contador dentro del modal.');
             return;
         }
 
@@ -394,9 +365,6 @@
                 
                 // Mostrar mensaje de éxito
                 showSuccessMessage('Sesión extendida exitosamente por 30 minutos');
-                
-                // Reiniciar verificación
-                console.log('Sesión extendida, continuando verificación');
             } else {
                 throw new Error(data.message || 'Error al extender sesión');
             }
@@ -433,8 +401,7 @@
             }
         })
         .then(response => response.json())
-        .then(data => {
-            console.log('[JWT] Sesión invalidada:', data);
+        .then(() => {
             showSessionModal('Sesión expirada', 'Tu sesión ha expirado o fue cerrada. Serás redirigido al login.');
         })
         .catch(error => {
@@ -538,8 +505,6 @@
         
         // Configurar verificación periódica
         verifyTimer = setInterval(verifyToken, CONFIG.verifyInterval);
-        
-        console.log('Validación JWT en tiempo real iniciada (intervalo:', CONFIG.verifyInterval / 1000, 'segundos)');
     }
     
     /**
@@ -549,7 +514,6 @@
         if (verifyTimer) {
             clearInterval(verifyTimer);
             verifyTimer = null;
-            console.log('Validación JWT en tiempo real detenida');
         }
     }
     
@@ -566,28 +530,21 @@
     window.JWTValidator.stop = window.JWTValidator.stop || stopVerification;
     window.JWTValidator.verify = window.JWTValidator.verify || verifyToken;
     window.JWTValidator.openModal = function(secondsLeft) {
-        console.log('[JWT] openModal invoked manually with secondsLeft:', secondsLeft);
         if (!isModalShown) {
             showExtensionModal(secondsLeft, CONFIG.maxExtensions);
-        } else {
-            console.log('[JWT] Modal ya está visible, no se abrirá de nuevo.');
         }
     };
-    console.log('[JWT] JWTValidator global expuesto:', window.JWTValidator);
 
     window.openJwtExtensionModal = function(secondsLeft) {
-        console.log('[JWT] openJwtExtensionModal invoked manually with secondsLeft:', secondsLeft);
         if (window.JWTValidator && typeof window.JWTValidator.openModal === 'function') {
             window.JWTValidator.openModal(secondsLeft);
         } else {
-            console.warn('[JWT] JWTValidator.openModal no está disponible todavía, encolando llamada:', secondsLeft);
             window.__jwt_validator_queue = window.__jwt_validator_queue || [];
             window.__jwt_validator_queue.push(secondsLeft);
         }
     };
 
     if (window.__jwt_validator_queue && window.__jwt_validator_queue.length > 0) {
-        console.log('[JWT] Procesando cola de llamadas pendientes a openJwtExtensionModal:', window.__jwt_validator_queue);
         window.__jwt_validator_queue.forEach(function(secondsLeft) {
             if (window.JWTValidator && typeof window.JWTValidator.openModal === 'function') {
                 window.JWTValidator.openModal(secondsLeft);

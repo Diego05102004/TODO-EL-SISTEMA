@@ -11,6 +11,7 @@
 # IMPORTANTE: el proxy de AlwaysData termina SSL y reenvía por HTTP interno,
 # por eso también se exige que X-Forwarded-Proto no sea https (evita bucle 301).
 RewriteEngine On
+RewriteRule ^Modelo/Controlador(?:/|$) - [F,L,NC]
 RewriteCond %{HTTPS} off
 RewriteCond %{HTTP:X-Forwarded-Proto} !https
 RewriteCond %{HTTP_HOST} ^casalai\.alwaysdata\.net$ [NC]

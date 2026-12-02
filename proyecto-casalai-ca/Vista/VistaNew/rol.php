@@ -30,6 +30,7 @@ $titulo_pagina = 'Gestionar Rol';
 // Iniciar el buffer de contenido
 ob_start();
 ?>
+<link rel="stylesheet" href="assets/styles/cards.css?v=<?php echo filemtime(__DIR__ . '/../../assets/styles/cards.css'); ?>">
 
 <script src="assets/public/js/jquery-3.7.1.min.js"></script>
 <script src="assets/javascript/datatable.js"></script>

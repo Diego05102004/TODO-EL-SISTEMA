@@ -26,7 +26,7 @@ $accionPermiso = [
     'analitica_entrenar' => 'modificar'
 ];
 
-if ($_SERVER['REQUEST_METHOD'] !== 'POST' && empty($permisosUsuario['consultar'])) {
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' && empty($permisosUsuario['ingresar'])) {
     header('Location: ?pagina=acceso-denegado');
     exit;
 }
@@ -38,9 +38,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     if (isset($accionPermiso[$accion])) {
         $permisoRequerido = $accionPermiso[$accion];
         $autorizado = !empty($permisosUsuario[$permisoRequerido]);
-        if ($accion === 'ingresar') {
-            $autorizado = $autorizado || !empty($permisosUsuario['ingresar']);
-        }
         if (!$autorizado) {
             header('Content-Type: application/json; charset=utf-8');
             http_response_code(403);
@@ -688,13 +685,16 @@ function obtenerProductosMasRecibidos() {
 }
 
 $productoModel = new Productos();
-$masVendidos   = $productoModel->getProductosMasVendidos();
-$stockProductos = $productoModel->getStockProductos();
-$rotacion      = $productoModel->getRotacionProductos();
-$categorias = $productoModel->CategoriasReporte();
-$categoriasDinamicas = $productoModel->obtenerCategoriasDinamicas();
-$reporteCategorias = $productoModel->obtenerReporteCategorias();
-$productosMasRecibidos = obtenerProductosMasRecibidos();
+$puedeConsultarProductos = !empty($permisosUsuario['consultar']);
+$puedeGestionarProductos = !empty($permisosUsuario['incluir']) ||
+    !empty($permisosUsuario['modificar']);
+$masVendidos = $puedeConsultarProductos ? $productoModel->getProductosMasVendidos() : [];
+$stockProductos = $puedeConsultarProductos ? $productoModel->getStockProductos() : [];
+$rotacion = $puedeConsultarProductos ? $productoModel->getRotacionProductos() : [];
+$categorias = $puedeConsultarProductos ? $productoModel->CategoriasReporte() : [];
+$categoriasDinamicas = $puedeGestionarProductos ? $productoModel->obtenerCategoriasDinamicas() : [];
+$reporteCategorias = $puedeConsultarProductos ? $productoModel->obtenerReporteCategorias() : [];
+$productosMasRecibidos = $puedeConsultarProductos ? obtenerProductosMasRecibidos() : [];
 
 if (!$reporteCategorias || !is_array($reporteCategorias)) {
     $reporteCategorias = [];
@@ -724,9 +724,8 @@ if (is_file("Vista/VistaNew/" . $pagina . ".php")) {
         }
     }
 
-    $modelos = obtenerModelos();
-    $productos = obtenerProductos();
-    $productosMasRecibidos = obtenerProductosMasRecibidos();
+    $modelos = $puedeGestionarProductos ? obtenerModelos() : [];
+    $productos = $puedeConsultarProductos ? obtenerProductos() : [];
     require_once("Vista/VistaNew/" . $pagina . ".php");
 } elseif (is_file("Vista/" . $pagina . ".php")) {
     if (isset($_SESSION['id_usuario'])) {
@@ -742,8 +741,8 @@ if (is_file("Vista/VistaNew/" . $pagina . ".php")) {
         }
     }
 
-    $modelos = obtenerModelos();
-    $productos = obtenerProductos();
+    $modelos = $puedeGestionarProductos ? obtenerModelos() : [];
+    $productos = $puedeConsultarProductos ? obtenerProductos() : [];
     require_once("Vista/" . $pagina . ".php");
 } else {
     echo "Página en construcción";

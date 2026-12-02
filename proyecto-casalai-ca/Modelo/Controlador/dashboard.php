@@ -18,7 +18,7 @@ $modulos = [
     'Productos' => ['Gestionar Productos', 'assets/img/package-search.svg', '?pagina=producto'],
     'Categorias' => ['Gestionar Categorias', 'assets/img/package-search.svg', '?pagina=categoria'],
     'Reporte de Productos' => ['Reporte de Productos', 'assets/img/chart-column.svg', '?pagina=reporteProductos'],
-    'Compra Física' => ['Gestionar Compra Fisica', 'assets/img/files.svg', '?pagina=comprafisica'],
+    'Compra Fisica' => ['Gestionar Compra Fisica', 'assets/img/files.svg', '?pagina=comprafisica'],
     'Proveedores' => ['Gestionar Proveedores', 'assets/img/truck.svg', '?pagina=proveedor'],
     'Reporte de Proveedores' => ['Reporte de Proveedores', 'assets/img/chart-column.svg', '?pagina=reporteProveedores'],
     'Clientes' => ['Gestionar Clientes', 'assets/img/users-round.svg', '?pagina=cliente'],

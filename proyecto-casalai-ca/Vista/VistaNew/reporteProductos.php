@@ -11,7 +11,7 @@ if (!isset($_SESSION['name'])) {
 require_once __DIR__ . '/../../Modelo/Config/Auth.php';
 use Usuario\ProyectoCasalaiCa\Config\Auth;
 
-if (empty($permisosUsuario['consultar'])) {
+if (empty($permisosUsuario['generar reporte'])) {
     header('Location: ?pagina=acceso-denegado');
     exit();
 }

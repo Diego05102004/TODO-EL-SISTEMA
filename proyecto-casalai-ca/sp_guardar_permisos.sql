@@ -1,3 +1,5 @@
+DROP PROCEDURE IF EXISTS sp_guardar_permisos;
+
 DELIMITER $$
 
 CREATE PROCEDURE sp_guardar_permisos(
@@ -63,7 +65,7 @@ BEGIN
                     SET v_accion = JSON_UNQUOTE(JSON_EXTRACT(p_acciones_json, CONCAT('$[', v_k, ']')));
                     
                     -- Verificar si el permiso está marcado como 'on' en el JSON de permisos
-                    SET v_permiso_valor = JSON_UNQUOTE(JSON_EXTRACT(p_permisos_json, CONCAT('$.', v_id_rol, '.', v_id_modulo, '.', v_accion)));
+                    SET v_permiso_valor = JSON_UNQUOTE(JSON_EXTRACT(p_permisos_json, CONCAT('$."', v_id_rol, '"."', v_id_modulo, '"."', v_accion, '"')));
                     
                     IF v_permiso_valor = 'on' THEN
                         SET v_estatus = 'Permitido';

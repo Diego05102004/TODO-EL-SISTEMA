@@ -68,7 +68,8 @@ $facturaModel = new Factura();
 
 // Usar un nombre de módulo consistente sin acentos para evitar desajustes con la BD
 $permisos = new Permisos();
-$permisosUsuario = $permisos->getPermisosUsuarioModulo($id_rol, 'Venta Presencial');
+$permisosUsuario = $permisos->getPermisosUsuarioModulo($id_rol, 'Compra Fisica');
+$puedeConsultarCompras = ($permisosUsuario['consultar'] ?? false) === true;
 
 if (is_file("Vista/" . $pagina . ".php")) {
     $accion = $_POST['accion'] ?? '';
@@ -264,7 +265,7 @@ if (is_file("Vista/" . $pagina . ".php")) {
 
             case 'permisos_tiempo_real':
                 header('Content-Type: application/json; charset=utf-8');
-                $permisosActualizados = $permisos->getPermisosUsuarioModulo($id_rol, 'Venta Presencial');
+                $permisosActualizados = $permisos->getPermisosUsuarioModulo($id_rol, 'Compra Fisica');
                 if (is_array($permisosActualizados) && !array_key_exists('incluir', $permisosActualizados) && array_key_exists('ingresar', $permisosActualizados)) {
                     $permisosActualizados['incluir'] = (bool) $permisosActualizados['ingresar'];
                 }
@@ -299,11 +300,11 @@ if (is_file("Vista/" . $pagina . ".php")) {
     }
 
     // vista inicial
-    $compras = $k->getCompras();
+    $compras = $puedeConsultarCompras ? $k->getCompras() : [];
 
     $permisos = new Permisos();
     $permisosUsuarioEntrar = $permisos->getPermisosPorRolModulo();
-    $listadocuentas = $cuentaModel->consultarCuentabanco();
+    $listadocuentas = $puedeConsultarCompras ? $cuentaModel->consultarCuentabanco() : [];
     $vistaNueva = "Vista/VistaNew/" . $pagina . ".php";
     $vistaLegacy = "Vista/" . $pagina . ".php";
     if (!is_file($vistaNueva)) {

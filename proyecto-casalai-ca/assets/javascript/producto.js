@@ -988,60 +988,108 @@ $(document).ready(function () {
     $('#modificarProductoModal').modal('show');
 });
 
+let productPermissionRequestPending = false;
+
 function verificarPermisosEnTiempoRealProductos() {
-    var datos = new FormData();
-    datos.append('accion', 'permisos_tiempo_real');
-    enviarAjax(datos, function(permisos) {
-        // Si no tiene permiso de consultar
-        if (!permisos.consultar) {
-            $('#tablaConsultas').hide();
-            $('.space-btn-incluir').hide();
-            if ($('#mensaje-permiso').length === 0) {
-                $('.contenedor-tabla').prepend('<div id="mensaje-permiso" style="color:red; text-align:center; margin:20px 0;">No tiene permiso para consultar los registros.</div>');
-            }
-            return;
-        } else {
-            $('#tablaConsultas').show();
-            $('.space-btn-incluir').show();
-            $('#mensaje-permiso').remove();
-        }
+    const permissionState = document.getElementById('productModal');
+    if (!permissionState || productPermissionRequestPending) return;
 
-        // Mostrar/ocultar botón de incluir
-        if (permisos.incluir) {
-            $('#btnIncluirProducto').show();
-        } else {
-            $('#btnIncluirProducto').hide();
-        }
+    productPermissionRequestPending = true;
+    const data = new FormData();
+    data.append('accion', 'permisos_tiempo_real');
 
-        // Mostrar/ocultar botones de modificar/eliminar
-        $('.btn-modificar').each(function() {
-            if (permisos.modificar) {
-                $(this).show();
-            } else {
-                $(this).hide();
+    $.ajax({
+        url: window.location.href,
+        type: 'POST',
+        data: data,
+        contentType: false,
+        processData: false,
+        cache: false,
+        dataType: 'json',
+        success: function (permissions) {
+            const permissionAttributes = {
+                consultar: 'canConsult',
+                incluir: 'canInclude',
+                modificar: 'canModify',
+                eliminar: 'canDelete',
+                'generar reporte': 'canGenerateReport'
+            };
+            const permissionNames = ['ingresar', ...Object.keys(permissionAttributes)];
+            if (!permissions || permissionNames.some(name => typeof permissions[name] !== 'boolean')) {
+                console.error('El servidor devolvió permisos de productos con un formato inválido.');
+                return;
             }
-        });
-        $('.btn-eliminar').each(function() {
-            if (permisos.eliminar) {
-                $(this).show();
-            } else {
-                $(this).hide();
-            }
-        });
 
-        // Ocultar columna Acciones si ambos permisos son falsos
-        if (!permisos.modificar && !permisos.eliminar) {
-            $('#tablaConsultas th:first-child, #tablaConsultas td:first-child').hide();
-        } else {
-            $('#tablaConsultas th:first-child, #tablaConsultas td:first-child').show();
+            if (!permissions.ingresar) return;
+
+            const consultationChanged =
+                permissions.consultar !== (permissionState.dataset.canConsult === 'true');
+            const inclusionGranted =
+                permissions.incluir && permissionState.dataset.canInclude !== 'true';
+            if (consultationChanged || inclusionGranted) {
+                window.location.reload();
+                return;
+            }
+
+            const inclusionRevoked =
+                !permissions.incluir && permissionState.dataset.canInclude === 'true';
+            const modificationRevoked =
+                !permissions.modificar && permissionState.dataset.canModify === 'true';
+            const productFormAction = document.getElementById('productAction');
+            const productModalIsOpen = permissionState.style.display === 'block';
+
+            if (inclusionRevoked && productModalIsOpen && productFormAction.value === 'ingresar') {
+                permissionState.style.display = 'none';
+            } else if (modificationRevoked && productModalIsOpen && productFormAction.value === 'modificar') {
+                permissionState.style.display = 'none';
+            }
+
+            permissionState.dataset.canConsult = String(permissions.consultar);
+            permissionState.dataset.canInclude = String(permissions.incluir);
+            permissionState.dataset.canModify = String(permissions.modificar);
+            permissionState.dataset.canDelete = String(permissions.eliminar);
+            permissionState.dataset.canGenerateReport = String(permissions['generar reporte']);
+
+            document.querySelectorAll('[data-product-action="register"]').forEach(button => {
+                button.hidden = !permissions.incluir;
+            });
+            const includeWithoutConsult = document.getElementById('productIncludeWithoutConsult');
+            if (includeWithoutConsult) {
+                includeWithoutConsult.hidden = permissions.consultar || !permissions.incluir;
+            }
+
+            document.querySelectorAll(
+                '[data-product-action="edit"], [data-product-action="toggle-estatus"], #trainAnalytics'
+            ).forEach(button => {
+                button.hidden = !permissions.modificar;
+            });
+            document.querySelectorAll('.product-estatus-label').forEach(label => {
+                label.hidden = permissions.modificar;
+            });
+            document.querySelectorAll('[data-product-action="delete"]').forEach(button => {
+                button.hidden = !permissions.eliminar;
+            });
+            document.querySelectorAll('.add-combo-btn').forEach(button => {
+                button.hidden = !permissions.modificar;
+            });
+
+            const analyticsActions = document.getElementById('analyticsActions');
+            if (analyticsActions) {
+                analyticsActions.dataset.canCreateCombo = permissions.modificar ? '1' : '0';
+            }
+        },
+        error: function (xhr, status, error) {
+            console.error('No se pudieron verificar los permisos de productos:', status, error);
+        },
+        complete: function () {
+            productPermissionRequestPending = false;
         }
     });
 }
 
-// Llama la función al cargar la página y luego cada 10 segundos
 $(document).ready(function() {
     verificarPermisosEnTiempoRealProductos();
-    setInterval(verificarPermisosEnTiempoRealProductos, 10000); // 10 segundos
+    setInterval(verificarPermisosEnTiempoRealProductos, 10000);
 });
     
 $('#modificarProductoForm').on('submit', function(e) {
@@ -1882,21 +1930,27 @@ function eliminarFilaProducto(id_producto) {
                 brand.className = 'product-brand';
                 const price = document.createElement('div');
                 price.className = 'product-price';
-                const estatus = document.createElement(productModal.dataset.canModify === 'true' ? 'button' : 'span');
-                estatus.className = 'product-estatus';
-                if (estatus.tagName === 'BUTTON') {
-                    estatus.type = 'button';
-                    estatus.dataset.productAction = 'toggle-estatus';
-                }
+                const estatus = document.createElement('button');
+                estatus.type = 'button';
+                estatus.className = 'product-estatus product-estatus-toggle';
+                estatus.dataset.productAction = 'toggle-estatus';
+                estatus.hidden = productModal.dataset.canModify !== 'true';
+                const estatusLabel = document.createElement('span');
+                estatusLabel.className = 'product-estatus product-estatus-label';
+                estatusLabel.hidden = productModal.dataset.canModify === 'true';
                 const stock = document.createElement('div');
                 stock.className = 'product-stock';
                 stock.innerHTML = '<span class="stock-label">Stock:</span> <span class="stock-value"></span>';
                 const actions = document.createElement('div');
                 actions.className = 'product-actions';
-                if (productModal.dataset.canModify === 'true') actions.append(createProductAction('edit', id));
-                if (productModal.dataset.canDelete === 'true') actions.append(createProductAction('delete', id));
+                const editButton = createProductAction('edit', id);
+                editButton.hidden = productModal.dataset.canModify !== 'true';
+                actions.append(editButton);
+                const deleteButton = createProductAction('delete', id);
+                deleteButton.hidden = productModal.dataset.canDelete !== 'true';
+                actions.append(deleteButton);
                 actions.append(createProductAction('view', id));
-                info.append(name, category, brand, price, estatus, stock, actions);
+                info.append(name, category, brand, price, estatus, estatusLabel, stock, actions);
                 card.append(imageFrame, info);
             }
 
@@ -1932,24 +1986,31 @@ function eliminarFilaProducto(id_producto) {
 
             // Estado del producto (habilitado/inhabilitado)
             const estadoProd = product.estado || 'habilitado';
-            let estatusEl = card.querySelector('.product-estatus');
-            if (!estatusEl) {
-                estatusEl = document.createElement(productModal.dataset.canModify === 'true' ? 'button' : 'span');
-                estatusEl.className = 'product-estatus';
-                if (estatusEl.tagName === 'BUTTON') {
-                    estatusEl.type = 'button';
-                    estatusEl.dataset.productAction = 'toggle-estatus';
-                }
+            let estatusButton = card.querySelector('.product-estatus-toggle');
+            let estatusLabel = card.querySelector('.product-estatus-label');
+            if (!estatusButton || !estatusLabel) {
+                estatusButton = document.createElement('button');
+                estatusButton.type = 'button';
+                estatusButton.className = 'product-estatus product-estatus-toggle';
+                estatusButton.dataset.productAction = 'toggle-estatus';
+                estatusLabel = document.createElement('span');
+                estatusLabel.className = 'product-estatus product-estatus-label';
                 const stockEl = card.querySelector('.product-stock');
-                if (stockEl) stockEl.before(estatusEl);
-                else card.querySelector('.product-info')?.appendChild(estatusEl);
+                if (stockEl) stockEl.before(estatusButton, estatusLabel);
+                else card.querySelector('.product-info')?.append(estatusButton, estatusLabel);
             }
-            estatusEl.className = 'product-estatus ' + estadoProd;
-            estatusEl.dataset.estado = estadoProd;
-            estatusEl.dataset.productId = id;
-            estatusEl.title = estadoProd === 'habilitado' ? 'Clic para inhabilitar el producto' : 'Clic para habilitar el producto';
-            estatusEl.innerHTML = (estatusEl.tagName === 'BUTTON' ? '<i class="fas fa-power-off"></i> ' : '') +
-                (estadoProd === 'habilitado' ? 'Habilitado' : 'Inhabilitado');
+            const estadoLabel = estadoProd === 'habilitado' ? 'Habilitado' : 'Inhabilitado';
+            estatusButton.className = `product-estatus product-estatus-toggle ${estadoProd}`;
+            estatusButton.dataset.estado = estadoProd;
+            estatusButton.dataset.productId = id;
+            estatusButton.title = estadoProd === 'habilitado'
+                ? 'Clic para inhabilitar el producto'
+                : 'Clic para habilitar el producto';
+            estatusButton.innerHTML = `<i class="fas fa-power-off"></i> ${estadoLabel}`;
+            estatusButton.hidden = productModal.dataset.canModify !== 'true';
+            estatusLabel.className = `product-estatus product-estatus-label ${estadoProd}`;
+            estatusLabel.textContent = estadoLabel;
+            estatusLabel.hidden = productModal.dataset.canModify === 'true';
             card.classList.toggle('producto-inhabilitado', estadoProd !== 'habilitado');
 
             const stockValue = card.querySelector('.stock-value');
@@ -2026,14 +2087,16 @@ function eliminarFilaProducto(id_producto) {
                     id_producto: savedId,
                     imagen: resultado.imagen || productDraft.imagen
                 };
-                const existingIndex = productosDisponibles.findIndex(product => String(product.id_producto) === String(savedId));
-                if (existingIndex < 0) productosDisponibles.unshift(savedProduct);
-                else productosDisponibles[existingIndex] = savedProduct;
-                productModal.dataset.products = JSON.stringify(productosDisponibles);
-                updateProductCard(savedProduct);
-                updateAnalyticsProductOptions();
-                updateStockSummary();
-                updateCategorySummary();
+                if (productModal.dataset.canConsult === 'true') {
+                    const existingIndex = productosDisponibles.findIndex(product => String(product.id_producto) === String(savedId));
+                    if (existingIndex < 0) productosDisponibles.unshift(savedProduct);
+                    else productosDisponibles[existingIndex] = savedProduct;
+                    productModal.dataset.products = JSON.stringify(productosDisponibles);
+                    updateProductCard(savedProduct);
+                    updateAnalyticsProductOptions();
+                    updateStockSummary();
+                    updateCategorySummary();
+                }
                 closeModal();
                 await Swal.fire({
                     icon: 'success',
@@ -3101,22 +3164,21 @@ function eliminarFilaProducto(id_producto) {
                     const decisionActions = document.createElement('div');
                     decisionActions.className = 'analytics-feedback-actions';
 
-                    if (document.getElementById('analyticsActions').dataset.canCreateCombo === '1') {
-                        const createButton = document.createElement('button');
-                        createButton.type = 'button';
-                        createButton.className = 'analytics-approve add-combo-btn';
-                        createButton.textContent = 'Aprobar y crear combo';
-                        createButton.dataset.comboInfo = JSON.stringify({
-                            productos: item.productos,
-                            producto_congelado_id: item.producto_congelado?.id,
-                            producto_popular_id: item.producto_popular?.id,
-                            cantidad_congelada: item.cantidad_congelada,
-                            cantidad_popular: item.cantidad_popular,
-                            descuento: item.descuento_sugerido,
-                            recomendacion_id: item.recomendacion_id
-                        });
-                        decisionActions.appendChild(createButton);
-                    }
+                    const createButton = document.createElement('button');
+                    createButton.type = 'button';
+                    createButton.className = 'analytics-approve add-combo-btn';
+                    createButton.textContent = 'Aprobar y crear combo';
+                    createButton.hidden = document.getElementById('analyticsActions').dataset.canCreateCombo !== '1';
+                    createButton.dataset.comboInfo = JSON.stringify({
+                        productos: item.productos,
+                        producto_congelado_id: item.producto_congelado?.id,
+                        producto_popular_id: item.producto_popular?.id,
+                        cantidad_congelada: item.cantidad_congelada,
+                        cantidad_popular: item.cantidad_popular,
+                        descuento: item.descuento_sugerido,
+                        recomendacion_id: item.recomendacion_id
+                    });
+                    decisionActions.appendChild(createButton);
 
                     const rejectButton = document.createElement('button');
                     rejectButton.type = 'button';

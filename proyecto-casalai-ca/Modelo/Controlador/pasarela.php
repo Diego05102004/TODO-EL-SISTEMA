@@ -15,17 +15,19 @@ $id_rol = $_SESSION['id_rol'];
 
 $permisos = new Permisos();
 $permisosUsuario = $permisos->getPermisosPorRolModulo();
+$puedeConsultarPagos = (int)$id_rol === 6 ||
+    (($permisosUsuario[$id_rol][12]['consultar'] ?? false) === true);
 
 $pasarela = new PasareladePago();
 $cuentaModel = new Cuentabanco();
-$listadocuentas = $cuentaModel->consultarCuentabanco();
+$listadocuentas = $puedeConsultarPagos ? $cuentaModel->consultarCuentabanco() : [];
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $accion = isset($_POST['accion']) ? $_POST['accion'] : '';
     switch ($accion) {
         case 'permisos_tiempo_real':
             header('Content-Type: application/json; charset=utf-8');
-            $permisosActualizados = $permisos->getPermisosUsuarioModulo($id_rol, 'Pasarela de pagos');
+            $permisosActualizados = $permisos->getPermisosUsuarioModulo($id_rol, 'Pasarela');
             echo json_encode($permisosActualizados);
             exit;
         case 'ingresar':
@@ -136,11 +138,15 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     exit;
 }
 
-if ($_SESSION['nombre_rol'] != 'Cliente') {
-    $datos = $pasarela->pasarelaTransaccion('ConsultarTodos');
+if ($puedeConsultarPagos) {
+    if ($_SESSION['nombre_rol'] != 'Cliente') {
+        $datos = $pasarela->pasarelaTransaccion('ConsultarTodos');
+    } else {
+        $pasarela->setCedula($_SESSION['cedula']);
+        $datos = $pasarela->pasarelaTransaccion('Consultar');
+    }
 } else {
-    $pasarela->setCedula($_SESSION['cedula']);
-    $datos = $pasarela->pasarelaTransaccion('Consultar');
+    $datos = [];
 }
 
 $pagina = "pasarela";

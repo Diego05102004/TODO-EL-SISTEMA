@@ -6,6 +6,9 @@ use Usuario\ProyectoCasalaiCa\Modelo\Clases\Permisos;
 
 $permisosObj = new Permisos();
 $permisosUsuario = $permisosObj->getPermisosPorRolModulo();
+$rolActual = (int)($_SESSION['id_rol'] ?? 0);
+$puedeConsultarPedidos = $rolActual === 6 ||
+    (($permisosUsuario[$rolActual][13]['consultar'] ?? false) === true);
 if (is_file("Vista/gestionarfactura.php")) {
     $factura = new Factura();
     
@@ -175,9 +178,11 @@ if (is_file("Vista/gestionarfactura.php")) {
         if ($cedulaCliente === null && !in_array($_SESSION['nombre_rol'] ?? '', $rolesConAccesoGlobal, true)) {
             throw new RuntimeException('No se encontró la cédula del cliente en la sesión.');
         }
-        $datosPedidos = $factura->obtenerPedidosListado($cedulaCliente);
-        $facturas = $datosPedidos['facturas'] ?? [];
-        $tasaPedidos = (float)($datosPedidos['tasa'] ?? 0);
+        if ($puedeConsultarPedidos) {
+            $datosPedidos = $factura->obtenerPedidosListado($cedulaCliente);
+            $facturas = $datosPedidos['facturas'] ?? [];
+            $tasaPedidos = (float)($datosPedidos['tasa'] ?? 0);
+        }
     } catch (Throwable $e) {
         error_log('Error al cargar pedidos para la vista: ' . $e->getMessage());
         $errorPedidos = 'No se pudieron cargar los pedidos. Intente recargar la página.';

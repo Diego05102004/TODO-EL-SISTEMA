@@ -13,8 +13,8 @@ use Usuario\ProyectoCasalaiCa\Modelo\Clases\Permisos;
 
 define('MODULO_BITACORA', "Bitacora");
 
-// Verificar autenticación JWT y autorización (solo Administrador y SuperUsuario)
-$payload = Auth::requireAuth(['Administrador', 'SuperUsuario']);
+// PermissionGuard valida el permiso "ingresar" del módulo para el rol autenticado.
+$payload = Auth::requireAuth();
 
 // Obtener datos del usuario desde el JWT
 $userId = Auth::getUserId($payload);
@@ -25,9 +25,29 @@ $_SESSION['id_usuario'] = $userId;
 $_SESSION['rol'] = $userRole;
 
 $permisos = new Permisos();
-$permisosUsuario = $permisos->getPermisosPorRolModulo();
+$id_rol = (int)($_SESSION['id_rol'] ?? 0);
 
-$id_rol = $_SESSION['id_rol'] ?? 0;
+if ($_SERVER['REQUEST_METHOD'] === 'POST' &&
+    ($_POST['accion'] ?? '') === 'permisos_tiempo_real') {
+    while (ob_get_level() > 0) {
+        ob_end_clean();
+    }
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store, private');
+
+    try {
+        $permisosActuales = $permisos->getPermisosUsuarioModulo($id_rol, 'Bitacora');
+        echo json_encode([
+            'consultar' => ($permisosActuales['consultar'] ?? false) === true
+        ]);
+    } catch (RuntimeException $e) {
+        error_log('Error verificando permisos de Bitácora: ' . $e->getMessage());
+        http_response_code(503);
+        echo json_encode(['error' => 'No se pudieron verificar los permisos actuales.']);
+    }
+    exit;
+}
+
 $permisosModuloBitacora = $permisos->getPermisosUsuarioModulo($id_rol, 'Bitacora');
 
 // Respuesta AJAX para la actualización en tiempo real de la tabla.
@@ -84,36 +104,33 @@ $bitacoraModel = new Bitacora();
 $registros = [];
 $erroresConsulta = [];
 
-// Obtener parámetros de consulta
-$datosConsulta = [
-    'limite' => $_GET['limite'] ?? 500,
-    'fecha_inicio' => $_GET['fecha_inicio'] ?? null,
-    'fecha_fin' => $_GET['fecha_fin'] ?? null,
-    'id_usuario' => $_GET['id_usuario'] ?? null,
-    'id_modulo' => $_GET['id_modulo'] ?? null,
-    'accion' => $_GET['accion'] ?? null,
-    'prioridad' => $_GET['prioridad'] ?? null
-];
+if (!empty($permisosModuloBitacora['consultar'])) {
+    // Obtener parámetros de consulta
+    $datosConsulta = [
+        'limite' => $_GET['limite'] ?? 500,
+        'fecha_inicio' => $_GET['fecha_inicio'] ?? null,
+        'fecha_fin' => $_GET['fecha_fin'] ?? null,
+        'id_usuario' => $_GET['id_usuario'] ?? null,
+        'id_modulo' => $_GET['id_modulo'] ?? null,
+        'accion' => $_GET['accion'] ?? null,
+        'prioridad' => $_GET['prioridad'] ?? null
+    ];
 
-// Validar parámetros de consulta
-$erroresConsulta = $bitacoraModel->validarConsultar($datosConsulta);
+    $erroresConsulta = $bitacoraModel->validarConsultar($datosConsulta);
 
-if (empty($erroresConsulta)) {
-    try {
-        // Usar el límite validado o el valor por defecto
-        $limite = isset($datosConsulta['limite']) ? (int)$datosConsulta['limite'] : 500;
-        $registros = $bitacoraModel->obtenerRegistrosDetallados($limite);
-    } catch (Exception $e) {
-        $registros = [];
-        $erroresConsulta['sistema'] = 'Error al consultar los registros: ' . $e->getMessage();
-    }
-} else {
-    // Si hay errores de validación, usar valores por defecto
-    try {
-        $registros = $bitacoraModel->obtenerRegistrosDetallados(500);
-    } catch (Exception $e) {
-        $registros = [];
-        $erroresConsulta['sistema'] = 'Error al consultar los registros: ' . $e->getMessage();
+    if (empty($erroresConsulta)) {
+        try {
+            $limite = isset($datosConsulta['limite']) ? (int)$datosConsulta['limite'] : 500;
+            $registros = $bitacoraModel->obtenerRegistrosDetallados($limite);
+        } catch (Exception $e) {
+            $erroresConsulta['sistema'] = 'Error al consultar los registros: ' . $e->getMessage();
+        }
+    } else {
+        try {
+            $registros = $bitacoraModel->obtenerRegistrosDetallados(500);
+        } catch (Exception $e) {
+            $erroresConsulta['sistema'] = 'Error al consultar los registros: ' . $e->getMessage();
+        }
     }
 }
 

@@ -48,7 +48,9 @@ foreach ($registrosBitacora as $r) {
 // Iniciar el buffer de contenido
 ob_start();
 ?>
+<link rel="stylesheet" href="assets/styles/cards.css?v=<?php echo filemtime(__DIR__ . '/../../assets/styles/cards.css'); ?>">
 
+            <?php if ($puedeConsultar): ?>
             <!-- Summary Cards para Bitácora -->
             <div class="summary-cards">
                 <div class="summary-card sales">
@@ -94,21 +96,24 @@ ob_start();
                     </div>
                 </div>
             </div>
+            <?php endif; ?>
 
             <!-- Bitácora Section -->
             <div class="bitacora-section">
                 <div class="section-header">
                     <h2><i class="fas fa-history"></i> Bitácora del Sistema</h2>
+                    <?php if ($puedeConsultar): ?>
                     <div class="section-actions">
                         <span class="live-indicator" id="bitacora-live-status">
                             <i class="fas fa-circle"></i> En vivo
                         </span>
                         <span class="last-update" id="bitacora-last-update"></span>
                     </div>
+                    <?php endif; ?>
                 </div>
 
                 <?php if (!$puedeConsultar): ?>
-                    <div class="table-container" style="text-align:center; padding: 50px;">
+                    <div id="bitacora-no-consult-notice" class="table-container" style="text-align:center; padding: 50px;">
                         <i class="fas fa-lock" style="font-size:3rem;color:#e53e3e;margin-bottom:15px;"></i>
                         <p style="color:#718096;margin:0;font-weight:600;">No tiene permiso para consultar la bitácora.</p>
                     </div>
@@ -148,6 +153,9 @@ ob_start();
                     </table>
                 </div>
                 <?php endif; ?>
+                <div id="bitacora-permission-error" class="table-container" role="alert" hidden style="text-align:center; padding: 30px;">
+                    <p style="color:#718096;margin:0;font-weight:600;">No se pudieron verificar tus permisos actuales. El contenido se ocultó temporalmente.</p>
+                </div>
             </div>
 
             <button class="btn-ayuda" id="btn-ayuda-bitacora" title="Visualizar Ayuda">
@@ -325,12 +333,73 @@ ob_start();
                 'use strict';
 
                 const ENDPOINT = '?pagina=bitacora&ajax=registros&limite=100';
+                const PERMISSIONS_ENDPOINT = '?pagina=bitacora';
                 const INTERVALO_MS = 15000;
+                const INTERVALO_PERMISOS_MS = 10000;
                 const MAX_FILAS = 600;
 
                 const tabla = document.getElementById('tablaBitacora');
-                const puedeConsultar = <?php echo $puedeConsultar ? 'true' : 'false'; ?>;
-                if (!puedeConsultar || !tabla) return;
+                const puedeConsultarInicial = <?php echo $puedeConsultar ? 'true' : 'false'; ?>;
+                const tarjetasResumen = document.querySelector('.summary-cards');
+                const contenedorTabla = tabla ? tabla.closest('.table-container') : null;
+                const accionesSeccion = document.querySelector('.section-actions');
+                const avisoSinConsulta = document.getElementById('bitacora-no-consult-notice');
+                const avisoErrorPermisos = document.getElementById('bitacora-permission-error');
+                let verificacionPermisosEnCurso = false;
+                let estadoPermisosIncierto = false;
+
+                function ocultarDatosConsulta(mostrarError) {
+                    if (tarjetasResumen) tarjetasResumen.hidden = true;
+                    if (contenedorTabla) contenedorTabla.hidden = true;
+                    if (accionesSeccion) accionesSeccion.hidden = true;
+                    if (mostrarError) {
+                        if (avisoSinConsulta) avisoSinConsulta.hidden = true;
+                        if (avisoErrorPermisos) avisoErrorPermisos.hidden = false;
+                    }
+                }
+
+                async function verificarPermisoConsulta() {
+                    if (verificacionPermisosEnCurso) return;
+                    verificacionPermisosEnCurso = true;
+
+                    try {
+                        const body = new URLSearchParams({ accion: 'permisos_tiempo_real' });
+                        const response = await fetch(PERMISSIONS_ENDPOINT, {
+                            method: 'POST',
+                            headers: {
+                                'X-Requested-With': 'XMLHttpRequest',
+                                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
+                            },
+                            credentials: 'same-origin',
+                            cache: 'no-store',
+                            body: body.toString()
+                        });
+                        const permisos = await response.json();
+
+                        if (!response.ok || !permisos || typeof permisos.consultar !== 'boolean') {
+                            throw new Error(permisos && permisos.error
+                                ? permisos.error
+                                : 'No se recibió una respuesta válida de permisos.');
+                        }
+
+                        if (permisos.consultar !== puedeConsultarInicial || estadoPermisosIncierto) {
+                            if (!permisos.consultar) ocultarDatosConsulta(false);
+                            window.location.reload();
+                            return;
+                        }
+                    } catch (error) {
+                        estadoPermisosIncierto = true;
+                        ocultarDatosConsulta(true);
+                        console.error('No se pudieron verificar los permisos de Bitácora:', error);
+                    } finally {
+                        verificacionPermisosEnCurso = false;
+                    }
+                }
+
+                verificarPermisoConsulta();
+                window.setInterval(verificarPermisoConsulta, INTERVALO_PERMISOS_MS);
+
+                if (!puedeConsultarInicial || !tabla) return;
 
                 const tbody = tabla.querySelector('tbody');
                 const contenedor = tabla.closest('.table-container');
@@ -422,6 +491,11 @@ ob_start();
                             credentials: 'same-origin'
                         });
                         const data = await response.json();
+                        if (response.status === 403) {
+                            ocultarDatosConsulta(false);
+                            window.location.reload();
+                            return;
+                        }
                         if (!response.ok || !data || data.status !== 'success') {
                             marcarOnline(false);
                             return;

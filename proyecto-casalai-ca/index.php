@@ -25,6 +25,12 @@ if (!empty($_GET['pagina'])) {
     $pagina = $_GET['pagina'];  
 }
 
+if (!is_string($pagina) || preg_match('/\A[A-Za-z0-9_-]+\z/', $pagina) !== 1) {
+    http_response_code(404);
+    echo "<h1>404 Página no encontrada</h1>";
+    exit;
+}
+
 // Verificar sesión de usuario
 if (file_exists(MODEL_PATH . "/validalogin.php")) {
     require_once MODEL_PATH . "/validalogin.php";
@@ -72,6 +78,7 @@ else {
     
     if (file_exists($controllerFile)) {
         try {
+            \Usuario\ProyectoCasalaiCa\Modelo\Clases\PermissionGuard::authorizeController($pagina);
             require_once $controllerFile;
         } catch (Exception $e) {
             die("Error al cargar el controlador: " . $e->getMessage());

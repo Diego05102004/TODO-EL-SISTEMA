@@ -15,6 +15,9 @@
     let helpModalInstance = null;
     let helpLoadPromise = null;
     let currentPermissions = null;
+    let accessRevokedByPermission = false;
+    let permissionRequestPending = false;
+    let permissionPollTimer = null;
 
     if (!tableElement || !marcaForm || !nameInput || !marcaModal) return;
 
@@ -347,14 +350,52 @@
         });
     }
 
+    function blockViewForRevokedEntryPermission() {
+        if (accessRevokedByPermission) return;
+        accessRevokedByPermission = true;
+        if (permissionPollTimer !== null) {
+            window.clearInterval(permissionPollTimer);
+        }
+
+        const redirectToDashboard = function () {
+            window.location.replace('?pagina=dashboard');
+        };
+        if (window.Swal && typeof window.Swal.fire === 'function') {
+            window.Swal.fire({
+                icon: 'warning',
+                title: 'Acceso revocado',
+                text: 'Ya no tienes permiso para ingresar a esta vista. Serás redirigido al panel principal.',
+                allowOutsideClick: false,
+                allowEscapeKey: false,
+                confirmButtonText: 'Ir al panel'
+            }).then(redirectToDashboard);
+        } else {
+            window.alert('Ya no tienes permiso para ingresar a esta vista. Serás redirigido al panel principal.');
+            redirectToDashboard();
+        }
+    }
+
     async function checkPermissions() {
+        if (accessRevokedByPermission || permissionRequestPending) return;
+
+        permissionRequestPending = true;
         const formData = new FormData();
         formData.append('accion', 'permisos_tiempo_real');
         try {
-            currentPermissions = await postAction(formData);
+            const latestPermissions = await postAction(formData);
+            if (!latestPermissions || typeof latestPermissions.ingresar !== 'boolean') {
+                throw new Error('El servidor devolvió permisos de acceso inválidos.');
+            }
+            if (latestPermissions.ingresar !== true) {
+                blockViewForRevokedEntryPermission();
+                return;
+            }
+            currentPermissions = latestPermissions;
             applyPermissions();
         } catch (error) {
             console.error('No se pudieron actualizar los permisos de marcas:', error);
+        } finally {
+            permissionRequestPending = false;
         }
     }
 
@@ -526,7 +567,7 @@
         window.closeSearchModal = function () { closeModal('searchModal'); };
 
         checkPermissions();
-        window.setInterval(checkPermissions, 10000);
+        permissionPollTimer = window.setInterval(checkPermissions, 10000);
     }
 
     if (document.readyState === 'loading') {

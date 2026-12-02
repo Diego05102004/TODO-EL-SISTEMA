@@ -13,9 +13,9 @@ $permisosUsuario = $permisosObj->getPermisosUsuarioModulo($id_rol, strtolower('p
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'reportes_productos') {
     header('Content-Type: application/json; charset=utf-8');
 
-    if (empty($permisosUsuario['consultar'])) {
+    if (empty($permisosUsuario['generar reporte'])) {
         http_response_code(403);
-        echo json_encode(['status' => 'error', 'message' => 'No tienes permiso para consultar este reporte.']);
+        echo json_encode(['status' => 'error', 'message' => 'No tienes permiso para generar este reporte.']);
         exit;
     }
 
@@ -43,7 +43,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'repor
     exit;
 }
 
-if (empty($permisosUsuario['consultar'])) {
+if (empty($permisosUsuario['generar reporte'])) {
     header('Location: ?pagina=acceso-denegado');
     exit;
 }
