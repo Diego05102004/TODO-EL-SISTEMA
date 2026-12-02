@@ -384,10 +384,10 @@ if ($_SERVER["REQUEST_METHOD"] != "POST") {
             $bitacoraModel = new Bitacora();
             $bitacoraModel->registrarBitacora(
                 $_SESSION['id_usuario'],
-                '9',
-                'ACCESAR',
-                'El usuario accedió al módulo de Clientes',
-                'media'
+                'Clientes',
+                'INGRESAR',
+                'Ingreso a Gestionar Clientes',
+                'Media'
             );
         }
         $clientes = getclientes();
@@ -397,10 +397,10 @@ if ($_SERVER["REQUEST_METHOD"] != "POST") {
             $bitacoraModel = new Bitacora();
             $bitacoraModel->registrarBitacora(
                 $_SESSION['id_usuario'],
-                '9',
-                'ACCESAR',
-                'El usuario accedió al módulo de Clientes',
-                'media'
+                'Clientes',
+                'INGRESAR',
+                'Ingreso a Gestionar Clientes',
+                'Media'
             );
         }
         $clientes = getclientes();

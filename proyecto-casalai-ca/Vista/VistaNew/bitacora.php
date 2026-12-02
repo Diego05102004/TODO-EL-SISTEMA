@@ -65,7 +65,7 @@ ob_start();
                         <option value="finanzas">Ingresos y Egresos</option>
                         <option value="permisos">Permisos</option>
                         <option value="roles">Roles</option>
-                        <option value="bitadora">Bitácora</option>
+                        <option value="bitacora">Bitacora</option>
                         <option value="respaldo">Respaldo</option>
                         <option value="perfil">Perfil de Usuario</option>
                         <option value="notificaciones">Notificaciones</option>
@@ -77,10 +77,12 @@ ob_start();
                         <option value="ingresar">INGRESAR</option>
                         <option value="consultar">CONSULTAR</option>
                         <option value="incluir">INCLUIR</option>
+                        <option value="agregar">AGREGAR</option>
                         <option value="modificar">MODIFICAR</option>
                         <option value="eliminar">ELIMINAR</option>
                         <option value="anular">ANULAR</option>
-                        <option value="generar-reporte">GENERAR REPORTE</option>
+                        <option value="cancelar">CANCELAR</option>
+                        <option value="generar">GENERAR</option>
                     </select>
                 </div>
             </div>
@@ -282,13 +284,11 @@ ob_start();
                 function celdasRegistro(r) {
                     const prio = clasePrioridad(r.prioridad);
                     return [
-                        '<span class="campo-numeros">' + escaparHtml(r.id_bitacora) + '</span>',
-                        '<span class="campo-numeros">' + escaparHtml(r.fecha_hora || '') + '</span>',
-                        '<span class="campo-nombres">' + escaparHtml(r.username || 'N/A') + '</span>',
-                        '<span class="campo-tex-num">' + escaparHtml(r.accion || '') + '</span>',
-                        '<span class="campo-tex-num">' + escaparHtml(r.modulo || r.nombre_modulo || '') + '</span>',
-                        '<span class="prio-badge prio-' + prio + '">' + escaparHtml(prio.charAt(0).toUpperCase() + prio.slice(1)) + '</span>',
-                        '<span class="campo-nombres">' + escaparHtml(r.descripcion || '') + '</span>'
+                        '<span class="campo-texto">' + escaparHtml(r.fecha_hora || '') + '</span>',
+                        '<span class="campo-texto">' + escaparHtml(r.username || 'N/A') + '</span>',
+                        '<span class="role-badge">' + escaparHtml(r.accion || '') + '</span>',
+                        '<span class="role-badge">' + escaparHtml(r.modulo || r.nombre_modulo || '') + '</span>',
+                        '<span class="campo-texto">' + escaparHtml(r.descripcion || '') + '</span>'
                     ];
                 }
 

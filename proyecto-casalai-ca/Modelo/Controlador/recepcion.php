@@ -694,9 +694,9 @@ if (is_file("Vista/VistaNew/" . $pagina . ".php")) {
             $bitacoraModel->registrarBitacora(
                 $_SESSION['id_usuario'],
                 'Recepcion',
-                'ACCESAR',
-                'El usuario accedió al módulo de Recepcion',
-                'media'
+                'INGRESAR',
+                'Ingreso a Gestionar Recepcion',
+                'Media'
             );
         }
     }
@@ -709,9 +709,9 @@ if (is_file("Vista/VistaNew/" . $pagina . ".php")) {
             $bitacoraModel->registrarBitacora(
                 $_SESSION['id_usuario'],
                 'Recepcion',
-                'ACCESAR',
-                'El usuario accedió al módulo de Recepcion',
-                'media'
+                'INGRESAR',
+                'Ingreso a Gestionar Recepcion',
+                'Media'
             );
         }
     }

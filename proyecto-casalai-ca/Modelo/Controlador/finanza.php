@@ -7,7 +7,6 @@ use Usuario\ProyectoCasalaiCa\Modelo\Clases\NotificacionModel;
 
 $permisos = new Permisos();
 $permisosUsuario = $permisos->getPermisosPorRolModulo();
-define('MODULO_FINANZA', "Finanzas");
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     header('Content-Type: application/json; charset=utf-8');
@@ -234,10 +233,10 @@ if (is_file("Vista/VistaNew/" . $pagina . ".php")) {
             $bitacoraModel = new Bitacora();
             $bitacoraModel->registrarBitacora(
                 $_SESSION['id_usuario'],
-                MODULO_FINANZA,
-                'ACCESAR',
-                'El usuario accedió al módulo de Finanzas',
-                'media'
+                'Ingresos y Egresos',
+                'INGRESAR',
+                'Ingreso al Gestionar Ingresos y Egresos',
+                'Alta'
             );
         }
     }
@@ -249,10 +248,10 @@ if (is_file("Vista/VistaNew/" . $pagina . ".php")) {
             $bitacoraModel = new Bitacora();
             $bitacoraModel->registrarBitacora(
                 $_SESSION['id_usuario'],
-                MODULO_FINANZA,
-                'ACCESAR',
-                'El usuario accedió al módulo de Finanzas',
-                'media'
+                'Ingresos y Egresos',
+                'INGRESAR',
+                'Ingreso al Gestionar Ingresos y Egresos',
+                'Alta'
             );
         }
     }

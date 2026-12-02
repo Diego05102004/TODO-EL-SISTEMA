@@ -65,7 +65,7 @@ $porcentajeProcesados = $porcentajesPagos['pago-procesado'];
 <p role="status" <?php echo $puedeConsultarPagos ? 'hidden' : ''; ?>>Tienes acceso a esta vista, pero no tienes permiso para consultar los pagos.</p>
 <!-- Summary Cards para Pagos -->
 <div class="summary-cards" <?php echo $puedeConsultarPagos ? '' : 'hidden'; ?>>
-    <div class="summary-card check" data-summary-card="en-proceso" data-status-filter="en-proceso">
+    <div class="summary-card purple" data-summary-card="en-proceso" data-status-filter="en-proceso">
         <div class="card-icon"><i class="fas fa-credit-card"></i></div>
         <div class="card-content">
             <h3>Pagos en Proceso</h3>

@@ -134,8 +134,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['accion'])) {
                     $_SESSION['id_usuario'],
                     MODULO_CATALOGO,
                     'CONSULTAR',
-                    "Consulta/Filtrado en catálogo mediante vista vw_catalogo" . $detalleFiltro,
-                    'baja'
+                    "Consulta/Filtrado en catálogo" . $detalleFiltro,
+                    'Baja'
                 );
             }
 
@@ -267,9 +267,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['accion'])) {
                         $bitacoraModel->registrarBitacora(
                             $_SESSION['id_usuario'],
                             MODULO_CATALOGO,
-                            'INCLUIR',
-                            "El usuario agregó producto al carrito: $nombreProducto (Cantidad: $cantidad)",
-                            'alta'
+                            'AGREGAR',
+                            "Se agrego el producto al carrito: $nombreProducto (Cantidad: $cantidad)",
+                            'Baja'
                         );
                     }
 
@@ -413,16 +413,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['accion'])) {
                 }
                 $id_combo = $resultadoCreacion['id_combo'];
 
-                if (!defined('SKIP_SIDE_EFFECTS')) {
-                    $bitacoraModel->registrarBitacora(
-                        $_SESSION['id_usuario'],
-                        MODULO_CATALOGO,
-                        'INCLUIR',
-                        "El usuario creó un nuevo combo: $nombre (ID: $id_combo)",
-                        'alta'
-                    );
-                }
-
                 echo json_encode([
                     'status' => 'success',
                     'message' => 'Combo creado exitosamente',
@@ -456,9 +446,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['accion'])) {
                         $bitacoraModel->registrarBitacora(
                             $_SESSION['id_usuario'],
                             MODULO_CATALOGO,
-                            'CAMBIAR_ESTADO',
+                            'MODIFICAR',
                             "El usuario $accionEstado el combo: {$combo['nombre_combo']} (ID: $id_combo)",
-                            'media'
+                            'Media'
                         );
                     }
                 }
@@ -537,8 +527,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['accion'])) {
                             $_SESSION['id_usuario'],
                             MODULO_CATALOGO,
                             'MODIFICAR',
-                            "El usuario modificó el combo: {$comboAntes['nombre_combo']} (ID: $id_combo)",
-                            'media'
+                            "Se modifico el combo: {$comboAntes['nombre_combo']} (ID: $id_combo)",
+                            'Media'
                         );
                     }
                 }
@@ -574,8 +564,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['accion'])) {
                             $_SESSION['id_usuario'],
                             MODULO_CATALOGO,
                             'ELIMINAR',
-                            "El usuario eliminó el combo: {$combo['nombre_combo']} (ID: $id_combo)",
-                            'media'
+                            "Se elimino el combo: {$combo['nombre_combo']} (ID: $id_combo)",
+                            'Alta'
                         );
                     }
                 }
@@ -644,9 +634,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['accion'])) {
                     $bitacoraModel->registrarBitacora(
                         $_SESSION['id_usuario'],
                         MODULO_CATALOGO,
-                        'INCLUIR',
-                        "El usuario agregó combo al carrito: {$combo['nombre_combo']} (ID: $id_combo, Productos: ".count($detalles).")",
-                        'alta'
+                        'AGREGAR',
+                        "Se agrego el combo al carrito: {$combo['nombre_combo']} (ID: $id_combo, Productos: ".count($detalles).")",
+                        'Baja'
                     );
                 }
 
@@ -706,9 +696,9 @@ if (is_file("Vista/" . $pagina . ".php")) {
                 $bitacoraModel->registrarBitacora(
                     $_SESSION['id_usuario'],
                     MODULO_CATALOGO,
-                    'ACCESAR',
-                    'El usuario accedió al módulo de Catálogo',
-                    'media'
+                    'INGRESAR',
+                    'Ingreso al Catálogo',
+                    'Media'
                 );
             } catch (\Throwable $e) {
                 error_log("Error registrando bitácora en background: " . $e->getMessage());

@@ -206,12 +206,12 @@ if (is_file("Vista/VistaNew/" . $pagina . ".php")) {
     if (!defined('SKIP_SIDE_EFFECTS') && isset($_SESSION['id_usuario'])) {
         $bitacoraModel = new Bitacora();
         $bitacoraModel->registrarBitacora(
-        $_SESSION['id_usuario'],
-        'Modelos',
-        'ACCESAR',
-        'El usuario accedió al módulo de Modelos',
-        'media'
-    );
+            $_SESSION['id_usuario'],
+            'Modelos',
+            'INGRESAR',
+            'Ingreso a Gestionar Modelos',
+            'Media'
+        );
     }
     require_once("Vista/VistaNew/" . $pagina . ".php");
 } elseif (is_file("Vista/" . $pagina . ".php")) {
@@ -220,11 +220,11 @@ if (is_file("Vista/VistaNew/" . $pagina . ".php")) {
     if (!defined('SKIP_SIDE_EFFECTS') && isset($_SESSION['id_usuario'])) {
         $bitacoraModel = new Bitacora();
         $bitacoraModel->registrarBitacora(
-        $_SESSION['id_usuario'],
-        'Modelos',
-        'ACCESAR',
-        'El usuario accedió al módulo de Modelos',
-        'media'
+            $_SESSION['id_usuario'],
+            'Modelos',
+            'INGRESAR',
+            'Ingreso a Gestionar Modelos',
+            'Media'
         );
     }
     require_once("Vista/" . $pagina . ".php");

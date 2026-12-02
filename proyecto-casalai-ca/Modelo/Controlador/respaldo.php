@@ -55,8 +55,8 @@ if (isset($_GET['accion'])) {
                             $_SESSION['id_usuario'],
                             MODULO_BACKUP,
                             'GENERAR',
-                            'Se generó un backup ' . ($tipo === 'S' ? 'de seguridad' : 'principal') . ': ' . $nombreArchivo,
-                            'media'
+                            'Se genero un respaldo ' . ($tipo === 'S' ? 'de seguridad' : 'principal') . ': ' . $nombreArchivo,
+                            'Alta'
                         );
                     }
                 }
@@ -126,9 +126,9 @@ if (isset($_GET['accion'])) {
                         $bitacoraModel->registrarBitacora(
                             $_SESSION['id_usuario'],
                             MODULO_BACKUP,
-                            'RESTAURAR',
-                            'Se restauró el backup: ' . $archivo,
-                            'alta'
+                            'GENERAR',
+                            'Se restauro el respaldo: ' . $archivo,
+                            'Alta'
                         );
                     }
                 }
@@ -155,9 +155,9 @@ if (is_file("Vista/" . $pagina . ".php")) {
             $bitacoraModel->registrarBitacora(
                 $_SESSION['id_usuario'],
                 MODULO_BACKUP,
-                'ACCESAR',
-                'El usuario accedió al módulo de Backup',
-                'media'
+                'INGRESAR',
+                'Ingreso a Gestionar Respaldo',
+                'Alta'
             );
         }
     }

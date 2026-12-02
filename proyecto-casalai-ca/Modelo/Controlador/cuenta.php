@@ -94,9 +94,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             if ($cuentabanco->registrarCuentabanco($id_usuario_sesion)) {
                 
                 $cuentaRegistrada = $cuentabanco->obtenerUltimaCuenta();
-                
-                // NOTA: Ya no llamamos a $bitacoraModel->registrarBitacora() desde aquí.
-                // El procedimiento 'sp_registrar_cuenta' ya guardó los datos estructurados en la bitácora.
 
                 echo json_encode([
                     'status' => 'success',
@@ -193,8 +190,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             // MODIFICACIÓN: Pasamos el ID de la sesión al método
             if ($cuentabanco->modificarCuentabanco($id_cuenta, $id_usuario_sesion)) {
                 $cuentabancoActualizada = $cuentabanco->obtenerCuentaPorId($id_cuenta);
-                
-                // ELIMINADO: Ya no llamamos a $bitacoraModel->registrarBitacora desde PHP.
 
                 echo json_encode([
                     'status' => 'success',
@@ -244,17 +239,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             }
 
             if (is_array($resultado) && $resultado['status'] === 'error') {
-                // MANTENEMOS la bitácora manual SÓLO si la eliminación falló preventivamente en PHP
-                if (!defined('SKIP_SIDE_EFFECTS') && ($resultado['type'] ?? '') === 'business_rule') {
-                    $bitacoraModel = new Bitacora();
-                    $bitacoraModel->registrarBitacora(
-                        $id_usuario_sesion,
-                        MODULO_CUENTA_BANCARIA,
-                        'ELIMINAR_FALLIDO',
-                        'Intento de eliminación fallido de cuenta (ID: ' . $id_cuenta . '): ' . ($resultado['message'] ?? ''),
-                        'media'
-                    );
-                }
                 echo json_encode([
                     'status' => 'error', 
                     'message' => $resultado['message'],
@@ -338,10 +322,10 @@ if (is_file("Vista/VistaNew/" . $pagina . ".php")) {
             $bitacoraModel = new Bitacora();
             $bitacoraModel->registrarBitacora(
                 $_SESSION['id_usuario'],
-                'MODULO_CUENTA_BANCARIA',
-                'ACCESAR',
-                'El usuario accedió al módulo de Cuentas Bancarias',
-                'media'
+                MODULO_CUENTA_BANCARIA,
+                'INGRESAR',
+                'Ingreso a Gestionar Cuentas Bancarias',
+                'Media'
             );
         }
     }
@@ -354,10 +338,10 @@ if (is_file("Vista/VistaNew/" . $pagina . ".php")) {
             $bitacoraModel = new Bitacora();
             $bitacoraModel->registrarBitacora(
                 $_SESSION['id_usuario'],
-                'MODULO_CUENTA_BANCARIA',
-                'ACCESAR',
-                'El usuario accedió al módulo de Cuentas Bancarias',
-                'media'
+                MODULO_CUENTA_BANCARIA,
+                'INGRESAR',
+                'Ingreso a Gestionar Cuentas Bancarias',
+                'Media'
             );
         }
     }

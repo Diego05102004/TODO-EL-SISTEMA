@@ -231,10 +231,10 @@ if (is_file("Vista/VistaNew/" . $pagina . ".php")) {
         $bitacoraModel = new Bitacora();
         $bitacoraModel->registrarBitacora(
         $_SESSION['id_usuario'],
-        '3',
-        'ACCESAR',
-        'El usuario accedió al módulo de Despachos',
-        'media'
+        'Despacho',
+        'INGRESAR',
+        'Ingreso a Gestionar Despachos',
+        'Media'
     );}
     $despachos = getdespacho();
     require_once("Vista/VistaNew/" . $pagina . ".php");
@@ -243,10 +243,10 @@ if (is_file("Vista/VistaNew/" . $pagina . ".php")) {
         $bitacoraModel = new Bitacora();
         $bitacoraModel->registrarBitacora(
         $_SESSION['id_usuario'],
-        '3',
-        'ACCESAR',
-        'El usuario accedió al módulo de Despachos',
-        'media'
+        'Despacho',
+        'INGRESAR',
+        'Ingreso a Gestionar Despachos',
+        'Media'
     );}
     $despachos = getdespacho();
     require_once("Vista/" . $pagina . ".php");
