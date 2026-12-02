@@ -42,13 +42,13 @@ ob_start();
 <div class="permisos-section">
     <div class="role-selector">
         <div class="section-header">
-            <h2>Modificar Permisos</h2>
+            <h2>Consultar Permisos</h2>
             <div class="section-actions">
                 <button type="button" class="btn-table-superior btn-ayuda" id="btn-ayuda-permisos" data-contexto="modificar" title="Visualizar Ayuda">
                     <img src="assets/img/info-ayuda.svg" alt="Ayuda">
                 </button>
                 <button type="button" class="btn-table-superior btn-more" id="btnGuardarPermisos">
-                    <i class="fas fa-save"></i> Guardar Cambios
+                    <i class="fas fa-save"></i> Modificar Permisos
                 </button>
             </div>
         </div>
