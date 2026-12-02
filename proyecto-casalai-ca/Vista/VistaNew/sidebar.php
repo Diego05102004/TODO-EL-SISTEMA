@@ -315,7 +315,7 @@ if ($nombre_rol === 'SuperUsuario') {
                 <?php if ($permisosConsulta['Roles'] ?? false): ?>
                 <a href="?pagina=rol" class="nav-link <?php echo ($pagina_actual ?? '') === 'rol' ? 'active' : ''; ?>">
                     <span class="nav-icon"><i class="fas fa-chevron-right"></i></span>
-                    <span class="nav-text">Gestionar Roles</span>
+                    <span class="nav-text">Gestionar Rol</span>
                 </a>
                 <?php endif; ?>
                 <?php if ($permisosConsulta['Bitacora'] ?? false): ?>

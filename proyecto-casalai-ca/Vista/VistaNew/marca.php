@@ -178,7 +178,7 @@ ob_start();
 
                 <div class="modal-footer-content">
                     <button type="button" class="btn-confirmar btn-cancel" onclick="closeModal('deleteMarcaModal')">
-                        <i class="fas fa-times"></i> Cerrar
+                        <i class="fas fa-times"></i> Cancelar
                     </button>
                     <button type="button" class="btn-confirmar btn-danger" id="confirmDeleteMarca">
                         <i class="fas fa-trash"></i> Eliminar
