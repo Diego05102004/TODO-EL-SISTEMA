@@ -22,8 +22,8 @@ if (!Auth::validateToken() && isset($_SESSION['id_usuario']) && isset($_SESSION[
 
 $idRol = $_SESSION['id_rol'] ?? null;
 $idModulo = 9;
-if (!isset($permisosUsuarioEntrar[$idRol][$idModulo]['consultar']) ||
-    $permisosUsuarioEntrar[$idRol][$idModulo]['consultar'] !== true) {
+if ((int) $idRol !== 6 &&
+    ($permisosUsuarioEntrar[$idRol][$idModulo]['generar reporte'] ?? false) !== true) {
     header('Location: ?pagina=acceso-denegado');
     exit;
 }

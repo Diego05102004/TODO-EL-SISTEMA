@@ -15,6 +15,11 @@ require_once __DIR__ . '/../Config/RateLimiter.php';
 use Usuario\ProyectoCasalaiCa\Config\Auth;
 use Usuario\ProyectoCasalaiCa\Config\RateLimiter;
 use Usuario\ProyectoCasalaiCa\Modelo\Clases\Login;
+
+$host = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
+$host = preg_replace('/:\d+$/', '', $host);
+$is_localhost = in_array($host, ['localhost', '127.0.0.1'], true);
+
 // Verificar si se ha enviado el formulario
 if (!empty($_POST)) {
     $o = new Login();
@@ -180,7 +185,7 @@ if ($h == 'acceder') {
 }
 
 // Cargar la vista
-$vista = __DIR__ . '/../../Vista/login.php';
+$vista = __DIR__ . '/../../Vista/Login.php';
 if (file_exists($vista)) {
     require_once $vista;
 } else {

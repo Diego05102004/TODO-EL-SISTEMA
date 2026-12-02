@@ -299,13 +299,26 @@ class Permisos extends BD {
     public function getPermisosPorRolModulo() {
         return $this->o_permisosPorRolModulo();
     }
+
+    private function normalizarAccionPermiso($accion) {
+        $accion = strtolower(trim((string) $accion));
+        $accion = preg_replace('/\s+/', ' ', $accion);
+
+        if ($accion === 'generar re' || $accion === 'reportar') {
+            return 'generar reporte';
+        }
+
+        return $accion;
+    }
+
     private function o_permisosPorRolModulo() {
         return $this->ejecutarConConexionSegura(function($pdo) {
             $stmt = $pdo->query("SELECT id_rol, id_modulo, accion, estatus FROM tbl_permisos");
             $permisos = [];
             foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
                 if ($row['estatus'] === 'Permitido') {
-                    $permisos[$row['id_rol']][$row['id_modulo']][$row['accion']] = true;
+                    $accion = $this->normalizarAccionPermiso($row['accion'] ?? '');
+                    $permisos[$row['id_rol']][$row['id_modulo']][$accion] = true;
                 }
             }
             return $permisos;
@@ -323,8 +336,7 @@ class Permisos extends BD {
                 'incluir' => true,
                 'modificar' => true,
                 'eliminar' => true,
-                'generar reporte' => true,
-                'generar re' => true
+                'generar reporte' => true
             ];
         }
         return $this->ejecutarConConexionSegura(function($pdo) use ($id_rol, $nombre_modulo) {
@@ -355,27 +367,7 @@ class Permisos extends BD {
                 'generar reporte' => false
             ];
             foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $perm) {
-                $accionRaw = isset($perm['accion']) ? (string) $perm['accion'] : '';
-                $accion = strtolower(trim($accionRaw));
-                $accion = preg_replace('/\s+/', ' ', $accion);
-                if ($accion === 'reportar') {
-                    $accion = 'generar reporte';
-                }
-                if ($accion === 'incluir') {
-                    $accion = 'incluir';
-                }
-                if ($accion === 'ingresar') {
-                    $accion = 'ingresar';
-                }
-                if ($accion === 'consultar') {
-                    $accion = 'consultar';
-                }
-                if ($accion === 'modificar') {
-                    $accion = 'modificar';
-                }
-                if ($accion === 'eliminar') {
-                    $accion = 'eliminar';
-                }
+                $accion = $this->normalizarAccionPermiso($perm['accion'] ?? '');
                 if (array_key_exists($accion, $permisos)) {
                     $permisos[$accion] = ($perm['estatus'] === 'Permitido');
                 }

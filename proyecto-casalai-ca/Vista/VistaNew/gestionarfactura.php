@@ -11,11 +11,13 @@ if (!isset($_SESSION['name'])) {
 $pagina_actual = 'gestionarfactura';
 $titulo_pagina = 'Gestionar Pedidos';
 
-$rolActual = $_SESSION['id_rol'] ?? null;
+$rolActual = (int)($_SESSION['id_rol'] ?? 0);
 $idModulo = 13;
-$permiteConsultar = !empty($permisosUsuario[$rolActual][$idModulo]['consultar']) && $permisosUsuario[$rolActual][$idModulo]['consultar'] === true;
+$permisosRolActual = $permisosUsuario[$rolActual] ?? [];
+$permiteIngresar = $rolActual === 6 || (($permisosRolActual[$idModulo]['ingresar'] ?? false) === true);
+$permiteConsultar = $rolActual === 6 || (($permisosRolActual[$idModulo]['consultar'] ?? false) === true);
 
-if (!$permiteConsultar) {
+if (!$permiteIngresar) {
     header('Location: ?pagina=acceso-denegado');
     exit();
 }
@@ -64,9 +66,11 @@ $formatearMonto = static function ($valor): string {
 <link rel="stylesheet" href="assets/styles/cards.css?v=<?php echo filemtime(__DIR__ . '/../../assets/styles/cards.css'); ?>">
 <script src="assets/public/js/jquery-3.7.1.min.js"></script>
 <script defer src="assets/javascript/factura.js?v=<?php echo filemtime(__DIR__ . '/../../assets/javascript/factura.js'); ?>"></script>
+<style>[hidden] { display: none !important; }</style>
 
+<p role="status" <?php echo $permiteConsultar ? 'hidden' : ''; ?>>Tienes acceso a esta vista, pero no tienes permiso para consultar los pedidos.</p>
 <!-- Summary Cards para Pedidos -->
-<div class="summary-cards">
+<div class="summary-cards" <?php echo $permiteConsultar ? '' : 'hidden'; ?>>
     <div class="summary-card sales" data-summary-card="borrador" data-status-filter="borrador">
         <div class="card-icon"><i class="fas fa-clock"></i></div>
         <div class="card-content">
@@ -119,7 +123,7 @@ $formatearMonto = static function ($valor): string {
     </div>
 </div>
 
-<div class="summary-cards">
+<div class="summary-cards" <?php echo $permiteConsultar ? '' : 'hidden'; ?>>
     <div class="summary-card expenses" data-summary-card="pago-no-encontrado" data-status-filter="pago-no-encontrado">
         <div class="card-icon"><i class="fas fa-ban"></i></div>
         <div class="card-content">
@@ -155,7 +159,7 @@ $formatearMonto = static function ($valor): string {
     </div>
 </div>
 
-<div class="table-section">
+<div class="table-section" <?php echo $permiteConsultar ? '' : 'hidden'; ?>>
     <div class="section-header">
         <h2>Listar Pedidos</h2>
         <div class="filters-section">
@@ -179,7 +183,7 @@ $formatearMonto = static function ($valor): string {
         </div>
     </div>
 
-    <table id="tablaPedidos" class="table-info" data-datatable data-page-length="10" data-datatable-order='[[0, "desc"]]' data-datatable-no-order="5" data-datatable-no-search="5">
+    <table id="tablaPedidos" class="table-info" data-pedidos-server-rendered data-datatable data-page-length="10" data-datatable-order='[[0, "desc"]]' data-datatable-no-order="5" data-datatable-no-search="5">
         <thead>
             <tr>
                 <th>Fecha</th>

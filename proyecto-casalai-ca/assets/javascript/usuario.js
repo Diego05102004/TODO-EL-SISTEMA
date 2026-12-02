@@ -49,9 +49,37 @@
     let activeUserStatus = '';
     let helpModalInstance = null;
     let helpLoadPromise = null;
+    let userPermissions = null;
+    let permissionPollTimer = null;
+    let accessRevoked = false;
 
     function byId(id) {
         return document.getElementById(id);
+    }
+
+    function readInitialPermissions() {
+        const config = byId('userPermissionConfig');
+        if (!config) {
+            throw new Error('No se encontró la configuración inicial de permisos de Usuarios.');
+        }
+        return {
+            ingresar: config.dataset.ingresar === 'true',
+            consultar: config.dataset.consultar === 'true',
+            incluir: config.dataset.incluir === 'true',
+            modificar: config.dataset.modificar === 'true',
+            eliminar: config.dataset.eliminar === 'true'
+        };
+    }
+
+    function normalizePermissions(permissions) {
+        const source = permissions && typeof permissions === 'object' ? permissions : {};
+        return {
+            ingresar: source.ingresar === true,
+            consultar: source.consultar === true,
+            incluir: source.incluir === true,
+            modificar: source.modificar === true,
+            eliminar: source.eliminar === true
+        };
     }
 
     function getDataTable() {
@@ -79,6 +107,112 @@
             return element && element.style.display === 'block';
         })) {
             document.body.classList.remove('modal-open');
+        }
+    }
+
+    function clearUserRecords() {
+        const table = getDataTable();
+        if (table) {
+            table.clear().draw();
+        } else {
+            while (userTable.tBodies[0] && userTable.tBodies[0].firstChild) {
+                userTable.tBodies[0].removeChild(userTable.tBodies[0].firstChild);
+            }
+        }
+        updateSummaryCards();
+    }
+
+    function renderUserPermissions() {
+        const canConsult = userPermissions.consultar;
+        const summaryCards = document.getElementById('userSummaryCards');
+        const filters = document.querySelector('#userTableSection .filters-section');
+        const tableWrapper = userTable.closest('.dataTables_wrapper, .dt-container');
+        const permissionMessage = byId('userPermissionMessage');
+        const includeButton = document.querySelector('#userTableSection .section-actions .btn-incluir');
+
+        if (summaryCards) summaryCards.hidden = !canConsult;
+        if (filters) filters.hidden = !canConsult;
+        if (tableWrapper) tableWrapper.hidden = !canConsult;
+        userTable.hidden = !canConsult;
+        if (permissionMessage) permissionMessage.hidden = canConsult;
+        if (includeButton) includeButton.hidden = !userPermissions.incluir;
+
+        userTable.querySelectorAll('[data-user-action="details"]').forEach(function (element) {
+            element.hidden = !canConsult;
+        });
+        userTable.querySelectorAll('[data-user-action="edit"], [data-user-action="status"]').forEach(function (element) {
+            element.hidden = !userPermissions.modificar;
+        });
+        userTable.querySelectorAll('[data-user-action="delete"]').forEach(function (element) {
+            element.hidden = !userPermissions.eliminar;
+        });
+    }
+
+    function blockUserViewForRevokedAccess() {
+        if (accessRevoked) return;
+        accessRevoked = true;
+        if (permissionPollTimer !== null) {
+            window.clearInterval(permissionPollTimer);
+        }
+        modalIds.forEach(closeModal);
+        window.Swal.fire({
+            icon: 'warning',
+            title: 'Acceso revocado',
+            text: 'Ya no tienes permiso para ingresar a esta vista. Serás redirigido al panel principal.',
+            allowOutsideClick: false,
+            allowEscapeKey: false,
+            confirmButtonText: 'Ir al panel'
+        }).then(function () {
+            window.location.replace('?pagina=dashboard');
+        });
+    }
+
+    function applyUserPermissions(nextPermissions) {
+        if (accessRevoked) return;
+        if (nextPermissions.ingresar !== true) {
+            blockUserViewForRevokedAccess();
+            return;
+        }
+
+        const previousPermissions = userPermissions;
+        const lostConsult = previousPermissions.consultar && !nextPermissions.consultar;
+        const gainedConsult = !previousPermissions.consultar && nextPermissions.consultar;
+        userPermissions = nextPermissions;
+
+        if (lostConsult) {
+            closeModal('userDetailsModal');
+            closeModal('deleteUserModal');
+            closeModal('userStatusModal');
+            if (byId('userModal').style.display === 'block' && isEditing()) {
+                closeModal('userModal');
+            }
+            clearUserRecords();
+        }
+        if (gainedConsult) {
+            window.location.reload();
+            return;
+        }
+        if (previousPermissions.incluir && !nextPermissions.incluir &&
+            byId('userModal').style.display === 'block' && !isEditing()) {
+            closeModal('userModal');
+        }
+        if (previousPermissions.modificar && !nextPermissions.modificar) {
+            if (byId('userModal').style.display === 'block' && isEditing()) closeModal('userModal');
+            closeModal('userStatusModal');
+        }
+        if (previousPermissions.eliminar && !nextPermissions.eliminar) {
+            closeModal('deleteUserModal');
+        }
+
+        renderUserPermissions();
+    }
+
+    async function verifyUserPermissions() {
+        try {
+            const permissions = await postUserAction('permisos_tiempo_real');
+            applyUserPermissions(normalizePermissions(permissions));
+        } catch (error) {
+            console.error('No se pudieron verificar los permisos de Usuarios en tiempo real.', error);
         }
     }
 
@@ -303,6 +437,7 @@
         }
         updateSummaryCards();
         applyUserFilters();
+        renderUserPermissions();
     }
 
     function removeUserRow(userId) {
@@ -429,6 +564,9 @@
     }
 
     async function openModal(type, userId) {
+        if (type === 'editar' && !userPermissions.modificar) return;
+        if (type !== 'editar' && !userPermissions.incluir) return;
+
         const title = byId('modalTitle');
         const subtitle = document.querySelector('#userModal .modal-title-content p');
         const helpButton = document.querySelector('#userModal [data-contexto]');
@@ -477,6 +615,7 @@
     }
 
     async function viewUser(userId) {
+        if (!userPermissions.consultar) return;
         try {
             const user = await fetchUser(userId);
             const fields = {
@@ -500,6 +639,9 @@
     }
 
     async function saveUser() {
+        const editing = isEditing();
+        if ((editing && !userPermissions.modificar) || (!editing && !userPermissions.incluir)) return;
+
         const validation = validateForm();
         if (!validation.valid) {
             validation.firstInvalidField.focus();
@@ -514,7 +656,6 @@
 
         const button = document.querySelector('#userModal .btn-save');
         if (button) button.disabled = true;
-        const editing = isEditing();
         try {
             const formData = new FormData(form);
             formData.delete('clave_confirmar');
@@ -536,7 +677,7 @@
                 const errors = result && result.errors ? Object.values(result.errors).join('\n') : '';
                 throw new Error(errors || (result && result.message) || 'No se pudo incluir el usuario.');
             }
-            saveUserRow(result.usuario);
+            if (userPermissions.consultar) saveUserRow(result.usuario);
             closeModal('userModal');
             resetFormForOpen();
             await window.Swal.fire({
@@ -553,6 +694,7 @@
     }
 
     function openDeleteUser(userId, row) {
+        if (!userPermissions.eliminar) return;
         activeUserId = Number(userId);
         activeUserName = getRowUserName(row);
         byId('deleteUserName').textContent = activeUserName;
@@ -560,6 +702,7 @@
     }
 
     async function confirmDeleteUser() {
+        if (!userPermissions.eliminar) return;
         const button = byId('confirmDeleteUser');
         if (button) button.disabled = true;
         try {
@@ -580,6 +723,7 @@
     }
 
     function openUserStatus(userId, currentStatus, row) {
+        if (!userPermissions.modificar) return;
         activeUserId = Number(userId);
         activeUserName = getRowUserName(row);
         activeUserStatus = String(currentStatus || '').toLowerCase();
@@ -591,6 +735,7 @@
     }
 
     async function confirmUserStatus() {
+        if (!userPermissions.modificar) return;
         const button = byId('confirmUserStatus');
         if (button) button.disabled = true;
         const nextStatus = activeUserStatus === 'habilitado' ? 'inhabilitado' : 'habilitado';
@@ -722,6 +867,7 @@
         const $ = window.jQuery;
         if ($) {
             $(userTable).on('init.dt.userModule', function () {
+                renderUserPermissions();
                 applyUserFilters();
                 updateSummaryCards();
             });
@@ -747,11 +893,11 @@
             if (!row) return;
             const userId = Number(row.dataset.id);
             const action = actionElement.dataset.userAction;
-            if (action === 'details') viewUser(userId);
-            else if (action === 'edit') openModal('editar', userId);
-            else if (action === 'delete') openDeleteUser(userId, row);
+            if (action === 'details' && userPermissions.consultar) viewUser(userId);
+            else if (action === 'edit' && userPermissions.modificar) openModal('editar', userId);
+            else if (action === 'delete' && userPermissions.eliminar) openDeleteUser(userId, row);
             else if (action === 'status') {
-                openUserStatus(userId, actionElement.textContent.trim(), row);
+                if (userPermissions.modificar) openUserStatus(userId, actionElement.textContent.trim(), row);
             }
         });
 
@@ -799,12 +945,16 @@
     }
 
     function initialize() {
+        userPermissions = readInitialPermissions();
+        renderUserPermissions();
         initializeValidation();
         initializeEvents();
         exposePublicFunctions();
         closeModal('userDetailsModal');
         updateSummaryCards();
         applyUserFilters();
+        verifyUserPermissions();
+        permissionPollTimer = window.setInterval(verifyUserPermissions, 10000);
     }
 
     if (document.readyState === 'loading') {

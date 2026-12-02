@@ -28,14 +28,9 @@ $pagina_actual = 'producto';
 $titulo_pagina = 'Gestión de Productos';
 $permisosProducto = is_array($permisosUsuario ?? null) ? $permisosUsuario : [];
 $puedeConsultarProductos = !empty($permisosProducto['consultar']);
-$puedeIncluirProductos = !empty($permisosProducto['incluir']) || !empty($permisosProducto['ingresar']);
+$puedeIncluirProductos = !empty($permisosProducto['incluir']);
 $puedeModificarProductos = !empty($permisosProducto['modificar']);
 $puedeEliminarProductos = !empty($permisosProducto['eliminar']);
-
-if (!$puedeConsultarProductos) {
-    header('Location: ?pagina=acceso-denegado');
-    exit();
-}
 
 // Iniciar el buffer de contenido
 ob_start();
@@ -68,9 +63,10 @@ $porcentaje_stock_excedido = $total_productos > 0 ? round(($stock_excedido / $to
 <script src="assets/public/js/chart.js"></script>
 <script src="assets/javascript/producto.js?v=<?php echo filemtime(__DIR__ . '/../../assets/javascript/producto.js'); ?>"></script>
 <link rel="stylesheet" href="assets/styles/analitica_cain.css">
+<link rel="stylesheet" href="assets/styles/cards.css?v=<?php echo filemtime(__DIR__ . '/../../assets/styles/cards.css'); ?>">
 
 <!-- Summary Cards para Productos -->
-<div class="summary-cards">
+<div class="summary-cards" <?php echo $puedeConsultarProductos ? '' : 'hidden'; ?>>
     <div class="summary-card stock-low">
         <div class="card-icon"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i></div>
         <div class="card-content">
@@ -117,7 +113,7 @@ $porcentaje_stock_excedido = $total_productos > 0 ? round(($stock_excedido / $to
     </div>
 </div>
 
-            <section class="analytics-section" aria-labelledby="analyticsTitle">
+            <section class="analytics-section" aria-labelledby="analyticsTitle" <?php echo $puedeConsultarProductos ? '' : 'hidden'; ?>>
                 <div class="analytics-header">
                     <div>
                         <span class="analytics-eyebrow"><i class="fas fa-brain" aria-hidden="true"></i> Analítica local</span>
@@ -202,11 +198,10 @@ $porcentaje_stock_excedido = $total_productos > 0 ? round(($stock_excedido / $to
                     <button type="button" class="analytics-button" id="runAnalytics">
                         <i class="fas fa-chart-line" aria-hidden="true"></i> Analizar inventario
                     </button>
-                    <?php if ($puedeModificarProductos): ?>
-                        <button type="button" class="analytics-button analytics-train" id="trainAnalytics">
-                            <i class="fas fa-rotate" aria-hidden="true"></i> Entrenar modelo local
-                        </button>
-                    <?php endif; ?>
+                    <button type="button" class="analytics-button analytics-train" id="trainAnalytics"
+                        <?php echo $puedeModificarProductos ? '' : 'hidden'; ?>>
+                        <i class="fas fa-rotate" aria-hidden="true"></i> Entrenar modelo local
+                    </button>
                 </div>
 
                 <p class="analytics-status" id="analyticsStatus" role="status" aria-live="polite">
@@ -259,18 +254,18 @@ $porcentaje_stock_excedido = $total_productos > 0 ? round(($stock_excedido / $to
             </section>
 
             <!-- Productos Grid Section -->
-            <div class="products-section">
+            <div class="products-section" <?php echo $puedeConsultarProductos ? '' : 'hidden'; ?>>
                 <div class="section-header">
                     <h2>Inventario de Productos</h2>
                     <div class="section-actions">
                         <button class="btn-table-superior btn-ayuda" title="Visualizar Ayuda">
                             <img src="assets/img/info-ayuda.svg">
                         </button>
-                        <?php if ($puedeIncluirProductos): ?>
-                        <button type="button" class="btn-table-superior btn-incluir" title="Incluir Producto" data-product-action="register" <?php echo empty($categoriasDinamicas) ? 'disabled' : ''; ?>>
+                        <button type="button" class="btn-table-superior btn-incluir" title="Incluir Producto" data-product-action="register"
+                            <?php echo $puedeIncluirProductos ? '' : 'hidden'; ?>
+                            <?php echo empty($categoriasDinamicas) ? 'disabled' : ''; ?>>
                             <img src="assets/img/plus.svg">
                         </button>
-                        <?php endif; ?>
                         <button class="btn-table-superior btn-filter" title="Filtrar Productos" data-product-action="filter">
                             <i class="fas fa-search"></i>
                         </button>
@@ -304,19 +299,18 @@ $porcentaje_stock_excedido = $total_productos > 0 ? round(($stock_excedido / $to
                                     <p class="product-category"><?php echo htmlspecialchars($producto['nombre_categoria'] ?? 'Sin categoría'); ?></p>
                                     <p class="product-brand"><?php echo htmlspecialchars($producto['nombre_marca'] ?? 'Sin marca'); ?></p>
                                     <div class="product-price">$<?php echo number_format($producto['precio'] ?? 0, 2); ?></div>
-                                    <?php if ($puedeModificarProductos): ?>
-                                        <button type="button" class="product-estatus <?php echo htmlspecialchars($estadoProducto); ?>"
+                                        <button type="button" class="product-estatus product-estatus-toggle <?php echo htmlspecialchars($estadoProducto); ?>"
                                             data-product-action="toggle-estatus"
                                             data-product-id="<?php echo (int)$producto['id_producto']; ?>"
                                             data-estado="<?php echo htmlspecialchars($estadoProducto); ?>"
+                                            <?php echo $puedeModificarProductos ? '' : 'hidden'; ?>
                                             title="<?php echo $estadoProducto === 'habilitado' ? 'Clic para inhabilitar el producto' : 'Clic para habilitar el producto'; ?>">
                                             <i class="fas fa-power-off"></i> <?php echo $estadoProducto === 'habilitado' ? 'Habilitado' : 'Inhabilitado'; ?>
                                         </button>
-                                    <?php else: ?>
-                                        <span class="product-estatus <?php echo htmlspecialchars($estadoProducto); ?>">
+                                        <span class="product-estatus product-estatus-label <?php echo htmlspecialchars($estadoProducto); ?>"
+                                            <?php echo $puedeModificarProductos ? 'hidden' : ''; ?>>
                                             <?php echo $estadoProducto === 'habilitado' ? 'Habilitado' : 'Inhabilitado'; ?>
                                         </span>
-                                    <?php endif; ?>
                                     <div class="product-stock">
                                         <span class="stock-label">Stock:</span>
                                         <span class="stock-value <?php 
@@ -329,12 +323,12 @@ $porcentaje_stock_excedido = $total_productos > 0 ? round(($stock_excedido / $to
                                         </span>
                                     </div>
                                     <div class="product-actions">
-                                        <?php if ($puedeModificarProductos): ?>
-                                        <button type="button" class="btn-action btn-edit" data-product-action="edit" data-product-id="<?php echo (int)$producto['id_producto']; ?>" title="Modificar Producto" aria-label="Modificar Producto"><i class="fas fa-edit"></i></button>
-                                        <?php endif; ?>
-                                        <?php if ($puedeEliminarProductos): ?>
-                                        <button type="button" class="btn-action btn-delete" data-product-action="delete" data-product-id="<?php echo (int)$producto['id_producto']; ?>" title="Eliminar Producto" aria-label="Eliminar Producto"><i class="fas fa-trash"></i></button>
-                                        <?php endif; ?>
+                                        <button type="button" class="btn-action btn-edit" data-product-action="edit" data-product-id="<?php echo (int)$producto['id_producto']; ?>"
+                                            <?php echo $puedeModificarProductos ? '' : 'hidden'; ?>
+                                            title="Modificar Producto" aria-label="Modificar Producto"><i class="fas fa-edit"></i></button>
+                                        <button type="button" class="btn-action btn-delete" data-product-action="delete" data-product-id="<?php echo (int)$producto['id_producto']; ?>"
+                                            <?php echo $puedeEliminarProductos ? '' : 'hidden'; ?>
+                                            title="Eliminar Producto" aria-label="Eliminar Producto"><i class="fas fa-trash"></i></button>
                                         <button type="button" class="btn-action btn-view" data-product-action="view" data-product-id="<?php echo (int)$producto['id_producto']; ?>" title="Ver Producto" aria-label="Ver Producto"><i class="fas fa-eye"></i></button>
                                     </div>
                                 </div>
@@ -349,8 +343,19 @@ $porcentaje_stock_excedido = $total_productos > 0 ? round(($stock_excedido / $to
                 </div>
             </div>
 
+            <p id="productConsultPermissionMessage" role="status"
+                <?php echo $puedeConsultarProductos ? 'hidden' : ''; ?>>
+                No tienes permiso para consultar la información de productos.
+            </p>
+            <button type="button" id="productIncludeWithoutConsult" class="btn-table-superior btn-incluir"
+                title="Incluir Producto" data-product-action="register"
+                <?php echo !$puedeConsultarProductos && $puedeIncluirProductos ? '' : 'hidden'; ?>
+                <?php echo empty($categoriasDinamicas) ? 'disabled' : ''; ?>>
+                <img src="assets/img/plus.svg" alt="">
+            </button>
+
 <!-- Modal para Registrar/Editar Producto -->
-<div id="productModal" class="modal" data-categories="<?php echo htmlspecialchars(json_encode($categoriasDinamicas ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8'); ?>" data-products="<?php echo htmlspecialchars(json_encode($productos ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8'); ?>" data-can-modify="<?php echo $puedeModificarProductos ? 'true' : 'false'; ?>" data-can-delete="<?php echo $puedeEliminarProductos ? 'true' : 'false'; ?>">
+<div id="productModal" class="modal" data-categories="<?php echo htmlspecialchars(json_encode($categoriasDinamicas ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8'); ?>" data-products="<?php echo htmlspecialchars(json_encode($productos ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8'); ?>" data-can-consult="<?php echo $puedeConsultarProductos ? 'true' : 'false'; ?>" data-can-include="<?php echo $puedeIncluirProductos ? 'true' : 'false'; ?>" data-can-modify="<?php echo $puedeModificarProductos ? 'true' : 'false'; ?>" data-can-delete="<?php echo $puedeEliminarProductos ? 'true' : 'false'; ?>" data-can-generate-report="<?php echo !empty($permisosProducto['generar reporte']) ? 'true' : 'false'; ?>">
     <div class="modal-content modal-large">
         <div class="modal-header">
             <div class="modal-header-content">
@@ -528,6 +533,10 @@ $porcentaje_stock_excedido = $total_productos > 0 ? round(($stock_excedido / $to
 
             <style>
                 /* Estilos específicos de Productos */
+                [hidden] {
+                    display: none !important;
+                }
+
                 .analytics-section {
                     margin: 28px 0 36px;
                     padding: 24px;

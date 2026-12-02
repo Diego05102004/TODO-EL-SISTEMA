@@ -14,24 +14,6 @@ if (!isset($_SESSION['id_usuario'])) {
 
 $permisos = new Permisos();
 
-$permisosActuales = $permisos->getPermisosPorRolModulo();
-$permisosUsuario = $permisos->getPermisosPorRolModulo();
-
-$roles = $permisos->getRoles();
-
-$modulos_permiso = $permisos->getModulos();
-
-$acciones = ['ingresar','consultar', 'incluir', 'modificar', 'eliminar', 'generar reporte'];
-
-// Roles que no pueden editarse desde esta vista (protección anti-tamper).
-// Sus permisos nunca se envían ni se modifican: el SP solo borra/reinserta
-// los roles incluidos en $rolesEditables.
-$rolesExcluidosNombres = ['administrador', 'superusuario', 'cliente'];
-$rolesEditables = array_values(array_filter($roles, function ($rol) use ($rolesExcluidosNombres) {
-    return !in_array(strtolower(str_replace(' ', '', $rol['nombre_rol'] ?? '')), $rolesExcluidosNombres);
-}));
-$idsRolesEditables = array_map(function ($rol) { return (int)$rol['id_rol']; }, $rolesEditables);
-
 $esAjax = isset($_SERVER['HTTP_X_REQUESTED_WITH'])
     && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest';
 
@@ -46,6 +28,57 @@ function permiso_responder($payload, $status = 200, $esAjax = false) {
     }
 }
 
+$idRolActual = (int)($_SESSION['id_rol'] ?? 0);
+if ($_SERVER['REQUEST_METHOD'] === 'POST' &&
+    ($_POST['accion'] ?? '') === 'permisos_tiempo_real') {
+    try {
+        $permisosActualizados = $permisos->getPermisosUsuarioModulo($idRolActual, MODULO_PERMISOS);
+        permiso_responder([
+            'ingresar' => ($permisosActualizados['ingresar'] ?? false) === true,
+            'consultar' => ($permisosActualizados['consultar'] ?? false) === true,
+            'modificar' => ($permisosActualizados['modificar'] ?? false) === true
+        ], 200, true);
+    } catch (RuntimeException $e) {
+        error_log('Error verificando permisos del módulo Permisos: ' . $e->getMessage());
+        permiso_responder(['error' => 'No se pudieron verificar los permisos actuales.'], 503, true);
+    }
+}
+
+$permisosModuloActual = $permisos->getPermisosUsuarioModulo($idRolActual, MODULO_PERMISOS);
+$puedeIngresarPermisos = ($permisosModuloActual['ingresar'] ?? false) === true;
+$puedeConsultarPermisos = ($permisosModuloActual['consultar'] ?? false) === true;
+$puedeModificarPermisos = ($permisosModuloActual['modificar'] ?? false) === true;
+
+$esGuardarPermisos = $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['guardarPermisos']);
+if ($esGuardarPermisos || $puedeConsultarPermisos) {
+    $roles = $permisos->getRoles();
+    $modulos_permiso = $permisos->getModulos();
+} else {
+    $roles = [];
+    $modulos_permiso = [];
+}
+
+$modulosParaGuardar = $modulos_permiso;
+$modulos_permiso = array_values(array_filter($modulosParaGuardar, function ($modulo) {
+    $nombreModulo = strtolower(trim((string)($modulo['nombre_modulo'] ?? '')));
+    return !in_array($nombreModulo, ['respaldo', 'backup'], true);
+}));
+
+$permisosUsuario = !$esGuardarPermisos && $puedeConsultarPermisos
+    ? $permisos->getPermisosPorRolModulo()
+    : [];
+
+$acciones = ['ingresar','consultar', 'incluir', 'modificar', 'eliminar', 'generar reporte'];
+
+// Roles que no pueden editarse desde esta vista (protección anti-tamper).
+// Sus permisos nunca se envían ni se modifican: el SP solo borra/reinserta
+// los roles incluidos en $rolesEditables.
+$rolesExcluidosNombres = ['administrador', 'superusuario', 'cliente'];
+$rolesEditables = array_values(array_filter($roles, function ($rol) use ($rolesExcluidosNombres) {
+    return !in_array(strtolower(str_replace(' ', '', $rol['nombre_rol'] ?? '')), $rolesExcluidosNombres);
+}));
+$idsRolesEditables = array_map(function ($rol) { return (int)$rol['id_rol']; }, $rolesEditables);
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['guardarPermisos'])) {
     // Descartar cualquier permiso enviado para roles no editables
     $permisosForm = $_POST['permisos'] ?? [];
@@ -53,7 +86,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['guardarPermisos'])) {
         $permisosForm = array_intersect_key($permisosForm, array_flip($idsRolesEditables));
     }
 
-    $errores = $permisos->validarModificarPermisos($permisosForm, $rolesEditables, $modulos_permiso, $acciones);
+    $errores = $permisos->validarModificarPermisos($permisosForm, $rolesEditables, $modulosParaGuardar, $acciones);
 
     if (!empty($errores)) {
         if ($esAjax) {
@@ -65,7 +98,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['guardarPermisos'])) {
     }
 
     try {
-        $permisos->guardarPermisos($permisosForm, $rolesEditables, $modulos_permiso, $acciones);
+        $moduloRespaldoId = null;
+        foreach ($modulosParaGuardar as $modulo) {
+            $nombreModulo = strtolower(trim((string)($modulo['nombre_modulo'] ?? '')));
+            if (in_array($nombreModulo, ['respaldo', 'backup'], true)) {
+                $moduloRespaldoId = (int)($modulo['id_modulo'] ?? 0);
+                break;
+            }
+        }
+
+        if ($moduloRespaldoId === null || $moduloRespaldoId < 1) {
+            throw new RuntimeException('No se encontró el módulo Respaldo; los permisos no fueron modificados.');
+        }
+
+        // El procedimiento reemplaza todos los módulos de los roles incluidos.
+        $permisosActuales = $permisos->getPermisosPorRolModulo();
+        foreach ($rolesEditables as $rol) {
+            $idRol = (int)($rol['id_rol'] ?? 0);
+            if (!isset($permisosForm[$idRol]) || !is_array($permisosForm[$idRol])) {
+                $permisosForm[$idRol] = [];
+            }
+
+            unset($permisosForm[$idRol][$moduloRespaldoId]);
+            foreach ($acciones as $accion) {
+                $permisosForm[$idRol][$moduloRespaldoId][$accion] =
+                    (($permisosActuales[$idRol][$moduloRespaldoId][$accion] ?? false) === true)
+                    ? 'on'
+                    : 'off';
+            }
+        }
+
+        $permisos->guardarPermisos($permisosForm, $rolesEditables, $modulosParaGuardar, $acciones);
     } catch (Exception $e) {
         error_log('Error al guardar permisos: ' . $e->getMessage());
         if ($esAjax) {

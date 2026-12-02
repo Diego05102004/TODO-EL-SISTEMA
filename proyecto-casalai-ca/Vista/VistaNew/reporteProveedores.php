@@ -20,7 +20,7 @@ if (!Auth::validateToken() && isset($_SESSION['id_usuario']) && isset($_SESSION[
     }
 }
 
-if (empty($permisosUsuario['consultar'])) {
+if (empty($permisosUsuario['generar reporte'])) {
     header('Location: ?pagina=acceso-denegado');
     exit();
 }

@@ -24,7 +24,7 @@ $modulos = [
     'Modelos' => ['Gestionar Modelos', 'assets/img/package-search.svg', '?pagina=modelo'],
     'Productos' => ['Gestionar Productos', 'assets/img/package-search.svg', '?pagina=producto'],
     'Categorias' => ['Gestionar Categorias', 'assets/img/package-search.svg', '?pagina=categoria'],
-    'Compra Física' => ['Gestionar Ventas Presenciales', 'assets/img/files.svg', '?pagina=comprafisica'],
+    'Compra Fisica' => ['Gestionar Ventas Presenciales', 'assets/img/files.svg', '?pagina=comprafisica'],
     'Proveedores' => ['Gestionar Proveedores', 'assets/img/truck.svg', '?pagina=proveedor'],
     'Clientes' => ['Gestionar Clientes', 'assets/img/users-round.svg', '?pagina=cliente'],
     'Catalogo' => ['Gestionar Catálogo', 'assets/img/book-open.svg', '?pagina=catalogo'],
@@ -317,7 +317,7 @@ if (!empty($_SESSION['foto_perfil'])) {
             <?php endif; ?>
 
             <!-- Ventas/Compras -->
-            <?php if (!empty($permisosConsulta['Catalogo']) || !empty($permisosConsulta['Compra Física']) || !empty($permisosConsulta['pasarela']) || !empty($permisosConsulta['Prefactura']) || !empty($permisosConsulta['Ordenes de despacho']) || !empty($permisosConsulta['Despacho'])): ?>
+            <?php if (!empty($permisosConsulta['Catalogo']) || !empty($permisosConsulta['Compra Fisica']) || !empty($permisosConsulta['pasarela']) || !empty($permisosConsulta['Prefactura']) || !empty($permisosConsulta['Ordenes de despacho']) || !empty($permisosConsulta['Despacho'])): ?>
             <div class="menu-option" data-target="sales">
                 <?php if ($nombre_rol === 'Cliente'): ?>
                     <span><IMG src="assets/img/shopping-cart.svg" alt="Compras" class="menu-icon"> Compras</span>
@@ -338,7 +338,7 @@ if (!empty($_SESSION['foto_perfil'])) {
                         </div>
                     <?php endif; ?>
                 <?php endif; ?>
-                <?php if (!empty($permisosConsulta['Compra Física']) && $nombre_rol !== 'Cliente'): ?>
+                <?php if (!empty($permisosConsulta['Compra Fisica']) && $nombre_rol !== 'Cliente'): ?>
                     <div class="sub-option" onclick="window.location.href='?pagina=comprafisica'">
                         <IMG src="assets/img/angle-right.svg" alt=">" class="menu-icon"> Gestionar Ventas Presenciales
                     </div>

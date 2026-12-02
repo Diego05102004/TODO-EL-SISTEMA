@@ -187,7 +187,7 @@ class OrdenDespacho extends BD {
                             LEFT JOIN tbl_modelos AS m ON m.id_modelo = p.id_modelo
                             LEFT JOIN tbl_marcas AS mar ON mar.id_marca = m.id_marca
                             WHERE od.activo = 1
-                              AND f.id_factura = ?
+                            AND f.id_factura = ?
                             ORDER BY fd.id ASC";
                 $stmtProd = $pdo->prepare($sqlProd);
                 $stmtProd->execute([(int)$despacho['id_factura']]);

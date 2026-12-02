@@ -33,21 +33,39 @@ $rolesSinSuper = array_filter($roles ?? [], function ($rol) use ($excluidos) {
     return !in_array(strtolower(str_replace(' ', '', $rol['nombre_rol'] ?? '')), $excluidos);
 });
 $rolesSinSuper = array_values($rolesSinSuper);
+$puedeIngresarPermisos = ($puedeIngresarPermisos ?? false) === true;
+$puedeConsultarPermisos = ($puedeConsultarPermisos ?? false) === true;
+$puedeModificarPermisos = ($puedeModificarPermisos ?? false) === true;
 
 // Iniciar el buffer de contenido
 ob_start();
 ?>
 
+            <style>
+                #aviso-error-permisos[hidden],
+                #aviso-permiso-modificar[hidden] { display: none !important; }
+            </style>
+            <div id="aviso-error-permisos" class="alert alert-warning" role="alert" hidden></div>
+            <?php if (!$puedeConsultarPermisos): ?>
+                <div id="aviso-permiso-consultar" class="alert alert-info" role="status">
+                    Tienes acceso a esta vista, pero no tienes permiso para consultar la matriz de permisos.
+                </div>
+            <?php else: ?>
             <!-- Permisos Section -->
             <div class="permisos-section">
                 <div class="section-header">
                     <h2><i class="fas fa-shield-alt"></i> Gestión de Permisos por Rol</h2>
                     <div class="section-actions">
-                        <button class="btn-save-all" onclick="guardarTodosPermisos()">
+                        <button id="btn-guardar-permisos" type="button" class="btn-save-all"
+                                onclick="guardarTodosPermisos()" <?= $puedeModificarPermisos ? '' : 'disabled' ?>>
                             <span class="btn-icon"><i class="fas fa-save"></i></span>
                             Guardar Cambios
                         </button>
                     </div>
+                </div>
+                <div id="aviso-permiso-modificar" class="alert alert-info" role="status"
+                     <?= $puedeModificarPermisos ? 'hidden' : '' ?>>
+                    Puedes consultar la matriz, pero no tienes permiso para modificarla.
                 </div>
 
                 <!-- Selector de Rol -->
@@ -97,6 +115,7 @@ ob_start();
                                                                data-rol="<?= $rol['id_rol'] ?>"
                                                                data-modulo="<?= $modulo['id_modulo'] ?? '' ?>"
                                                                data-accion="<?= $accion ?>"
+                                                               <?= $puedeModificarPermisos ? '' : 'disabled' ?>
                                                                <?= isset($permisosUsuario[$rol['id_rol']][$modulo['id_modulo'] ?? []][$accion]) && $permisosUsuario[$rol['id_rol']][$modulo['id_modulo'] ?? []][$accion] ? 'checked' : '' ?>>
                                                     </td>
                                                 <?php endforeach; ?>
@@ -104,7 +123,8 @@ ob_start();
                                                     <input type="checkbox" 
                                                            class="seleccionar-todos-modulo"
                                                            data-rol="<?= $rol['id_rol'] ?>"
-                                                           data-modulo="<?= $modulo['id_modulo'] ?? '' ?>">
+                                                           data-modulo="<?= $modulo['id_modulo'] ?? '' ?>"
+                                                           <?= $puedeModificarPermisos ? '' : 'disabled' ?>>
                                                 </td>
                                             </tr>
                                         <?php endforeach; ?>
@@ -289,6 +309,7 @@ ob_start();
             <button class="btn-ayuda" id="btn-ayuda-permisos" title="Visualizar Ayuda">
                 <img src="assets/img/info-ayuda.svg" alt="Ayuda" width="20" height="20">
             </button>
+            <?php endif; ?>
 
             <script>
             (function () {
@@ -296,6 +317,18 @@ ob_start();
 
                 const ENDPOINT = '?pagina=permiso';
                 const selectorRol = document.getElementById('selectorRol');
+                const seccionPermisos = document.querySelector('.permisos-section');
+                const botonGuardar = document.getElementById('btn-guardar-permisos');
+                const avisoErrorPermisos = document.getElementById('aviso-error-permisos');
+                const avisoPermisoModificar = document.getElementById('aviso-permiso-modificar');
+                const permisosIniciales = {
+                    ingresar: <?= json_encode($puedeIngresarPermisos) ?>,
+                    consultar: <?= json_encode($puedeConsultarPermisos) ?>,
+                    modificar: <?= json_encode($puedeModificarPermisos) ?>
+                };
+                let puedeModificarActual = permisosIniciales.modificar;
+                let verificacionEnCurso = false;
+                let estadoPermisosIncierto = false;
 
                 /* ==================== Selector de rol ==================== */
                 if (selectorRol) {
@@ -323,6 +356,14 @@ ob_start();
                     return checksDeFila(fila).filter(cb => cb.dataset.accion !== 'ingresar');
                 }
 
+                function checksConfigurables(fila) {
+                    const chkIngresar = checkIngresar(fila);
+                    if (chkIngresar && !chkIngresar.checked) {
+                        return checksOtros(fila).filter(cb => cb.dataset.accion === 'generar reporte');
+                    }
+                    return checksOtros(fila);
+                }
+
                 function checkTodos(fila) {
                     return fila.querySelector('.seleccionar-todos-modulo');
                 }
@@ -330,7 +371,7 @@ ob_start();
                 function sincronizarTodos(fila) {
                     const todos = checkTodos(fila);
                     if (!todos) return;
-                    const otros = checksOtros(fila);
+                    const otros = checksConfigurables(fila);
                     todos.checked = otros.length > 0 && otros.every(cb => cb.checked);
                     todos.indeterminate = !todos.checked && otros.some(cb => cb.checked);
                 }
@@ -342,10 +383,13 @@ ob_start();
 
                     const habilitado = chkIngresar.checked;
                     checksOtros(fila).forEach(cb => {
-                        if (!habilitado) cb.checked = false;
-                        cb.disabled = !habilitado;
+                        const esPermisoReporte = cb.dataset.accion === 'generar reporte';
+                        if (!habilitado && !esPermisoReporte) cb.checked = false;
+                        cb.disabled = !puedeModificarActual || (!habilitado && !esPermisoReporte);
                     });
-                    if (todos) todos.disabled = !habilitado;
+                    if (todos) {
+                        todos.disabled = !puedeModificarActual || checksConfigurables(fila).length === 0;
+                    }
                     sincronizarTodos(fila);
                 }
 
@@ -371,7 +415,7 @@ ob_start();
                     if (cb.classList.contains('seleccionar-todos-modulo')) {
                         const fila = cb.closest('tr');
                         if (!fila) return;
-                        checksOtros(fila).forEach(otro => { otro.checked = cb.checked; });
+                        checksConfigurables(fila).forEach(otro => { otro.checked = cb.checked; });
                         sincronizarTodos(fila);
                     }
                 });
@@ -430,8 +474,96 @@ ob_start();
                 }
                 protegerSelectorRol();
 
+                function deshabilitarEdicion() {
+                    puedeModificarActual = false;
+                    document.querySelectorAll('.permiso-checkbox, .seleccionar-todos-modulo').forEach(cb => {
+                        cb.disabled = true;
+                    });
+                    if (botonGuardar) botonGuardar.disabled = true;
+                }
+
+                function actualizarPermisoModificar() {
+                    if (botonGuardar) botonGuardar.disabled = !puedeModificarActual;
+                    if (avisoPermisoModificar) avisoPermisoModificar.hidden = puedeModificarActual;
+                    document.querySelectorAll('.permisos-table tbody tr').forEach(aplicarReglaIngresar);
+                }
+
+                async function verificarPermisosEnServidor() {
+                    if (verificacionEnCurso) return;
+                    verificacionEnCurso = true;
+
+                    try {
+                        const params = new URLSearchParams({ accion: 'permisos_tiempo_real' });
+                        const response = await fetch(ENDPOINT, {
+                            method: 'POST',
+                            headers: {
+                                'X-Requested-With': 'XMLHttpRequest',
+                                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
+                            },
+                            credentials: 'same-origin',
+                            cache: 'no-store',
+                            body: params.toString()
+                        });
+                        const permisos = await response.json();
+
+                        if (!response.ok ||
+                            !permisos ||
+                            typeof permisos.ingresar !== 'boolean' ||
+                            typeof permisos.consultar !== 'boolean' ||
+                            typeof permisos.modificar !== 'boolean') {
+                            throw new Error(permisos && permisos.error
+                                ? permisos.error
+                                : 'No se recibió una respuesta válida de permisos.');
+                        }
+
+                        if (!permisos.ingresar) {
+                            window.location.replace('?pagina=acceso-denegado');
+                            return;
+                        }
+
+                        if (estadoPermisosIncierto || permisos.consultar !== permisosIniciales.consultar) {
+                            window.location.reload();
+                            return;
+                        }
+
+                        if (avisoErrorPermisos) {
+                            avisoErrorPermisos.hidden = true;
+                            avisoErrorPermisos.textContent = '';
+                        }
+
+                        if (puedeModificarActual !== permisos.modificar) {
+                            puedeModificarActual = permisos.modificar;
+                            actualizarPermisoModificar();
+                        }
+                    } catch (error) {
+                        console.error('Error verificando permisos del módulo Permisos:', error);
+                        estadoPermisosIncierto = true;
+                        deshabilitarEdicion();
+                        if (seccionPermisos) seccionPermisos.hidden = true;
+                        if (avisoErrorPermisos) {
+                            avisoErrorPermisos.hidden = false;
+                            avisoErrorPermisos.textContent =
+                                'No se pudieron verificar tus permisos actuales. El contenido y las acciones se bloquearon temporalmente.';
+                        }
+                    } finally {
+                        verificacionEnCurso = false;
+                    }
+                }
+
+                verificarPermisosEnServidor();
+                window.setInterval(verificarPermisosEnServidor, 10000);
+
                 /* ==================== Guardar permisos (AJAX) ==================== */
                 async function guardarTodosPermisos() {
+                    if (!puedeModificarActual) {
+                        await Swal.fire({
+                            icon: 'warning',
+                            title: 'Permiso no disponible',
+                            text: 'No tienes permiso para modificar la matriz de permisos.'
+                        });
+                        return;
+                    }
+
                     const params = new URLSearchParams();
                     params.append('guardarPermisos', '1');
 
@@ -485,6 +617,7 @@ ob_start();
                             title: 'Permisos guardados',
                             text: data.message || 'Los permisos se actualizaron correctamente'
                         });
+                        await verificarPermisosEnServidor();
                     } catch (err) {
                         console.error('Error al guardar permisos:', err);
                         await Swal.fire({

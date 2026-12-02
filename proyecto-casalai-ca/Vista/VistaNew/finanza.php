@@ -30,6 +30,7 @@ $titulo_pagina = 'Gestión de Ingresos y Egresos';
 // Iniciar el buffer de contenido
 ob_start();
 ?>
+<link rel="stylesheet" href="assets/styles/cards.css?v=<?php echo filemtime(__DIR__ . '/../../assets/styles/cards.css'); ?>">
 
             <!-- Filtros de Reporte -->
             <div class="filters-section">

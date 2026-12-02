@@ -19,6 +19,7 @@ if (!isset($_SESSION['id_usuario'])) {
 
 // Load permissions using Composer autoload
 $id_rol = isset($_SESSION['id_rol']) ? $_SESSION['id_rol'] : null;
+$permisosUsuarioEntrar = [];
 try {
     $permisos = new Permisos();
     $permisosUsuarioEntrar = $permisos->getPermisosPorRolModulo();
@@ -323,6 +324,9 @@ function getordendespacho() {
 $pagina = "ordendespacho";
 $vistaNueva = "Vista/VistaNew/" . $pagina . ".php";
 $vistaLegacy = "Vista/OrdenDespacho.php";
+$puedeConsultarOrdenes = (int)$id_rol === 6 ||
+    (($permisosUsuarioEntrar[$id_rol][14]['consultar'] ?? false) === true) ||
+    (($permisosUsuario['consultar'] ?? false) === true);
 
 if (is_file($vistaNueva) || is_file($vistaLegacy)) {
     if (!defined('SKIP_SIDE_EFFECTS')) {
@@ -333,12 +337,12 @@ if (is_file($vistaNueva) || is_file($vistaLegacy)) {
             error_log("Error registrando bitácora: " . $e->getMessage());
         }
     }
-    $ordendespacho = getordendespacho();
+    $ordendespacho = $puedeConsultarOrdenes ? getordendespacho() : [];
     if (is_file($vistaNueva)) {
         require_once($vistaNueva);
     } else {
         $ordenModel = new OrdenDespacho();
-        $facturas = $ordenModel->obtenerFacturasDisponibles();
+        $facturas = $puedeConsultarOrdenes ? $ordenModel->obtenerFacturasDisponibles() : [];
         require_once($vistaLegacy);
     }
 } else {

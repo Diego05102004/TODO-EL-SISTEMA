@@ -30,6 +30,7 @@ $titulo_pagina = 'Gestión de Roles';
 // Iniciar el buffer de contenido
 ob_start();
 ?>
+<link rel="stylesheet" href="assets/styles/cards.css?v=<?php echo filemtime(__DIR__ . '/../../assets/styles/cards.css'); ?>">
 
             <!-- Summary Cards para Roles -->
             <div class="summary-cards">

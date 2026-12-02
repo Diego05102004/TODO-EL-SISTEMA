@@ -6,12 +6,13 @@ $payload = Auth::requireAuth();
 $idRol = $_SESSION['id_rol']; // o el rol actual del usuario
 $idModulo = 21;
 
-$tienePermisoConsultar = (isset($permisosUsuarioEntrar[$idRol][$idModulo]['consultar']) && $permisosUsuarioEntrar[$idRol][$idModulo]['consultar'] === true);
-if (!$tienePermisoConsultar && isset($permisosUsuario['consultar']) && $permisosUsuario['consultar'] === true) {
-    $tienePermisoConsultar = true;
+$tienePermisoIngresar = (isset($permisosUsuarioEntrar[$idRol][$idModulo]['ingresar']) && $permisosUsuarioEntrar[$idRol][$idModulo]['ingresar'] === true);
+if (!$tienePermisoIngresar && isset($permisosUsuario['ingresar']) && $permisosUsuario['ingresar'] === true) {
+    $tienePermisoIngresar = true;
 }
+$tienePermisoConsultar = ($permisosUsuario['consultar'] ?? false) === true;
 
-if ($tienePermisoConsultar || $_SESSION['nombre_rol'] == 'SuperUsuario') { ?>
+if ($tienePermisoIngresar || $_SESSION['nombre_rol'] == 'SuperUsuario') { ?>
 <?php
 $pagina_actual = 'comprafisica';
 $titulo_pagina = 'Gestionar Ventas Presenciales';
@@ -401,8 +402,14 @@ ob_start();
         </div>
     </div>
 
+    <?php if (!$tienePermisoConsultar): ?>
+    <div id="mensaje-permiso" role="status" style="color: #b02a37; text-align: center; margin: 20px 0;">
+        No tienes permiso para consultar las ventas presenciales.
+    </div>
+    <?php endif; ?>
+
     <!-- Tabla de Ventas Presenciales -->
-    <table id="tablaConsultas" class="table-info" data-datatable data-page-length="10" data-datatable-order='[[0, "desc"]]' data-datatable-no-order="3" data-datatable-no-search="3">
+    <table id="tablaConsultas" class="table-info" data-datatable data-page-length="10" data-datatable-order='[[0, "desc"]]' data-datatable-no-order="3" data-datatable-no-search="3" <?= $tienePermisoConsultar ? '' : 'hidden' ?>>
         <thead>
             <tr>
                 <th>FECHA</th>
@@ -411,6 +418,8 @@ ob_start();
                 <th>Acción</th>
             </tr>
         </thead>
+        <tbody>
+            <?php if ($tienePermisoConsultar && !empty($compras)): ?>
         <?php
             foreach ($compras as &$compra) {
                 $compra['productos'] = !empty($compra['productos'])
@@ -422,8 +431,6 @@ ob_start();
             }
             unset($compra);
         ?>
-        <tbody>
-            <?php if (!empty($compras)): ?>
                 <?php foreach ($compras as $compra): ?>
                     <?php
                         $montoTotalUsd = (float)($compra['total_usd'] ?? 0);

@@ -65,8 +65,15 @@ sort($rolesUsuarios, SORT_NATURAL | SORT_FLAG_CASE);
 <script defer src="assets/javascript/usuario.js?v=<?php echo filemtime(__DIR__ . '/../../assets/javascript/usuario.js'); ?>"></script>
 <link rel="stylesheet" href="assets/styles/cards.css?v=<?php echo filemtime(__DIR__ . '/../../assets/styles/cards.css'); ?>">
 
+<div id="userPermissionConfig" hidden
+    data-ingresar="<?= $puedeIngresarUsuarios ? 'true' : 'false' ?>"
+    data-consultar="<?= $puedeConsultarUsuarios ? 'true' : 'false' ?>"
+    data-incluir="<?= $puedeIncluirUsuarios ? 'true' : 'false' ?>"
+    data-modificar="<?= $puedeModificarUsuarios ? 'true' : 'false' ?>"
+    data-eliminar="<?= $puedeEliminarUsuarios ? 'true' : 'false' ?>"></div>
+
 <!-- Summary Cards para Usuarios -->
-<div class="summary-cards">
+<div class="summary-cards" id="userSummaryCards" <?= $puedeConsultarUsuarios ? '' : 'hidden' ?>>
     <div class="summary-card sales">
         <div class="card-icon"><i class="fas fa-users"></i></div>
         <div class="card-content">
@@ -113,10 +120,10 @@ sort($rolesUsuarios, SORT_NATURAL | SORT_FLAG_CASE);
 </div>
 
 <!-- Usuarios Section -->
-<div class="table-section">
+<div class="table-section" id="userTableSection">
     <div class="section-header">
         <h2>Listar Usuarios</h2>
-        <div class="filters-section">
+        <div class="filters-section" <?= $puedeConsultarUsuarios ? '' : 'hidden' ?>>
             <div class="filter-options">
                 <select id="roleFilter" class="select-filter" onchange="filterByRole()">
                     <option value="">Todos los roles</option>
@@ -139,14 +146,18 @@ sort($rolesUsuarios, SORT_NATURAL | SORT_FLAG_CASE);
             <button class="btn-table-superior btn-ayuda" title="Visualizar Ayuda">
                 <img src="assets/img/info-ayuda.svg">
             </button>
-            <button class="btn-table-superior btn-incluir" title="Incluir Usuarios" onclick="openModal('agregar')">
+            <button class="btn-table-superior btn-incluir" title="Incluir Usuarios" onclick="openModal('agregar')" <?= $puedeIncluirUsuarios ? '' : 'hidden' ?>>
                 <img src="assets/img/plus.svg">
             </button>
         </div>
     </div>
 
+    <div id="userPermissionMessage" role="status" style="color:#b02a37;text-align:center;margin:20px 0;" <?= $puedeConsultarUsuarios ? 'hidden' : '' ?>>
+        No tienes permiso para consultar los usuarios.
+    </div>
+
     <!-- Tabla de Usuarios -->
-    <table class="table-info" data-datatable data-page-length="10" data-datatable-order='[[0, "desc"]]' data-datatable-no-order="4" data-datatable-no-search="4">
+    <table class="table-info" data-datatable data-page-length="10" data-datatable-order='[[0, "desc"]]' data-datatable-no-order="4" data-datatable-no-search="4" <?= $puedeConsultarUsuarios ? '' : 'hidden' ?>>
         <thead>
             <tr>
                 <th>Usuario</th>
@@ -180,6 +191,7 @@ sort($rolesUsuarios, SORT_NATURAL | SORT_FLAG_CASE);
                                 <?php if (strtolower($usuario['nombre_rol'] ?? '') !== 'superusuario'): ?>
                                 data-user-action="status"
                                 title="Cambiar Estado"
+                                <?= $puedeModificarUsuarios ? '' : 'hidden' ?>
                                 <?php endif; ?>
                                 <?php if (strtolower($usuario['nombre_rol'] ?? '') === 'superusuario'): ?>
                                 style="cursor: not-allowed; opacity: 0.6;"
@@ -191,17 +203,20 @@ sort($rolesUsuarios, SORT_NATURAL | SORT_FLAG_CASE);
                         <?php if (strtolower($usuario['nombre_rol'] ?? '') !== 'superusuario'): ?>
                             <button class="btn-action btn-detallar" 
                                 title="Detallar Usuario"
-                                data-user-action="details">
+                                data-user-action="details"
+                                <?= $puedeConsultarUsuarios ? '' : 'hidden' ?>>
                                 <img src="assets/img/eye.svg">
                             </button>
                             <button class="btn-action btn-modificar"
                                 title="Modificar Usuario"
-                                data-user-action="edit">
+                                data-user-action="edit"
+                                <?= $puedeModificarUsuarios ? '' : 'hidden' ?>>
                                 <img src="assets/img/pencil.svg">
                             </button>
                             <button class="btn-action btn-eliminar" 
                                 title="Eliminar Usuario"
-                                data-user-action="delete">
+                                data-user-action="delete"
+                                <?= $puedeEliminarUsuarios ? '' : 'hidden' ?>>
                                 <img src="assets/img/circle-x.svg">
                             </button>
                         <?php else: ?>

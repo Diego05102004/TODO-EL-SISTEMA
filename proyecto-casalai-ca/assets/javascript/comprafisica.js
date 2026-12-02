@@ -1067,6 +1067,9 @@ $(document).ready(function () {
         ];
 
         const tableElement = document.getElementById('tablaConsultas');
+        if (tableElement && tableElement.hidden) {
+            return;
+        }
         if (!tableElement || !tableElement.tBodies[0]) {
             throw new Error('No se encontró la tabla de ventas presenciales.');
         }
@@ -1095,21 +1098,49 @@ $(document).ready(function () {
     window.agregarFilaVenta = agregarFilaVenta;
 
     // Función para verificar permisos en tiempo real
+    let accesoRevocadoPorPermisos = false;
+    let intervaloPermisosTiempoReal = null;
+
+    function bloquearVistaPorPermisoIngresar() {
+        if (accesoRevocadoPorPermisos) {
+            return;
+        }
+
+        accesoRevocadoPorPermisos = true;
+        if (intervaloPermisosTiempoReal !== null) {
+            clearInterval(intervaloPermisosTiempoReal);
+        }
+
+        Swal.fire({
+            icon: 'warning',
+            title: 'Acceso revocado',
+            text: 'Ya no tienes permiso para ingresar a esta vista. Serás redirigido al panel principal.',
+            allowOutsideClick: false,
+            allowEscapeKey: false,
+            confirmButtonText: 'Ir al panel'
+        }).then(function () {
+            window.location.replace('?pagina=dashboard');
+        });
+    }
+
     function verificarPermisosEnTiempoRealRecepcion() {
         var datos = new FormData();
         datos.append("accion", "permisos_tiempo_real");
         enviarAjax(datos, function (permisos) {
+            if (permisos.ingresar !== true) {
+                bloquearVistaPorPermisoIngresar();
+                return;
+            }
+
             if (!permisos.consultar) {
-                $("#tablaConsultas").hide();
-                $(".space-btn-incluir").hide();
+                $("#tablaConsultas").prop("hidden", true);
                 if ($("#mensaje-permiso").length === 0) {
-                    $(".contenedor-tabla").prepend(
-                        '<div id="mensaje-permiso" style="color:red; text-align:center; margin:20px 0;">No tiene permiso para consultar los registros.</div>'
+                    $(".table-section").prepend(
+                        '<div id="mensaje-permiso" role="status" style="color:#b02a37; text-align:center; margin:20px 0;">No tienes permiso para consultar las ventas presenciales.</div>'
                     );
                 }
-                return;
             } else {
-                $("#tablaConsultas").show();
+                $("#tablaConsultas").prop("hidden", false);
                 $(".space-btn-incluir-comprafisica").show();
                 $("#mensaje-permiso").remove();
             }
@@ -1171,7 +1202,7 @@ $(document).ready(function () {
 
     // Verificar permisos al cargar y cada 10 segundos
     verificarPermisosEnTiempoRealRecepcion();
-    setInterval(verificarPermisosEnTiempoRealRecepcion, 10000);
+    intervaloPermisosTiempoReal = setInterval(verificarPermisosEnTiempoRealRecepcion, 10000);
 
     // Calcular cambio para efectivo
     $(document).on('input', '#monto_efectivo', function() {
@@ -1315,6 +1346,11 @@ $(document).ready(function () {
 
     // Función para cargar productos
     function carga_productos() {
+        const tablaConsultas = document.getElementById('tablaConsultas');
+        if (tablaConsultas && tablaConsultas.hidden) {
+            return;
+        }
+
         var datos = new FormData();
         datos.append("accion", "listado");
         enviaAjax(datos);

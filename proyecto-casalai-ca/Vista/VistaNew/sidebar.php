@@ -6,14 +6,29 @@ use Usuario\ProyectoCasalaiCa\Modelo\Clases\Carrito;
 $id_rol = $_SESSION['id_rol'] ?? 0;
 $nombre_rol = $_SESSION['nombre_rol'] ?? '';
 $id_usuario = $_SESSION['id_usuario'] ?? 0;
+$esRolRespaldoPermitido = in_array(
+    strtolower(trim((string)$nombre_rol)),
+    ['administrador', 'superusuario'],
+    true
+);
 
 $permisosObj = new Permisos();
 $carritoObj = new Carrito();
+$matrizPermisos = $permisosObj->getPermisosPorRolModulo();
+$permisosRolActual = $matrizPermisos[$id_rol] ?? [];
+ksort($permisosRolActual);
+foreach ($permisosRolActual as &$permisosModulo) {
+    if (is_array($permisosModulo)) {
+        ksort($permisosModulo);
+    }
+}
+unset($permisosModulo);
+$permisosJson = json_encode($permisosRolActual, JSON_UNESCAPED_UNICODE);
+$hashPermisos = hash('sha256', $permisosJson === false ? '' : $permisosJson);
 
 // Definir módulos con sus rutas correspondientes
 $modulos = [
     'Usuario' => ['gestionarusuario', '?pagina=usuario'],
-    'Permisos' => ['reporteperfil', '?pagina=reporteUsuario'],
     'Recepcion' => ['gestionarrecepcion', '?pagina=recepcion'],
     'Inventario' => ['reporteinventario', '?pagina=reporteInventario'],
     'Marcas' => ['gestionarmarcas', '?pagina=marca'],
@@ -41,22 +56,53 @@ $modulos = [
     'Compra Fisica' => ['gestionarcomprafisica', '?pagina=comprafisica'],
 ];
 
+$modulosReporte = [
+    'ReporteUsuario' => 1,
+    'Inventario' => 2,
+    'ReporteProductos' => 6,
+    'ReporteProveedores' => 8,
+    'ReporteClientes' => 9,
+    'ReporteVentas' => 3,
+    'Finanzas' => 15,
+];
+
+$nombresModulosBD = [
+    'CuentasBancarias' => 'Cuentas bancarias',
+    'IngresosEgresos' => 'Finanzas',
+    'Backup' => 'Respaldo',
+];
+
 // Verificar permisos para cada módulo
 $permisosConsulta = [];
-if ($nombre_rol === 'SuperUsuario') {
+if ($nombre_rol === 'SuperUsuario' || (int) $id_rol === 6) {
     foreach ($modulos as $moduloBD => $info) {
         $permisosConsulta[$moduloBD] = true;
     }
+    foreach ($modulosReporte as $moduloMenu => $idModulo) {
+        $permisosConsulta[$moduloMenu] = true;
+    }
 } else {
     foreach ($modulos as $moduloBD => $info) {
-        $permisosModulo = $permisosObj->getPermisosUsuarioModulo($id_rol, $moduloBD);
-        $accionMenu = $moduloBD === 'Ordenes de despacho' ? 'consultar' : 'ingresar';
-        $permisosConsulta[$moduloBD] = $permisosModulo[$accionMenu] ?? false;
+        if (isset($modulosReporte[$moduloBD])) {
+            continue;
+        }
+        $nombreModuloBD = $nombresModulosBD[$moduloBD] ?? $moduloBD;
+        $permisosModulo = $permisosObj->getPermisosUsuarioModulo($id_rol, $nombreModuloBD);
+        $permisosConsulta[$moduloBD] = $permisosModulo['ingresar'] ?? false;
+    }
+    foreach ($modulosReporte as $moduloMenu => $idModulo) {
+        $permisosConsulta[$moduloMenu] =
+            ($permisosRolActual[$idModulo]['generar reporte'] ?? false) === true;
     }
 }
+$puedeGestionarBackup = $esRolRespaldoPermitido
+    && (($permisosConsulta['Backup'] ?? false) === true);
 ?>
 <!-- Sidebar Navigation -->
-<aside class="sidebar" style="background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);">
+<aside class="sidebar"
+    data-current-page="<?= htmlspecialchars((string)($pagina_actual ?? ''), ENT_QUOTES, 'UTF-8') ?>"
+    data-permissions-hash="<?= htmlspecialchars($hashPermisos, ENT_QUOTES, 'UTF-8') ?>"
+    style="background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);">
     <div class="sidebar-header">
         <div class="logo">
             <img src="assets/img/LOGO.png" alt="CasaLai Logo">
@@ -66,7 +112,7 @@ if ($nombre_rol === 'SuperUsuario') {
     
     <nav class="sidebar-nav">
         <!-- Administrar Perfiles -->
-        <?php if ($permisosConsulta['Usuario'] ?? false || $permisosConsulta['Permisos'] ?? false): ?>
+        <?php if (($permisosConsulta['Usuario'] ?? false) || ($permisosConsulta['ReporteUsuario'] ?? false)): ?>
         <div class="nav-item">
             <a href="#" class="nav-link accordion-toggle" data-target="perfiles-menu">
                 <span class="nav-icon"><i class="fas fa-users-cog"></i></span>
@@ -80,7 +126,7 @@ if ($nombre_rol === 'SuperUsuario') {
                     <span class="nav-text">Gestionar Usuarios</span>
                 </a>
                 <?php endif; ?>
-                <?php if ($permisosConsulta['Permisos'] ?? false): ?>
+                <?php if ($permisosConsulta['ReporteUsuario'] ?? false): ?>
                 <a href="?pagina=reporteUsuario" class="nav-link <?php echo ($pagina_actual ?? '') === 'reporteUsuario' ? 'active' : ''; ?>">
                     <span class="nav-icon"><i class="fas fa-chevron-right"></i></span>
                     <span class="nav-text">Generar Reporte de Usuarios</span>
@@ -91,7 +137,7 @@ if ($nombre_rol === 'SuperUsuario') {
         <?php endif; ?>
 
         <!-- Administrar Inventario -->
-        <?php if ($permisosConsulta['Recepcion'] ?? false || $permisosConsulta['Inventario'] ?? false): ?>
+        <?php if (($permisosConsulta['Recepcion'] ?? false) || ($permisosConsulta['Inventario'] ?? false)): ?>
         <div class="nav-item">
             <a href="#" class="nav-link accordion-toggle" data-target="inventario-menu">
                 <span class="nav-icon"><i class="fas fa-boxes"></i></span>
@@ -116,7 +162,7 @@ if ($nombre_rol === 'SuperUsuario') {
         <?php endif; ?>
 
         <!-- Administrar Productos -->
-        <?php if ($permisosConsulta['Marcas'] ?? false || $permisosConsulta['Modelos'] ?? false || $permisosConsulta['Productos'] ?? false || $permisosConsulta['Categorias'] ?? false || $permisosConsulta['ReporteProductos'] ?? false): ?>
+        <?php if (($permisosConsulta['Marcas'] ?? false) || ($permisosConsulta['Modelos'] ?? false) || ($permisosConsulta['Productos'] ?? false) || ($permisosConsulta['Categorias'] ?? false) || ($permisosConsulta['ReporteProductos'] ?? false)): ?>
         <div class="nav-item">
             <a href="#" class="nav-link accordion-toggle" data-target="productos-menu">
                 <span class="nav-icon"><i class="fas fa-box"></i></span>
@@ -159,7 +205,7 @@ if ($nombre_rol === 'SuperUsuario') {
         <?php endif; ?>
 
         <!-- Administrar Proveedores -->
-        <?php if ($permisosConsulta['Proveedores'] ?? false || $permisosConsulta['ReporteProveedores'] ?? false): ?>
+        <?php if (($permisosConsulta['Proveedores'] ?? false) || ($permisosConsulta['ReporteProveedores'] ?? false)): ?>
         <div class="nav-item">
             <a href="#" class="nav-link accordion-toggle" data-target="proveedores-menu">
                 <span class="nav-icon"><i class="fas fa-truck"></i></span>
@@ -184,7 +230,7 @@ if ($nombre_rol === 'SuperUsuario') {
         <?php endif; ?>
 
         <!-- Administrar Clientes -->
-        <?php if ($permisosConsulta['Clientes'] ?? false || $permisosConsulta['ReporteClientes'] ?? false): ?>
+        <?php if (($permisosConsulta['Clientes'] ?? false) || ($permisosConsulta['ReporteClientes'] ?? false)): ?>
         <div class="nav-item">
             <a href="#" class="nav-link accordion-toggle" data-target="clientes-menu">
                 <span class="nav-icon"><i class="fas fa-users"></i></span>
@@ -209,7 +255,7 @@ if ($nombre_rol === 'SuperUsuario') {
         <?php endif; ?>
 
         <!-- Administrar Ventas -->
-        <?php if ($permisosConsulta['Catalogo'] ?? false || $permisosConsulta['Pedidos'] ?? false || $permisosConsulta['Despacho'] ?? false || $permisosConsulta['Ordenes de despacho'] ?? false || $permisosConsulta['ReporteVentas'] ?? false): ?>
+        <?php if (($permisosConsulta['Catalogo'] ?? false) || ($permisosConsulta['Compra Fisica'] ?? false) || ($permisosConsulta['Pasarela'] ?? false) || ($permisosConsulta['Pedidos'] ?? false) || ($permisosConsulta['Despacho'] ?? false) || ($permisosConsulta['Ordenes de despacho'] ?? false) || ($permisosConsulta['ReporteVentas'] ?? false)): ?>
         <div class="nav-item">
             <a href="#" class="nav-link accordion-toggle" data-target="ventas-menu">
                 <span class="nav-icon"><i class="fas fa-shopping-cart"></i></span>
@@ -267,7 +313,7 @@ if ($nombre_rol === 'SuperUsuario') {
         <?php endif; ?>
 
         <!-- Administrar Finanzas -->
-        <?php if ($permisosConsulta['CuentasBancarias'] ?? false || $permisosConsulta['IngresosEgresos'] ?? false || $permisosConsulta['Finanzas'] ?? false): ?>
+        <?php if (($permisosConsulta['CuentasBancarias'] ?? false) || ($permisosConsulta['IngresosEgresos'] ?? false) || ($permisosConsulta['Finanzas'] ?? false)): ?>
         <div class="nav-item">
             <a href="#" class="nav-link accordion-toggle" data-target="finanzas-menu">
                 <span class="nav-icon"><i class="fas fa-dollar-sign"></i></span>
@@ -298,7 +344,7 @@ if ($nombre_rol === 'SuperUsuario') {
         <?php endif; ?>
 
         <!-- Administrar Seguridad -->
-        <?php if ($permisosConsulta['Permisos'] ?? false || $permisosConsulta['Roles'] ?? false || $permisosConsulta['Bitacora'] ?? false || $permisosConsulta['Backup'] ?? false): ?>
+        <?php if (($permisosConsulta['Permisos'] ?? false) || ($permisosConsulta['Roles'] ?? false) || ($permisosConsulta['Bitacora'] ?? false) || $puedeGestionarBackup): ?>
         <div class="nav-item">
             <a href="#" class="nav-link accordion-toggle" data-target="seguridad-menu">
                 <span class="nav-icon"><i class="fas fa-shield-alt"></i></span>
@@ -324,7 +370,7 @@ if ($nombre_rol === 'SuperUsuario') {
                     <span class="nav-text">Gestionar Bitácora</span>
                 </a>
                 <?php endif; ?>
-                <?php if ($permisosConsulta['Backup'] ?? false): ?>
+                <?php if ($puedeGestionarBackup): ?>
                 <a href="?pagina=backup" class="nav-link <?php echo ($pagina_actual ?? '') === 'backup' ? 'active' : ''; ?>">
                     <span class="nav-icon"><i class="fas fa-chevron-right"></i></span>
                     <span class="nav-text">Gestionar Backup</span>
@@ -401,47 +447,132 @@ if ($nombre_rol === 'SuperUsuario') {
 </style>
 
 <script>
-    // Funcionalidad del Acordeón
-    document.addEventListener('DOMContentLoaded', function() {
-        const accordionToggles = document.querySelectorAll('.accordion-toggle');
-        
-        accordionToggles.forEach(toggle => {
-            toggle.addEventListener('click', function(e) {
-                e.preventDefault();
-                
-                const targetId = this.getAttribute('data-target');
-                const submenu = document.getElementById(targetId);
-                
-                if (submenu) {
-                    // Cerrar otros submenús
-                    document.querySelectorAll('.nav-submenu').forEach(sm => {
-                        if (sm.id !== targetId) {
-                            sm.classList.remove('show');
-                        }
-                    });
-                    
-                    document.querySelectorAll('.accordion-toggle').forEach(at => {
-                        if (at !== this) {
-                            at.classList.remove('active');
-                        }
-                    });
-                    
-                    // Toggle el submenu actual
-                    submenu.classList.toggle('show');
-                    this.classList.toggle('active');
-                }
-            });
-        });
-        
-        // Abrir el submenú activo por defecto
-        const activeLink = document.querySelector('.nav-submenu .nav-link.active');
-        if (activeLink) {
+    (function () {
+        let permissionPollTimer = null;
+        let permissionRequestPending = false;
+        let pageAccessRevoked = false;
+
+        function openActiveSubmenu() {
+            const activeLink = document.querySelector('.sidebar .nav-submenu .nav-link.active');
+            if (!activeLink) return;
             const submenu = activeLink.closest('.nav-submenu');
-            const toggle = submenu.previousElementSibling;
+            const toggle = submenu && submenu.previousElementSibling;
             if (toggle && toggle.classList.contains('accordion-toggle')) {
                 submenu.classList.add('show');
                 toggle.classList.add('active');
             }
         }
-    });
+
+        function lockRevokedPageAccess(permission) {
+            if (pageAccessRevoked) return;
+            pageAccessRevoked = true;
+            if (permissionPollTimer !== null) {
+                window.clearInterval(permissionPollTimer);
+            }
+            const text = permission === 'generar reporte'
+                ? 'Ya no tienes permiso para generar este reporte. Serás redirigido al panel principal.'
+                : 'Ya no tienes permiso para ingresar a esta vista. Serás redirigido al panel principal.';
+            const redirectToDashboard = function () {
+                window.location.replace('?pagina=dashboard');
+            };
+            if (window.Swal && typeof window.Swal.fire === 'function') {
+                window.Swal.fire({
+                    icon: 'warning',
+                    title: 'Acceso revocado',
+                    text: text,
+                    allowOutsideClick: false,
+                    allowEscapeKey: false,
+                    confirmButtonText: 'Ir al panel'
+                }).then(redirectToDashboard);
+            } else {
+                window.alert(text);
+                redirectToDashboard();
+            }
+        }
+
+        async function refreshPermissionMenu() {
+            const sidebar = document.querySelector('.sidebar');
+            if (!sidebar || permissionRequestPending || pageAccessRevoked) return;
+
+            permissionRequestPending = true;
+            const data = new FormData();
+            data.append('accion', 'permisos_sidebar');
+            data.append('hash', sidebar.dataset.permissionsHash || '');
+            data.append('pagina_actual', sidebar.dataset.currentPage || '');
+
+            try {
+                const response = await fetch('?pagina=usuario', {
+                    method: 'POST',
+                    body: data,
+                    credentials: 'same-origin',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                });
+                let result;
+                try {
+                    result = await response.json();
+                } catch (error) {
+                    throw new Error('El servidor devolvió una respuesta inválida al verificar el menú.');
+                }
+                if (!response.ok || !result || typeof result.hash !== 'string') {
+                    throw new Error((result && result.message) || 'No se pudieron verificar los permisos del menú.');
+                }
+
+                if (result.paginaAutorizada === false) {
+                    lockRevokedPageAccess(result.permisoRequerido);
+                    return;
+                }
+                if (result.paginaAutorizada !== null &&
+                    typeof result.paginaAutorizada !== 'boolean') {
+                    throw new Error('El servidor devolvió un estado de acceso inválido.');
+                }
+
+                if (typeof result.sidebarHtml === 'string' && result.sidebarHtml !== '') {
+                    const parsedSidebar = new DOMParser().parseFromString(result.sidebarHtml, 'text/html');
+                    const updatedSidebar = parsedSidebar.querySelector('.sidebar');
+                    if (!updatedSidebar) {
+                        throw new Error('No se pudo actualizar la navegación del sistema.');
+                    }
+                    sidebar.replaceWith(document.importNode(updatedSidebar, true));
+                    openActiveSubmenu();
+                } else {
+                    sidebar.dataset.permissionsHash = result.hash;
+                }
+            } catch (error) {
+                console.error('Error al actualizar los permisos del menú:', error);
+            } finally {
+                permissionRequestPending = false;
+            }
+        }
+
+        document.addEventListener('click', function (event) {
+            const toggle = event.target.closest('.sidebar .accordion-toggle');
+            if (!toggle) return;
+            event.preventDefault();
+
+            const targetId = toggle.getAttribute('data-target');
+            const submenu = document.getElementById(targetId);
+            if (!submenu) return;
+
+            document.querySelectorAll('.sidebar .nav-submenu').forEach(function (item) {
+                if (item.id !== targetId) item.classList.remove('show');
+            });
+            document.querySelectorAll('.sidebar .accordion-toggle').forEach(function (item) {
+                if (item !== toggle) item.classList.remove('active');
+            });
+            submenu.classList.toggle('show');
+            toggle.classList.toggle('active');
+        });
+
+        function initializeSidebar() {
+            openActiveSubmenu();
+            refreshPermissionMenu();
+            permissionPollTimer = window.setInterval(refreshPermissionMenu, 10000);
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initializeSidebar, { once: true });
+        } else {
+            initializeSidebar();
+        }
+    })();
 </script>

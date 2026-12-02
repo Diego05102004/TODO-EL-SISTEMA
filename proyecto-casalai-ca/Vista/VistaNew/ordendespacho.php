@@ -22,12 +22,16 @@ if (!Auth::validateToken() && isset($_SESSION['id_usuario'], $_SESSION['nombre_r
 
 $idRol = $_SESSION['id_rol'] ?? 0;
 $esSuperUsuario = ($_SESSION['nombre_rol'] ?? '') === 'SuperUsuario';
+$tienePermisoIngresar =
+    $esSuperUsuario ||
+    (($permisosUsuarioEntrar[$idRol][14]['ingresar'] ?? false) === true) ||
+    (($permisosUsuario['ingresar'] ?? false) === true);
 $tienePermisoConsultar =
     $esSuperUsuario ||
     (($permisosUsuarioEntrar[$idRol][14]['consultar'] ?? false) === true) ||
     (($permisosUsuario['consultar'] ?? false) === true);
 
-if (!$tienePermisoConsultar) {
+if (!$tienePermisoIngresar) {
     header('Location: ?pagina=acceso-denegado');
     exit;
 }
@@ -54,12 +58,16 @@ $porcentaje_completados = $total_ordenes > 0 ? round(($ordenes_completadas / $to
 ?>
 
 <script src="assets/public/js/jquery-3.7.1.min.js"></script>
+<?php if ($tienePermisoConsultar): ?>
 <script src="assets/javascript/datatable.js"></script>
 <script defer src="assets/javascript/ordendespacho.js?v=<?php echo filemtime(__DIR__ . '/../../assets/javascript/ordendespacho.js'); ?>"></script>
+<?php endif; ?>
 <link rel="stylesheet" href="assets/styles/cards.css?v=<?php echo filemtime(__DIR__ . '/../../assets/styles/cards.css'); ?>">
+<style>[hidden] { display: none !important; }</style>
 
+<p role="status" <?php echo $tienePermisoConsultar ? 'hidden' : ''; ?>>Tienes acceso a esta vista, pero no tienes permiso para consultar las órdenes de despacho.</p>
 <!-- Summary Cards para Despachos -->
-<div class="summary-cards">
+<div class="summary-cards" <?php echo $tienePermisoConsultar ? '' : 'hidden'; ?>>
     <div class="summary-card sales" data-summary-card="total" data-status-filter="">
         <div class="card-icon"><i class="fas fa-box"></i></div>
         <div class="card-content">
@@ -106,7 +114,7 @@ $porcentaje_completados = $total_ordenes > 0 ? round(($ordenes_completadas / $to
 </div>
 
 <!-- Usuarios Section -->
-<div class="table-section">
+<div class="table-section" <?php echo $tienePermisoConsultar ? '' : 'hidden'; ?>>
     <div class="section-header">
         <h2>Listar Ordenes de Despacho</h2>
         <div class="filters-section">
@@ -137,12 +145,7 @@ $porcentaje_completados = $total_ordenes > 0 ? round(($ordenes_completadas / $to
             </tr>
         </thead>
         <tbody>
-            <?php if (empty($ordenes)): ?>
-                <tr>
-                    <td colspan="6" class="text-center">No hay ordenes de despacho registradas.</td>
-                </tr>
-            <?php else: ?>
-                <?php foreach ($ordenes as $orden): ?>
+            <?php foreach ($ordenes as $orden): ?>
                     <?php
                     $fechaRaw = (string)($orden['fecha_despacho'] ?? '');
                     $fechaTimestamp = strtotime($fechaRaw);
@@ -223,8 +226,7 @@ $porcentaje_completados = $total_ordenes > 0 ? round(($ordenes_completadas / $to
                             <?php endif; ?>
                         </td>
                     </tr>
-                <?php endforeach; ?>
-            <?php endif; ?>
+            <?php endforeach; ?>
         </tbody>
     </table>
 </div>

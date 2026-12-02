@@ -7,6 +7,7 @@ use Usuario\ProyectoCasalaiCa\Modelo\Clases\Usuarios;
 use Usuario\ProyectoCasalaiCa\Modelo\Clases\Rol;
 use Usuario\ProyectoCasalaiCa\Modelo\Clases\Permisos;
 use Usuario\ProyectoCasalaiCa\Modelo\Clases\Bitacora;
+use Usuario\ProyectoCasalaiCa\Modelo\Clases\PermissionGuard;
 define('MODULO_USUARIO', "Usuario");
 
 if (!isset($_SESSION['id_usuario'])) {
@@ -19,21 +20,84 @@ $id_rol = $_SESSION['id_rol']; // Asegúrate de tener este dato en sesión
 $permisos = new Permisos();
 $permisosUsuarioEntrar = $permisos->getPermisosPorRolModulo();
 $permisosUsuario = $permisos->getPermisosUsuarioModulo($id_rol, strtolower('usuario'));
+$puedeIngresarUsuarios = ($permisosUsuario['ingresar'] ?? false) === true;
+$puedeConsultarUsuarios = ($permisosUsuario['consultar'] ?? false) === true;
+$puedeIncluirUsuarios = ($permisosUsuario['incluir'] ?? false) === true;
+$puedeModificarUsuarios = ($permisosUsuario['modificar'] ?? false) === true;
+$puedeEliminarUsuarios = ($permisosUsuario['eliminar'] ?? false) === true;
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $id_usuario_accion = $_SESSION['id_usuario'] ?? null; // Usuario que realiza la acción
-    error_log('DEBUG_USUARIO_POST: ' . json_encode([
-        'accion' => $_POST['accion'] ?? null,
-        'id_usuario_sesion' => $_SESSION['id_usuario'] ?? null
-    ]));
-    
     if (isset($_POST['accion'])) {
         $accion = $_POST['accion'];
     } else {
         $accion = '';
     }
+    if ($accion !== 'permisos_sidebar') {
+        error_log('DEBUG_USUARIO_POST: ' . json_encode([
+            'accion' => $accion,
+            'id_usuario_sesion' => $_SESSION['id_usuario'] ?? null
+        ]));
+    }
 
     switch ($accion) {
+        case 'permisos_sidebar':
+            header('Content-Type: application/json; charset=utf-8');
+            $permisosRolActual = $permisosUsuarioEntrar[$id_rol] ?? [];
+            ksort($permisosRolActual);
+            foreach ($permisosRolActual as &$permisosModulo) {
+                if (is_array($permisosModulo)) {
+                    ksort($permisosModulo);
+                }
+            }
+            unset($permisosModulo);
+
+            $permisosJson = json_encode($permisosRolActual, JSON_UNESCAPED_UNICODE);
+            $hashPermisos = hash('sha256', $permisosJson === false ? '' : $permisosJson);
+            $paginaActual = $_POST['pagina_actual'] ?? '';
+            if (!is_string($paginaActual) || !preg_match('/^[a-zA-Z0-9_-]*$/', $paginaActual)) {
+                $paginaActual = '';
+            }
+
+            $idModuloReporte = PermissionGuard::getReportModuleId($paginaActual);
+            $modulePermissionKey = PermissionGuard::getModulePermissionKey($paginaActual);
+            $paginaAutorizada = null;
+            $permisoRequerido = null;
+
+            if ($idModuloReporte !== null) {
+                $permisoRequerido = 'generar reporte';
+                $paginaAutorizada = (int) $id_rol === 6 ||
+                    ($permisosRolActual[$idModuloReporte]['generar reporte'] ?? false) === true;
+            } elseif ($modulePermissionKey !== null) {
+                $permisoRequerido = 'ingresar';
+                if (\is_int($modulePermissionKey)) {
+                    $paginaAutorizada = (int) $id_rol === 6 ||
+                        ($permisosRolActual[$modulePermissionKey]['ingresar'] ?? false) === true;
+                } else {
+                    $permisosModuloActual = $permisos->getPermisosUsuarioModulo($id_rol, $modulePermissionKey);
+                    $paginaAutorizada = (int) $id_rol === 6 ||
+                        ($permisosModuloActual['ingresar'] ?? false) === true;
+                }
+            }
+
+            $hashCliente = $_POST['hash'] ?? '';
+            $respuesta = [
+                'hash' => $hashPermisos,
+                'paginaAutorizada' => $paginaAutorizada,
+                'permisoRequerido' => $permisoRequerido,
+                'sidebarHtml' => null
+            ];
+
+            if (!is_string($hashCliente) || !hash_equals($hashPermisos, $hashCliente)) {
+                $pagina_actual = $paginaActual;
+                ob_start();
+                require __DIR__ . '/../../Vista/VistaNew/sidebar.php';
+                $respuesta['sidebarHtml'] = ob_get_clean();
+            }
+
+            echo json_encode($respuesta, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
+            exit;
+
         case 'permisos_tiempo_real':
             header('Content-Type: application/json; charset=utf-8');
             $permisosActualizados = $permisos->getPermisosUsuarioModulo($id_rol, strtolower('usuario'));
@@ -367,12 +431,18 @@ function getusuarios() {
 
 $usuarioModel = new Usuarios();
 $rolModel = new Rol();
-$reporteRoles = $usuarioModel->obtenerReporteRoles();
-$selecionarRol = $rolModel->consultarRoles();
+$reporteRoles = $puedeConsultarUsuarios ? $usuarioModel->obtenerReporteRoles() : [];
+$selecionarRol = ($puedeIncluirUsuarios || $puedeModificarUsuarios)
+    ? $rolModel->consultarRoles()
+    : [];
 
 // --- Datos para reportes (igual que en reporteUsuario.php) ---
-$usuariosHabilitados = $usuarioModel->getusuarios('habilitado');
-$usuariosDeshabilitados = $usuarioModel->getusuarios('inhabilitado');
+$usuariosHabilitados = $puedeConsultarUsuarios
+    ? $usuarioModel->getusuarios('habilitado')
+    : [];
+$usuariosDeshabilitados = $puedeConsultarUsuarios
+    ? $usuarioModel->getusuarios('inhabilitado')
+    : [];
 $usuariosTodos = array_merge($usuariosHabilitados ?? [], $usuariosDeshabilitados ?? []);
 
 $totalRoles = array_sum(array_column($reporteRoles, 'cantidad'));
@@ -382,7 +452,7 @@ foreach ($reporteRoles as &$rol) {
 unset($rol);
 // -------------------------------------------------------------
 
-$usuarios = getusuarios();
+$usuarios = $puedeConsultarUsuarios ? getusuarios() : [];
 // Buscar primero en Vista/VistaNew/ y luego en Vista/
 if (is_file("Vista/VistaNew/" . $pagina . ".php")) {
     if (!defined('SKIP_SIDE_EFFECTS')) {
@@ -395,7 +465,7 @@ if (is_file("Vista/VistaNew/" . $pagina . ".php")) {
             'media'
         );
     }
-    $usuarios = getusuarios();
+    $usuarios = $puedeConsultarUsuarios ? getusuarios() : [];
     require_once("Vista/VistaNew/" . $pagina . ".php");
 } elseif (is_file("Vista/" . $pagina . ".php")) {
     if (!defined('SKIP_SIDE_EFFECTS')) {
@@ -408,7 +478,7 @@ if (is_file("Vista/VistaNew/" . $pagina . ".php")) {
             'media'
         );
     }
-    $usuarios = getusuarios();
+    $usuarios = $puedeConsultarUsuarios ? getusuarios() : [];
     require_once("Vista/" . $pagina . ".php");
 } else {
     echo "Página en construcción";

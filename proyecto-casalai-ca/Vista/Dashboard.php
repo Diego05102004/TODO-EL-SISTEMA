@@ -289,7 +289,7 @@ $modulos = [
     'Modelos' => ['Gestionar Modelos', 'assets/img/package-search.svg', '?pagina=modelo'],
     'Productos' => ['Gestionar Productos', 'assets/img/package-search.svg', '?pagina=producto'],
     'Categorias' => ['Gestionar Categorias', 'assets/img/package-search.svg', '?pagina=categoria'],
-    'Compra Física' => ['Gestionar Ventas Presenciales', 'assets/img/files.svg', '?pagina=comprafisica'],
+    'Compra Fisica' => ['Gestionar Ventas Presenciales', 'assets/img/files.svg', '?pagina=comprafisica'],
     'Proveedores' => ['Gestionar Proveedores', 'assets/img/truck.svg', '?pagina=proveedor'],
     'Clientes' => ['Gestionar Clientes', 'assets/img/users-round.svg', '?pagina=cliente'],
     'Catalogo' => ['Gestionar Catálogo', 'assets/img/book-open.svg', '?pagina=catalogo'],
@@ -357,12 +357,12 @@ $grupos = [
         'condicion' => !empty($permisosConsulta['Clientes']) && $nombre_rol !== 'Cliente'
     ],
     'Administrar Ventas' => [
-        'modulos' => ['Catalogo', 'Compra Física', 'pasarela', 'Pedidos', 'Ordenes de despacho', 'Despacho'],
+        'modulos' => ['Catalogo', 'Compra Fisica', 'pasarela', 'Pedidos', 'Ordenes de despacho', 'Despacho'],
         'reportes' => ['reporteVentas'],
         'icon' => 'assets/img/shopping-cart.svg',
         'color' => '#858796',
         'condicion' => !empty($permisosConsulta['Catalogo']) || 
-                      !empty($permisosConsulta['Compra Física']) || 
+                      !empty($permisosConsulta['Compra Fisica']) ||
                       !empty($permisosConsulta['pasarela']) || 
                       !empty($permisosConsulta['Pedidos']) || 
                       !empty($permisosConsulta['Ordenes de despacho']) || 
