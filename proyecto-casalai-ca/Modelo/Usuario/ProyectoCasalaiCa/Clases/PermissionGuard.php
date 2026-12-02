@@ -89,7 +89,9 @@ class PermissionGuard
             ? 'generar reporte'
             : self::getRequiredPermission(
                 $action,
-                strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST'
+                $isPost,
+                $route,
+                $_POST
             );
 
         if ($requiredPermission === null) {
@@ -137,15 +139,29 @@ class PermissionGuard
         return self::MODULES[strtolower($route)] ?? null;
     }
 
-    public static function getRequiredPermission(string $action, bool $isPost = false): ?string
+    public static function getRequiredPermission(
+        string $action,
+        bool $isPost = false,
+        string $route = '',
+        array $postData = []
+    ): ?string
     {
         $action = strtolower(trim($action));
 
         if ($action === '') {
+            if (
+                $isPost
+                && strtolower(trim($route)) === 'pasareladepago'
+                && isset($postData['id_factura'])
+            ) {
+                return 'ingresar';
+            }
+
             return $isPost ? null : 'ingresar';
         }
 
         $explicitPermissions = [
+            'descargarfactura' => 'consultar',
             'guardarpermisos' => 'modificar',
             'permisos_tiempo_real' => 'ingresar',
             'reportes_inventario' => 'generar reporte',
@@ -226,6 +242,9 @@ class PermissionGuard
             }
             if (isset($input['action']) && \is_string($input['action'])) {
                 return $input['action'];
+            }
+            if (isset($input['descargarFactura'])) {
+                return 'descargarFactura';
             }
             if (isset($input['guardarPermisos'])) {
                 return 'guardarPermisos';

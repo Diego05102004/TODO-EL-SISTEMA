@@ -14,6 +14,20 @@ if (is_file("Vista/gestionarfactura.php")) {
     
     if (isset($_POST['descargarFactura'])) {
     $id_factura = $_POST['descargarFactura'];
+    if (strtolower(trim((string)($_SESSION['nombre_rol'] ?? ''))) === 'cliente') {
+        $cedulaCliente = trim((string)($_SESSION['cedula'] ?? ''));
+        try {
+            if ($cedulaCliente === '' || !$factura->facturaPerteneceACliente($id_factura, $cedulaCliente)) {
+                header('Location: ?pagina=acceso-denegado');
+                exit;
+            }
+        } catch (RuntimeException $exception) {
+            error_log('No se pudo validar la factura descargada por el cliente: ' . $exception->getMessage());
+            http_response_code(503);
+            echo 'No se pudo validar el pedido. Inténtalo nuevamente.';
+            exit;
+        }
+    }
     $factura->setId($id_factura);
     $res = $factura->facturaTransaccion('DescargarFactura');
     

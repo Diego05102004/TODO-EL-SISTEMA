@@ -444,7 +444,7 @@ class PasareladePago extends Factura {
             } 
         });
     }
-    
+
     private function verificarCuentaExistente($id_cuenta) {
         return $this->ejecutarConConexionSegura(function($pdo) {
             try {

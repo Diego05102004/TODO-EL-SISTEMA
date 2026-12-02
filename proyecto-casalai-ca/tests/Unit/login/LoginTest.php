@@ -1,5 +1,6 @@
 <?php
 use PHPUnit\Framework\TestCase;
+use Usuario\ProyectoCasalaiCa\Config\Encryption;
 use Usuario\ProyectoCasalaiCa\Modelo\Clases\Login;
 
 /*
@@ -16,6 +17,8 @@ use Usuario\ProyectoCasalaiCa\Modelo\Clases\Login;
 // ======================================
 class StatementDoubleLogin
 {
+    public static array $inserts = [];
+
     private string $sql;
     private array $rows;
     private ?array $row;
@@ -37,6 +40,9 @@ class StatementDoubleLogin
 
     public function execute(array $params = [])
     {
+        if (stripos($this->sql, 'INSERT INTO tbl_') === 0) {
+            self::$inserts[] = ['sql' => $this->sql, 'params' => $params];
+        }
         return true;
     }
 
@@ -52,6 +58,11 @@ class StatementDoubleLogin
         return $this->rows;
     }
 
+    public function rowCount(): int
+    {
+        return 1;
+    }
+
     public function fetchColumn($columnNumber = 0)
     {
         return $this->scalar;
@@ -65,6 +76,7 @@ class PDODoubleLogin extends PDO
 {
     public bool $inTx = false;
     public static bool $usernameExists = false; // controla SELECT COUNT(*)
+    public static array $recoveryRows = [];
 
     public function __construct() {}
     public function setAttribute($attribute, $value) { return true; }
@@ -80,8 +92,11 @@ class PDODoubleLogin extends PDO
         if (stripos($sql, 'SELECT COUNT(*) FROM tbl_usuarios WHERE username') !== false) {
             return new StatementDoubleLogin($sql, [ 'scalar' => (int)self::$usernameExists ]);
         }
+        if (stripos($sql, 'SELECT id_usuario, correo FROM tbl_usuarios') !== false) {
+            return new StatementDoubleLogin($sql, ['rows' => self::$recoveryRows]);
+        }
         // SELECT join usuario/rol por username
-        if (stripos($sql, 'FROM') !== false && stripos($sql, 'tbl_usuarios') !== false && stripos($sql, 'WHERE username =') !== false) {
+        if (stripos($sql, 'FROM') !== false && stripos($sql, 'tbl_usuarios') !== false && stripos($sql, 'WHERE u.username =') !== false) {
             $hash = password_hash('secret123', PASSWORD_DEFAULT);
             return new StatementDoubleLogin($sql, [
                 'row' => [
@@ -92,6 +107,7 @@ class PDODoubleLogin extends PDO
                     'password' => $hash,
                     'cedula' => 'V-10',
                     'foto_perfil' => null, // Asegurarse de que esta clave existe
+                    'intentos_fallidos' => 0,
                 ],
             ]);
         }
@@ -139,8 +155,15 @@ class PDODoubleLogin extends PDO
 // ======================
 class PDODoubleLoginP extends PDO
 {
+    public bool $inTx = false;
+
     public function __construct() {}
     public function setAttribute($attribute, $value) { return true; }
+    public function beginTransaction(): bool { $this->inTx = true; return true; }
+    public function commit(): bool { $this->inTx = false; return true; }
+    public function rollBack(): bool { $this->inTx = false; return true; }
+    public function inTransaction(): bool { return $this->inTx; }
+
     public function prepare($statement, array $options = [])
     {
         $sql = trim($statement);
@@ -152,26 +175,50 @@ class PDODoubleLoginP extends PDO
     }
 }
 
+class LoginWithPDOStubs extends Login
+{
+    private PDODoubleLogin $securityPdo;
+    private PDODoubleLoginP $principalPdo;
+
+    public function __construct(PDODoubleLogin $securityPdo, PDODoubleLoginP $principalPdo)
+    {
+        $this->securityPdo = $securityPdo;
+        $this->principalPdo = $principalPdo;
+    }
+
+    protected function ejecutarConConexionSegura($operation, $tipo = 'S')
+    {
+        $pdo = $tipo === 'S' ? $this->securityPdo : $this->principalPdo;
+        $pdo->beginTransaction();
+
+        try {
+            $resultado = $operation($pdo);
+            $pdo->commit();
+            return $resultado;
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
+    }
+}
+
 // ================================
 // Casos de prueba (Unit scenarios)
 // ================================
 final class LoginTest extends TestCase
 {
     // Helper: crea `Login` con dos conexiones stub (co y cop)
-    private function nuevoLoginConPDOStub(): Login
+    private function nuevoLoginConPDOStub(
+        ?PDODoubleLogin $securityPdo = null,
+        ?PDODoubleLoginP $principalPdo = null
+    ): Login
     {
-        $ref = new ReflectionClass(Login::class);
-        /** @var Login $l */
-        $l = $ref->newInstanceWithoutConstructor();
-        $co = new PDODoubleLogin();
-        $cop = new PDODoubleLoginP();
-        $propCo = new ReflectionProperty(Login::class, 'co');
-        $propCo->setAccessible(true);
-        $propCo->setValue($l, $co);
-        $propCop = new ReflectionProperty(Login::class, 'cop');
-        $propCop->setAccessible(true);
-        $propCop->setValue($l, $cop);
-        return $l;
+        return new LoginWithPDOStubs(
+            $securityPdo ?? new PDODoubleLogin(),
+            $principalPdo ?? new PDODoubleLoginP()
+        );
     }
 
     // LGN-UNIT-001: Login correcto (password_verify true)
@@ -200,6 +247,11 @@ final class LoginTest extends TestCase
     // LGN-UNIT-003: Solicitar recuperación OK
     public function testSolicitarRecuperacionOk(): void
     {
+        $encryption = new Encryption();
+        PDODoubleLogin::$recoveryRows = [
+            ['id_usuario' => 9, 'correo' => 'legacy@example.com'],
+            ['id_usuario' => 10, 'correo' => $encryption->encrypt('a@b.com')],
+        ];
         $l = $this->nuevoLoginConPDOStub();
         $res = $l->solicitarRecuperacion('a@b.com');
         $this->assertSame('success', $res['status']);
@@ -210,27 +262,8 @@ final class LoginTest extends TestCase
     // LGN-UNIT-004: Solicitar recuperación email no registrado
     public function testSolicitarRecuperacionEmailNoExiste(): void
     {
-        $ref = new ReflectionClass(Login::class);
-        /** @var Login $l */
-        $l = $ref->newInstanceWithoutConstructor();
-        // Stub personalizado que devuelve false en el SELECT email
-        $co = new class extends PDODoubleLogin {
-            public function prepare($statement, array $options = [])
-            {
-                $sql = trim($statement);
-                if (stripos($sql, 'SELECT id_usuario FROM tbl_usuarios WHERE correo') !== false) {
-                    return new StatementDoubleLogin($sql, [ 'row' => null ]);
-                }
-                return parent::prepare($statement, $options);
-            }
-        };
-        $cop = new PDODoubleLoginP();
-        $propCo = new ReflectionProperty(Login::class, 'co');
-        $propCo->setAccessible(true);
-        $propCo->setValue($l, $co);
-        $propCop = new ReflectionProperty(Login::class, 'cop');
-        $propCop->setAccessible(true);
-        $propCop->setValue($l, $cop);
+        PDODoubleLogin::$recoveryRows = [];
+        $l = $this->nuevoLoginConPDOStub();
 
         $res = $l->solicitarRecuperacion('no@existe.com');
         $this->assertSame('error', $res['status']);
@@ -257,6 +290,7 @@ final class LoginTest extends TestCase
     public function testRegistrarUsuarioYClienteOk(): void
     {
         PDODoubleLogin::$usernameExists = false;
+        StatementDoubleLogin::$inserts = [];
         $l = $this->nuevoLoginConPDOStub();
         $res = $l->registrarUsuarioYCliente([
             'nombre_usuario' => 'nuevo',
@@ -269,6 +303,44 @@ final class LoginTest extends TestCase
             'direccion' => 'Dir 1',
         ]);
         $this->assertSame('success', $res['status']);
+
+        $usuarioInsert = null;
+        $clienteInsert = null;
+        foreach (StatementDoubleLogin::$inserts as $insert) {
+            if (stripos($insert['sql'], 'INSERT INTO tbl_usuarios') === 0) {
+                $usuarioInsert = $insert;
+            } elseif (stripos($insert['sql'], 'INSERT INTO tbl_clientes') === 0) {
+                $clienteInsert = $insert;
+            }
+        }
+
+        $this->assertIsArray($usuarioInsert);
+        $this->assertIsArray($clienteInsert);
+        $encryption = new Encryption();
+        $usuarioParams = $usuarioInsert['params'];
+        $clienteParams = $clienteInsert['params'];
+
+        $this->assertSame('nuevo', $usuarioParams[0]);
+        $this->assertSame('V-12', $usuarioParams[2]);
+        $this->assertNotSame('Ana', $usuarioParams[3]);
+        $this->assertNotSame('Gomez', $usuarioParams[4]);
+        $this->assertNotSame('ana@test.com', $usuarioParams[5]);
+        $this->assertNotSame('0414', $usuarioParams[6]);
+        $this->assertSame('Ana', $encryption->decrypt($usuarioParams[3]));
+        $this->assertSame('Gomez', $encryption->decrypt($usuarioParams[4]));
+        $this->assertSame('ana@test.com', $encryption->decrypt($usuarioParams[5]));
+        $this->assertSame('0414', $encryption->decrypt($usuarioParams[6]));
+        $this->assertTrue(password_verify('clave', $usuarioParams[1]));
+
+        $this->assertNotSame('Ana Gomez', $clienteParams[0]);
+        $this->assertSame('V-12', $clienteParams[1]);
+        $this->assertNotSame('0414', $clienteParams[2]);
+        $this->assertNotSame('Dir 1', $clienteParams[3]);
+        $this->assertNotSame('ana@test.com', $clienteParams[4]);
+        $this->assertSame('Ana Gomez', $encryption->decrypt($clienteParams[0]));
+        $this->assertSame('0414', $encryption->decrypt($clienteParams[2]));
+        $this->assertSame('Dir 1', $encryption->decrypt($clienteParams[3]));
+        $this->assertSame('ana@test.com', $encryption->decrypt($clienteParams[4]));
     }
 
     // LGN-UNIT-008: Registrar usuario falla por username duplicado

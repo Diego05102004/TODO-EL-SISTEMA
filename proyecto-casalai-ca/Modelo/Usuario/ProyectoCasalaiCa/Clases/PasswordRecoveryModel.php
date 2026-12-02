@@ -7,6 +7,7 @@ require_once __DIR__ . '/../phpmailer/src/SMTP.php';
 
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
+use Usuario\ProyectoCasalaiCa\Config\Encryption;
 
 class PasswordRecoveryModel extends BD {
     private $conex;
@@ -21,10 +22,36 @@ class PasswordRecoveryModel extends BD {
      */
     public function verificarCorreo($correo) {
         try {
-            $stmt = $this->conex->prepare("SELECT id_usuario, cedula, correo FROM tbl_usuarios WHERE correo = ? AND estatus = 'habilitado'");
-            $stmt->bindValue(1, $correo);
+            $stmt = $this->conex->prepare(
+                "SELECT id_usuario, cedula, correo
+                 FROM tbl_usuarios
+                 WHERE estatus = 'habilitado'"
+            );
             $stmt->execute();
-            return $stmt->fetch(PDO::FETCH_ASSOC);
+            $encryption = new Encryption();
+
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $usuario) {
+                if (!\is_string($usuario['correo'] ?? null)) {
+                    continue;
+                }
+
+                try {
+                    $correoAlmacenado = $encryption->decrypt($usuario['correo']);
+                } catch (\Throwable $e) {
+                    error_log(
+                        '[PASSWORD_RECOVERY] No se pudo descifrar correo del usuario ' .
+                        ($usuario['id_usuario'] ?? 'desconocido') . ': ' . $e->getMessage()
+                    );
+                    continue;
+                }
+
+                if (\is_string($correoAlmacenado) && strcasecmp(trim($correoAlmacenado), trim((string) $correo)) === 0) {
+                    $usuario['correo'] = $correoAlmacenado;
+                    return $usuario;
+                }
+            }
+
+            return false;
         } catch (\PDOException $e) {
             error_log($e->getMessage());
             return false;

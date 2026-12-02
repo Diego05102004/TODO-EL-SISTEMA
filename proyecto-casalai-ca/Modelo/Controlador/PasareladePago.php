@@ -15,6 +15,16 @@ if (!isset($_SESSION['id_usuario'])) {
     header('Location: ?pagina=login');
     exit;
 }
+$esCliente = strtolower(trim((string)($_SESSION['nombre_rol'] ?? ''))) === 'cliente';
+$cedulaCliente = trim((string)($_SESSION['cedula'] ?? ''));
+$verificarPropiedadFactura = static function (PasareladePago $pasarela, $idFactura) use ($esCliente, $cedulaCliente): bool {
+    if (!$esCliente) {
+        return true;
+    }
+
+    return $cedulaCliente !== ''
+        && $pasarela->facturaPerteneceACliente($idFactura, $cedulaCliente);
+};
 if (!defined('SKIP_SIDE_EFFECTS')) {
     $bitacoraModel = new Bitacora();
     $bitacoraModel->registrarBitacora(
@@ -66,13 +76,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['accion'])) {
                 exit;
             }
 
-            $id_factura = $_POST['id_factura'];
+            $id_factura = $_POST['id_factura'] ?? null;
             $pagos = $_POST['pagos'];
             $resultados = [];
             $errores = [];
 
             // Validar datos de entrada usando las validaciones de registrar pago
             $pasarela = new PasareladePago();
+            try {
+                if (!$verificarPropiedadFactura($pasarela, $id_factura)) {
+                    http_response_code(403);
+                    echo json_encode(['status' => 'error', 'message' => 'No tienes acceso a la factura indicada.']);
+                    exit;
+                }
+            } catch (RuntimeException $exception) {
+                error_log('No se pudo validar la factura del cliente: ' . $exception->getMessage());
+                http_response_code(503);
+                echo json_encode(['status' => 'error', 'message' => 'No se pudo validar el pedido. Inténtalo nuevamente.']);
+                exit;
+            }
             
             // Validar cada pago individualmente
             foreach ($pagos as $index => $pagoData) {
@@ -302,9 +324,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['accion'])) {
 // Si no es AJAX, carga la vista normalmente
 if (isset($_POST['id_factura'])) {
     $idFactura = $_POST['id_factura'];
+    $pasarela = new PasareladePago();
+    try {
+        if (!$verificarPropiedadFactura($pasarela, $idFactura)) {
+            header('Location: ?pagina=acceso-denegado');
+            exit;
+        }
+    } catch (RuntimeException $exception) {
+        error_log('No se pudo validar la factura del cliente: ' . $exception->getMessage());
+        http_response_code(503);
+        echo 'No se pudo validar el pedido. Inténtalo nuevamente.';
+        exit;
+    }
     
     // Validar datos de entrada usando las nuevas validaciones centralizadas
-    $pasarela = new PasareladePago();
     $datos_validacion = ['id_factura' => $idFactura];
     $errores = $pasarela->validarConsultarPagos($datos_validacion);
     

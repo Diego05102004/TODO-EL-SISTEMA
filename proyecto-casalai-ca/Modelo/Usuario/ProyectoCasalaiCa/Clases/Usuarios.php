@@ -828,17 +828,34 @@ class Usuarios extends BD {
 
     private function e_existeCorreo($correo, $excluir_id = null) {
         return $this->ejecutarConConexionSegura(function($pdo) use ($correo, $excluir_id) {
-            $sql = "SELECT COUNT(*) FROM tbl_usuarios WHERE correo = ?";
-            $params = [$correo];
+            $stmt = $pdo->prepare("SELECT id_usuario, correo FROM tbl_usuarios");
+            $stmt->execute();
+            $correoBuscado = trim((string) $correo);
 
-            if ($excluir_id !== null) {
-                $sql .= " AND id_usuario != ?";
-                $params[] = $excluir_id;
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $usuario) {
+                if ($excluir_id !== null && (int) $usuario['id_usuario'] === (int) $excluir_id) {
+                    continue;
+                }
+                if (!\is_string($usuario['correo'] ?? null)) {
+                    continue;
+                }
+
+                try {
+                    $correoAlmacenado = $this->encryption->decrypt($usuario['correo']);
+                } catch (\Throwable $e) {
+                    error_log(
+                        '[USUARIOS] No se pudo descifrar correo del usuario ' .
+                        ($usuario['id_usuario'] ?? 'desconocido') . ': ' . $e->getMessage()
+                    );
+                    continue;
+                }
+
+                if (\is_string($correoAlmacenado) && strcasecmp(trim($correoAlmacenado), $correoBuscado) === 0) {
+                    return true;
+                }
             }
 
-            $stmt = $pdo->prepare($sql);
-            $stmt->execute($params);
-            return $stmt->fetchColumn() > 0;
+            return false;
         });
     }
 

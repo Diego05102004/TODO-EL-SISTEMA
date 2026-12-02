@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Usuario\ProyectoCasalaiCa\Modelo\Clases;
 
 use Usuario\ProyectoCasalaiCa\Config\BD;
+use Usuario\ProyectoCasalaiCa\Config\Encryption;
 use PDO;
 use PDOException;
 use RuntimeException;
@@ -13,7 +14,6 @@ class Login extends BD
 {
     private ?string $username = null;
     private ?string $password = null;
-    private ?PDO $pdo = null;
     
     const MAX_USERNAME = 50;
     const MIN_USERNAME = 3;
@@ -156,17 +156,36 @@ class Login extends BD
 
     public function solicitarRecuperacion($email) {
         return $this->ejecutarConConexionSegura(function($pdo) use ($email) {
-            
-            $p = $pdo->prepare("SELECT id_usuario FROM tbl_usuarios WHERE correo = ?");
-            $p->execute([$email]);
-            $usuario = $p->fetch(PDO::FETCH_ASSOC);
-            
-            if (!$usuario) {
+            $encryption = new Encryption();
+            $stmt = $pdo->prepare("SELECT id_usuario, correo FROM tbl_usuarios");
+            $stmt->execute();
+            $id_usuario = null;
+
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $usuario) {
+                if (!\is_string($usuario['correo'] ?? null)) {
+                    continue;
+                }
+
+                try {
+                    $correoAlmacenado = $encryption->decrypt($usuario['correo']);
+                } catch (\Throwable $e) {
+                    error_log(
+                        '[LOGIN_RECUPERACION] No se pudo descifrar correo del usuario ' .
+                        ($usuario['id_usuario'] ?? 'desconocido') . ': ' . $e->getMessage()
+                    );
+                    continue;
+                }
+
+                if (\is_string($correoAlmacenado) && strcasecmp(trim($correoAlmacenado), trim((string) $email)) === 0) {
+                    $id_usuario = (int) $usuario['id_usuario'];
+                    break;
+                }
+            }
+
+            if ($id_usuario === null) {
                 return ['status' => 'error', 'mensaje' => 'El correo no está registrado'];
             }
-            
-            $id_usuario = $usuario['id_usuario'];
-            
+
             $token = bin2hex(random_bytes(32));
             $expiracion = date('Y-m-d H:i:s', strtotime('+1 hour')); 
             
@@ -227,6 +246,11 @@ class Login extends BD
                 return ['status' => 'error', 'mensaje' => 'El nombre de usuario ya está en uso.'];
             }
 
+            $encryption = new Encryption();
+            $nombreCifrado = $encryption->encrypt($datos['nombre']);
+            $apellidoCifrado = $encryption->encrypt($datos['apellido']);
+            $correoCifrado = $encryption->encrypt($datos['correo']);
+            $telefonoCifrado = $encryption->encrypt($datos['telefono']);
             $hash = password_hash($datos['clave'], PASSWORD_DEFAULT);
             $id_rol_cliente = 3;
 
@@ -238,14 +262,14 @@ class Login extends BD
                 $datos['nombre_usuario'],
                 $hash,
                 $datos['cedula'],
-                $datos['nombre'],
-                $datos['apellido'],
-                $datos['correo'],
-                $datos['telefono'],
+                $nombreCifrado,
+                $apellidoCifrado,
+                $correoCifrado,
+                $telefonoCifrado,
                 $id_rol_cliente
             ]);
 
-            $registroP = $this->insertarClienteEnP($datos);
+            $registroP = $this->insertarClienteEnP($datos, $encryption);
 
             if ($registroP['status'] === 'error') {
                 throw new \RuntimeException($registroP['mensaje']);
@@ -259,18 +283,23 @@ class Login extends BD
         }, 'S');
     }
 
-    private function insertarClienteEnP($datos) {
-        return $this->ejecutarConConexionSegura(function($pdoP) use ($datos) {
+    private function insertarClienteEnP($datos, Encryption $encryption) {
+        return $this->ejecutarConConexionSegura(function($pdoP) use ($datos, $encryption) {
+            $nombreCifrado = $encryption->encrypt($datos['nombre'] . ' ' . $datos['apellido']);
+            $telefonoCifrado = $encryption->encrypt($datos['telefono']);
+            $direccionCifrada = $encryption->encrypt($datos['direccion']);
+            $correoCifrado = $encryption->encrypt($datos['correo']);
+
             $sqlC = "INSERT INTO tbl_clientes 
                     (nombre, cedula, telefono, direccion, correo, activo)
                     VALUES (?, ?, ?, ?, ?, ?)";
             
             $pdoP->prepare($sqlC)->execute([
-                $datos['nombre'] . ' ' . $datos['apellido'],
+                $nombreCifrado,
                 $datos['cedula'],
-                $datos['telefono'],
-                $datos['direccion'],
-                $datos['correo'],
+                $telefonoCifrado,
+                $direccionCifrada,
+                $correoCifrado,
                 1
             ]);
             return ['status' => 'success'];

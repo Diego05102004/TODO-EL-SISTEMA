@@ -1,56 +1,138 @@
 <?php
 
+use Usuario\ProyectoCasalaiCa\Modelo\Clases\Factura;
+use Usuario\ProyectoCasalaiCa\Modelo\Clases\Finanza;
 use Usuario\ProyectoCasalaiCa\Modelo\Clases\Permisos;
+
 $id_rol = $_SESSION['id_rol'];
 $nombre_rol = $_SESSION['nombre_rol'] ?? '';
-$id_usuario = $_SESSION['id_usuario'] ?? 0;
-
 $permisosObj = new Permisos();
 
-$modulos = [
-    'Usuario' => ['Gestionar Usuario', 'assets/img/users-round.svg', '?pagina=usuario'],
-    'Reporte de Usuarios' => ['Reporte de Usuarios', 'assets/img/chart-column.svg', '?pagina=reporteUsuarios'],
-    'Recepcion' => ['Gestionar Recepcion', 'assets/img/package-open.svg', '?pagina=recepcion'],
-    'Reporte de Inventario' => ['Reporte de Inventario', 'assets/img/chart-column.svg', '?pagina=reporteInventario'],
-    'Despacho' => ['Gestionar Despacho', 'assets/img/package-check.svg', '?pagina=despacho'],
-    'Marcas' => ['Gestionar Marcas', 'assets/img/package-search.svg', '?pagina=marca'],
-    'Modelos' => ['Gestionar Modelos', 'assets/img/package-search.svg', '?pagina=modelo'],
-    'Productos' => ['Gestionar Productos', 'assets/img/package-search.svg', '?pagina=producto'],
-    'Categorias' => ['Gestionar Categorias', 'assets/img/package-search.svg', '?pagina=categoria'],
-    'Reporte de Productos' => ['Reporte de Productos', 'assets/img/chart-column.svg', '?pagina=reporteProductos'],
-    'Compra Fisica' => ['Gestionar Compra Fisica', 'assets/img/files.svg', '?pagina=comprafisica'],
-    'Proveedores' => ['Gestionar Proveedores', 'assets/img/truck.svg', '?pagina=proveedor'],
-    'Reporte de Proveedores' => ['Reporte de Proveedores', 'assets/img/chart-column.svg', '?pagina=reporteProveedores'],
-    'Clientes' => ['Gestionar Clientes', 'assets/img/users-round.svg', '?pagina=cliente'],
-    'Catalogo' => ['Gestionar Catálogo', 'assets/img/book-open.svg', '?pagina=catalogo'],
-    'pasarela' => ['Gestionar Pagos', 'assets/img/credit-card.svg', '?pagina=pasarela'],
-    'Prefactura' => ['Gestionar Pedidos', 'assets/img/receipt-text.svg', '?pagina=gestionarfactura'],
-    'Ordenes de despacho' => ['Gestionar Ordenes de Despacho', 'assets/img/list-ordered.svg', '?pagina=ordendespacho'],
-    'Reporte de Ventas' => ['Reporte de Ventas', 'assets/img/chart-column.svg', '?pagina=reporteVentas'],
-    'Cuentas bancarias' => ['Gestionar Cuentas Bancarias', 'assets/img/landmark.svg', '?pagina=cuenta'],
-    'Finanzas' => ['Gestionar Ingresos y Egresos', 'assets/img/dollar-sign.svg', '?pagina=finanza'],
-    'Reporte de Finanzas' => ['Reporte de Finanzas', 'assets/img/chart-column.svg', '?pagina=reporteFinanzas'],
-    'permisos' => ['Gestionar Permisos', 'assets/img/key-round.svg', '?pagina=permiso'],
-    'Roles' => ['Gestionar Roles', 'assets/img/user-round-search.svg', '?pagina=rol'],
-    'bitacora' => ['Gestionar Bitácora', 'assets/img/notebook.svg', '?pagina=bitacora'],
-    'Backup' => ['Gestionar Backup', 'assets/img/files.svg', '?pagina=backup'],
+$modulosDashboard = [
+    'Pedidos' => ['label' => 'Ver pedidos', 'pagina' => 'gestionarfactura', 'permiso' => 'consultar', 'icono' => 'fa-receipt'],
+    'Pasarela' => ['label' => 'Gestionar pagos', 'pagina' => 'pasarela', 'permiso' => 'ingresar', 'icono' => 'fa-credit-card'],
+    'Catalogo' => ['label' => 'Explorar catálogo', 'pagina' => 'catalogo', 'permiso' => 'ingresar', 'icono' => 'fa-book-open'],
+    'Productos' => ['label' => 'Gestionar productos', 'pagina' => 'producto', 'permiso' => 'ingresar', 'icono' => 'fa-box'],
+    'Clientes' => ['label' => 'Gestionar clientes', 'pagina' => 'cliente', 'permiso' => 'ingresar', 'icono' => 'fa-users'],
+    'Finanzas' => ['label' => 'Gestionar finanzas', 'pagina' => 'finanza', 'permiso' => 'ingresar', 'icono' => 'fa-chart-line'],
 ];
 
-$permisosConsulta = [];
-foreach ($modulos as $moduloBD => $info) {
-    $permisosConsulta[$moduloBD] = $permisosObj->getPermisosUsuarioModulo($id_rol, $moduloBD)['ingresar'] ?? false;
+$permisosModulos = [];
+foreach (array_keys($modulosDashboard) as $moduloBD) {
+    $permisosModulos[$moduloBD] = $permisosObj->getPermisosUsuarioModulo($id_rol, $moduloBD);
 }
 
-if ($nombre_rol === 'SuperUsuario') {
-    // Forzar todos los permisos como true
-    foreach ($modulos as $moduloBD => $info) {
-        $permisosConsulta[$moduloBD] = true;
-    }
-} else {
-    foreach ($modulos as $moduloBD => $info) {
-        $permisosConsulta[$moduloBD] = $permisosObj->getPermisosUsuarioModulo($id_rol, $moduloBD)['ingresar'] ?? false;
+$esCliente = strcasecmp($nombre_rol, 'Cliente') === 0;
+$puedeConsultarPedidos = (bool)($permisosModulos['Pedidos']['consultar'] ?? false);
+$puedeConsultarFinanzas = (bool)($permisosModulos['Finanzas']['consultar'] ?? false);
+$accesosRapidos = [];
+
+foreach ($modulosDashboard as $moduloBD => $modulo) {
+    if (!empty($permisosModulos[$moduloBD][$modulo['permiso']])) {
+        $accesosRapidos[] = [
+            'label' => $modulo['label'],
+            'url' => '?pagina=' . rawurlencode($modulo['pagina']),
+            'icono' => $modulo['icono']
+        ];
     }
 }
+
+$erroresDashboard = [];
+$pedidosDashboard = [];
+$pedidosRecientes = [];
+$montosPedidosRecientes = [];
+$resumenPedidos = [
+    'total' => 0,
+    'en_proceso' => 0,
+    'pendientes' => 0,
+    'procesados' => 0
+];
+
+if ($puedeConsultarPedidos) {
+    $cedulaCliente = trim((string)($_SESSION['cedula'] ?? ''));
+    if ($esCliente && $cedulaCliente === '') {
+        $erroresDashboard[] = 'No se encontró la cédula asociada a la sesión para consultar tus pedidos.';
+    } else {
+        $factura = new Factura();
+        try {
+            $datosPedidos = $factura->obtenerPedidosListado($esCliente ? $cedulaCliente : null);
+            $pedidosDashboard = $datosPedidos['facturas'] ?? [];
+            if (!is_array($pedidosDashboard)) {
+                throw new RuntimeException('La consulta de pedidos devolvió un formato inválido.');
+            }
+
+            $resumenPedidos['total'] = count($pedidosDashboard);
+            foreach ($pedidosDashboard as $pedido) {
+                $estadoFactura = strtolower(trim((string)($pedido['estatus'] ?? '')));
+                $estadoPago = strtolower(trim((string)($pedido['estatus_pago'] ?? '')));
+                $estaAnulado = strpos($estadoFactura, 'anul') !== false || strpos($estadoFactura, 'cancel') !== false;
+                $estaProcesado = in_array($estadoFactura, ['pagada', 'pagada presencialmente'], true)
+                    || $estadoPago === 'pago procesado';
+
+                if (!$estaAnulado && $estaProcesado) {
+                    $resumenPedidos['procesados']++;
+                } elseif (!$estaAnulado && $estadoPago === 'en proceso') {
+                    $resumenPedidos['en_proceso']++;
+                } elseif (!$estaAnulado) {
+                    $resumenPedidos['pendientes']++;
+                }
+            }
+
+            $pedidosRecientes = array_slice($pedidosDashboard, 0, 5);
+            if ($pedidosRecientes !== []) {
+                $idsRecientes = array_map(
+                    static function ($pedido) {
+                        return (int)($pedido['id_factura'] ?? 0);
+                    },
+                    $pedidosRecientes
+                );
+            }
+        } catch (RuntimeException $exception) {
+            error_log('Error al cargar los pedidos del dashboard: ' . $exception->getMessage());
+            $erroresDashboard[] = 'No se pudieron cargar los pedidos en este momento.';
+            $pedidosDashboard = [];
+            $pedidosRecientes = [];
+        }
+
+        if ($pedidosRecientes !== []) {
+            try {
+                $montosPedidosRecientes = $factura->obtenerMontosTotalesFacturas($idsRecientes);
+            } catch (RuntimeException $exception) {
+                error_log('Error al calcular los montos de pedidos del dashboard: ' . $exception->getMessage());
+                $erroresDashboard[] = 'No se pudieron cargar los montos de los pedidos recientes.';
+            }
+        }
+    }
+}
+
+$finanzasDashboard = null;
+if ($puedeConsultarFinanzas) {
+    try {
+        $finanza = new Finanza();
+        $ingresos = $finanza->consultarIngresos();
+        $egresos = $finanza->consultarEgresos();
+        $totalIngresos = 0.0;
+        $totalEgresos = 0.0;
+
+        foreach ($ingresos as $movimiento) {
+            $totalIngresos += (float)($movimiento['monto'] ?? 0);
+        }
+        foreach ($egresos as $movimiento) {
+            $totalEgresos += (float)($movimiento['monto'] ?? 0);
+        }
+
+        $finanzasDashboard = [
+            'ingresos' => $totalIngresos,
+            'egresos' => $totalEgresos,
+            'cantidad_ingresos' => count($ingresos),
+            'cantidad_egresos' => count($egresos)
+        ];
+    } catch (RuntimeException $exception) {
+        error_log('Error al cargar las finanzas del dashboard: ' . $exception->getMessage());
+        $erroresDashboard[] = 'No se pudieron cargar los totales financieros en este momento.';
+    }
+}
+
 if(is_file('Vista/VistaNew/'.$pagina.'.php')){
     require_once ('Vista/VistaNew/'.$pagina.'.php');  //si la pagina existe se carga su vista correspondiente
 }elseif(is_file('Vista/'.$pagina.'.php')){

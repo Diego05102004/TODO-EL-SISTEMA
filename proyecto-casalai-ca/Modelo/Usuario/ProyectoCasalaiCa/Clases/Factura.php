@@ -567,6 +567,26 @@ class Factura extends BD
         });
     }
 
+    public function facturaPerteneceACliente($id_factura, $cedula): bool {
+        $idFactura = filter_var($id_factura, FILTER_VALIDATE_INT);
+        $cedulaCliente = trim((string)$cedula);
+        if ($idFactura === false || $idFactura < 1 || $cedulaCliente === '') {
+            return false;
+        }
+
+        return $this->ejecutarConConexionSegura(function($pdo) use ($idFactura, $cedulaCliente) {
+            $stmt = $pdo->prepare("
+                SELECT 1
+                FROM tbl_facturas f
+                INNER JOIN tbl_clientes c ON c.id_clientes = f.cliente
+                WHERE f.id_factura = ? AND c.cedula = ?
+                LIMIT 1
+            ");
+            $stmt->execute([$idFactura, $cedulaCliente]);
+            return $stmt->fetchColumn() !== false;
+        });
+    }
+
     public function obtenerPedidosListado(?string $cedula = null): array {
         return $this->ejecutarConConexionSegura(function($pdo) use ($cedula) {
             $sql = "SELECT

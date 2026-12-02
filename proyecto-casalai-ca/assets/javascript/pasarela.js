@@ -205,7 +205,7 @@ async function descargarComprobanteArchivo() {
 if (window.history && window.history.pushState) {
     window.history.pushState('forward', null, '');
     window.onpopstate = function() {
-        window.location.href = 'gestionarfactura.php';
+        window.location.href = '?pagina=gestionarfactura';
     };
 }
 
@@ -707,8 +707,8 @@ function actualizarFilaPago(pago) {
     const claseEstatus = estatusAClase(estatus);
     if (claseEstatus) badge.classList.add(claseEstatus);
 
-    if (row.cells[6]) {
-        const actionCell = row.cells[6];
+    const actionCell = row.querySelector('td.action-buttons');
+    if (actionCell) {
         actionCell.replaceChildren();
         if (estatus === 'Pago Procesado') {
             const message = document.createElement('span');
