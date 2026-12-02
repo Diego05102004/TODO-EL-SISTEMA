@@ -10,14 +10,44 @@ $permisosUsuario = $permisos->getPermisosPorRolModulo();
 define('MODULO_FINANZA', "Finanzas");
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    
-    if (isset($_POST['accion'])) {
-        $accion = $_POST['accion'];
-    } else {
-        $accion = '';
+    header('Content-Type: application/json; charset=utf-8');
+    $accion = $_POST['accion'] ?? '';
+
+    if ($accion === 'obtener_detalle_movimiento') {
+        if (!isset($_SESSION['name'])) {
+            http_response_code(401);
+            echo json_encode(['status' => 'error', 'message' => 'La sesión no está autenticada.']);
+            exit;
+        }
+
+        $idFinanzas = filter_var($_POST['id_finanzas'] ?? '', FILTER_VALIDATE_INT);
+        if ($idFinanzas === false || $idFinanzas < 1) {
+            http_response_code(400);
+            echo json_encode(['status' => 'error', 'message' => 'El identificador del movimiento no es válido.']);
+            exit;
+        }
+
+        try {
+            $detalle = (new Finanza())->obtenerDetalleMovimiento($idFinanzas);
+            if ($detalle === null) {
+                http_response_code(404);
+                echo json_encode(['status' => 'error', 'message' => 'No se encontró el movimiento financiero.']);
+                exit;
+            }
+
+            echo json_encode(
+                ['status' => 'success', 'detalle' => $detalle],
+                JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE
+            );
+        } catch (\RuntimeException $exception) {
+            error_log('Error al consultar el detalle del movimiento financiero: ' . $exception->getMessage());
+            http_response_code(500);
+            echo json_encode(['status' => 'error', 'message' => 'No se pudo consultar el detalle del movimiento.']);
+        }
+        exit;
     }
 
-    // Ya no se exponen acciones POST en este módulo
+    http_response_code(400);
     echo json_encode(['status' => 'error', 'message' => 'Acción no válida']);
     exit;
 }

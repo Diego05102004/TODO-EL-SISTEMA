@@ -46,12 +46,22 @@
 }
 
 .summary-card.sales .card-icon {
-    background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);
+    background: linear-gradient(135deg, #42a7fa 0%, #1976D2 100%);
+    color: white;
+}
+
+.summary-card.purple .card-icon {
+    background: linear-gradient(135deg, #c37aee 0%, #8819d2 100%);
     color: white;
 }
 
 .summary-card.expenses .card-icon {
     background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    color: white;
+}
+
+.summary-card.negative .card-icon {
+    background: linear-gradient(135deg, #eb7878 0%, #c91313 100%);
     color: white;
 }
 

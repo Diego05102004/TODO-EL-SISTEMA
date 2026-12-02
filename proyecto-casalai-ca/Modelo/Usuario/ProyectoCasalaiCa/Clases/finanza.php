@@ -397,4 +397,112 @@ class Finanza extends BD {
             return $stmt->fetchAll(PDO::FETCH_ASSOC);
         });
     }
+
+    public function obtenerDetalleMovimiento($idFinanzas) {
+        return $this->ejecutarConConexionSegura(function($pdo) use ($idFinanzas) {
+            $stmt = $pdo->prepare(
+                "SELECT id_finanzas, tipo, monto, fecha, id_despacho, id_detalle_recepcion_productos
+                 FROM tbl_ingresos_egresos
+                 WHERE id_finanzas = :id_finanzas AND estado = 1
+                 LIMIT 1"
+            );
+            $stmt->bindValue(':id_finanzas', (int)$idFinanzas, PDO::PARAM_INT);
+            $stmt->execute();
+            $movimiento = $stmt->fetch(PDO::FETCH_ASSOC);
+            if (!$movimiento) {
+                return null;
+            }
+
+            if ($movimiento['tipo'] === 'ingreso' && !empty($movimiento['id_despacho'])) {
+                $sqlProductos = "
+                    SELECT p.id_producto AS codigo,
+                           p.nombre_producto AS producto,
+                           COALESCE(mar.nombre_marca, 'N/A') AS marca,
+                           COALESCE(m.nombre_modelo, 'N/A') AS modelo,
+                           COALESCE(p.serial, 'N/A') AS serial,
+                           dd.cantidad,
+                           COALESCE(p.precio, 0) AS costo_unitario,
+                           NULL AS iva_porcentaje
+                    FROM tbl_despacho_detalle dd
+                    INNER JOIN tbl_productos p ON p.id_producto = dd.id_producto
+                    LEFT JOIN tbl_modelos m ON m.id_modelo = p.id_modelo
+                    LEFT JOIN tbl_marcas mar ON mar.id_marca = m.id_marca
+                    WHERE dd.id_despacho = :id_despacho
+                    ORDER BY dd.id_detalle
+                ";
+                $stmtProductos = $pdo->prepare($sqlProductos);
+                $stmtProductos->bindValue(':id_despacho', (int)$movimiento['id_despacho'], PDO::PARAM_INT);
+            } elseif ($movimiento['tipo'] === 'egreso' && !empty($movimiento['id_detalle_recepcion_productos'])) {
+                $sqlProductos = "
+                    SELECT p.id_producto AS codigo,
+                           p.nombre_producto AS producto,
+                           COALESCE(mar.nombre_marca, 'N/A') AS marca,
+                           COALESCE(m.nombre_modelo, 'N/A') AS modelo,
+                           COALESCE(p.serial, 'N/A') AS serial,
+                           dr.cantidad,
+                           dr.costo AS costo_unitario,
+                           NULL AS iva_porcentaje
+                    FROM tbl_detalle_recepcion_productos dr
+                    INNER JOIN tbl_productos p ON p.id_producto = dr.id_producto
+                    LEFT JOIN tbl_modelos m ON m.id_modelo = p.id_modelo
+                    LEFT JOIN tbl_marcas mar ON mar.id_marca = m.id_marca
+                    WHERE dr.id_detalle_recepcion_productos = :id_detalle
+                    LIMIT 1
+                ";
+                $stmtProductos = $pdo->prepare($sqlProductos);
+                $stmtProductos->bindValue(
+                    ':id_detalle',
+                    (int)$movimiento['id_detalle_recepcion_productos'],
+                    PDO::PARAM_INT
+                );
+            } else {
+                $stmtProductos = null;
+            }
+
+            $productos = [];
+            $subtotal = 0.0;
+            $ivaPorcentaje = null;
+            if ($stmtProductos) {
+                $stmtProductos->execute();
+                foreach ($stmtProductos->fetchAll(PDO::FETCH_ASSOC) as $producto) {
+                    $cantidad = (int)$producto['cantidad'];
+                    $costoUnitario = (float)$producto['costo_unitario'];
+                    $subtotalProducto = round($cantidad * $costoUnitario, 2);
+                    $subtotal += $subtotalProducto;
+                    if ($producto['iva_porcentaje'] !== null && is_numeric($producto['iva_porcentaje'])) {
+                        $ivaPorcentaje = (float)$producto['iva_porcentaje'];
+                    }
+
+                    $productos[] = [
+                        'codigo' => $producto['codigo'],
+                        'producto' => $producto['producto'],
+                        'marca' => $producto['marca'],
+                        'modelo' => $producto['modelo'],
+                        'serial' => $producto['serial'],
+                        'cantidad' => $cantidad,
+                        'costo_unitario' => $costoUnitario,
+                        'subtotal' => $subtotalProducto
+                    ];
+                }
+            }
+
+            return [
+                'id_finanzas' => (int)$movimiento['id_finanzas'],
+                'tipo' => $movimiento['tipo'],
+                'fecha' => $movimiento['fecha'],
+                'referencia' => !empty($movimiento['id_despacho'])
+                    ? 'Despacho #' . $movimiento['id_despacho']
+                    : (!empty($movimiento['id_detalle_recepcion_productos'])
+                        ? 'Detalle de recepción #' . $movimiento['id_detalle_recepcion_productos']
+                        : 'Sin referencia'),
+                'productos' => $productos,
+                'subtotal' => round($subtotal, 2),
+                'iva_porcentaje' => $ivaPorcentaje,
+                'iva_monto' => $ivaPorcentaje === null
+                    ? null
+                    : round($subtotal * $ivaPorcentaje / 100, 2),
+                'monto_total' => (float)$movimiento['monto']
+            ];
+        });
+    }
 }

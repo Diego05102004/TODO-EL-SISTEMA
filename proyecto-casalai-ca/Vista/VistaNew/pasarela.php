@@ -66,7 +66,7 @@ $porcentajeProcesados = $porcentajesPagos['pago-procesado'];
 <!-- Summary Cards para Pagos -->
 <div class="summary-cards" <?php echo $puedeConsultarPagos ? '' : 'hidden'; ?>>
     <div class="summary-card check" data-summary-card="en-proceso" data-status-filter="en-proceso">
-        <div class="card-icon"><i class="fas fa-check-circle"></i></div>
+        <div class="card-icon"><i class="fas fa-credit-card"></i></div>
         <div class="card-content">
             <h3>Pagos en Proceso</h3>
             <div class="card-data">
@@ -74,7 +74,7 @@ $porcentajeProcesados = $porcentajesPagos['pago-procesado'];
                 <div class="progress-circle">
                     <svg viewBox="0 0 36 36" class="circular-chart">
                         <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                        <path class="circle" stroke-dasharray="<?php echo $porcentajeEnProceso; ?>, 100" stroke="#21f33d" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        <path class="circle" stroke-dasharray="<?php echo $porcentajeEnProceso; ?>, 100" stroke="#a51adb" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
                     </svg>
                     <span class="percentage"><?php echo $porcentajeEnProceso; ?>%</span>
                 </div>
@@ -82,8 +82,8 @@ $porcentajeProcesados = $porcentajesPagos['pago-procesado'];
         </div>
     </div>
 
-    <div class="summary-card sales" data-summary-card="pago-incompleto" data-status-filter="pago-incompleto">
-        <div class="card-icon"><i class="fas fa-clock"></i></div>
+    <div class="summary-card negative" data-summary-card="pago-incompleto" data-status-filter="pago-incompleto">
+        <div class="card-icon"><i class="fas fa-exclamation-circle"></i></div>
         <div class="card-content">
             <h3>Pagos Incompletos</h3>
             <div class="card-data">
@@ -91,7 +91,7 @@ $porcentajeProcesados = $porcentajesPagos['pago-procesado'];
                 <div class="progress-circle">
                     <svg viewBox="0 0 36 36" class="circular-chart">
                         <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                        <path class="circle" stroke-dasharray="<?php echo $porcentajeIncompletos; ?>, 100" stroke="#ff6b6b" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        <path class="circle" stroke-dasharray="<?php echo $porcentajeIncompletos; ?>, 100" stroke="#f71212" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
                     </svg>
                     <span class="percentage"><?php echo $porcentajeIncompletos; ?>%</span>
                 </div>
@@ -118,8 +118,8 @@ $porcentajeProcesados = $porcentajesPagos['pago-procesado'];
         </div>
     </div>
 
-    <div class="summary-card sales" data-summary-card="pago-procesado" data-status-filter="pago-procesado">
-        <div class="card-icon"><i class="fas fa-clock"></i></div>
+    <div class="summary-card check" data-summary-card="pago-procesado" data-status-filter="pago-procesado">
+        <div class="card-icon"><i class="fas fa-check-circle"></i></div>
         <div class="card-content">
             <h3>Pagos Procesados</h3>
             <div class="card-data">
@@ -127,7 +127,7 @@ $porcentajeProcesados = $porcentajesPagos['pago-procesado'];
                 <div class="progress-circle">
                     <svg viewBox="0 0 36 36" class="circular-chart">
                         <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                        <path class="circle" stroke-dasharray="<?php echo $porcentajeProcesados; ?>, 100" stroke="#ff6b6b" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        <path class="circle" stroke-dasharray="<?php echo $porcentajeProcesados; ?>, 100" stroke="#21f33d" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
                     </svg>
                     <span class="percentage"><?php echo $porcentajeProcesados; ?>%</span>
                 </div>

@@ -24,8 +24,8 @@ if (!Auth::validateToken() && isset($_SESSION['id_usuario']) && isset($_SESSION[
 }
 
 // Variables para los componentes reutilizables
-$pagina_actual = 'permiso';
-$titulo_pagina = 'Gestión de Permisos';
+$pagina_actual = 'Permisos';
+$titulo_pagina = 'Gestionar Permisos';
 
 // Filtrar roles excluyendo administrador, superusuario y cliente
 $excluidos = ['administrador', 'superusuario', 'cliente'];
@@ -51,38 +51,38 @@ ob_start();
                     Tienes acceso a esta vista, pero no tienes permiso para consultar la matriz de permisos.
                 </div>
             <?php else: ?>
-            <!-- Permisos Section -->
-            <div class="permisos-section">
-                <div class="section-header">
-                    <h2><i class="fas fa-shield-alt"></i> Gestión de Permisos por Rol</h2>
-                    <div class="section-actions">
-                        <button id="btn-guardar-permisos" type="button" class="btn-save-all"
-                                onclick="guardarTodosPermisos()" <?= $puedeModificarPermisos ? '' : 'disabled' ?>>
-                            <span class="btn-icon"><i class="fas fa-save"></i></span>
-                            Guardar Cambios
-                        </button>
-                    </div>
-                </div>
+<!-- Permisos Section -->
+<div class="permisos-section">
+    <div class="role-selector">
+        <div class="section-header">
+            <h2>Consultar Permisos</h2>
+            <div class="section-actions">
+                <button type="button" class="btn-table-superior btn-ayuda" id="btn-ayuda-permisos" data-contexto="modificar" title="Visualizar Ayuda">
+                    <img src="assets/img/info-ayuda.svg" alt="Ayuda">
+                </button>
+                <button type="button" class="btn-table-superior btn-more" id="btnGuardarPermisos">
+                    <i class="fas fa-save"></i> Modificar Permisos
+                </button>
+            </div>
+        </div>
                 <div id="aviso-permiso-modificar" class="alert alert-info" role="status"
                      <?= $puedeModificarPermisos ? 'hidden' : '' ?>>
                     Puedes consultar la matriz, pero no tienes permiso para modificarla.
                 </div>
 
-                <!-- Selector de Rol -->
-                <div class="role-selector">
-                    <label for="selectorRol">
-                        <i class="fas fa-user-tag"></i>
-                        Seleccionar Rol:
-                    </label>
-                    <select id="selectorRol" class="role-select">
-                        <?php foreach ($rolesSinSuper as $i => $rol): ?>
-                            <option value="<?= $rol['id_rol'] ?>" <?= $i===0 ? 'selected' : '' ?>>
-                                <?= htmlspecialchars($rol['nombre_rol']) ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-
+        <div class="select-group">
+            <label for="selectorRol">
+                <i class="fas fa-user-tag"></i> Seleccionar Rol:
+            </label>
+            <select id="selectorRol" class="input-select">
+                <?php foreach ($rolesSinSuper as $i => $rol): ?>
+                    <option value="<?= $rol['id_rol'] ?>" <?= $i===0 ? 'selected' : '' ?>>
+                        <?= htmlspecialchars($rol['nombre_rol']) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+    </div>
                 <!-- Tablas de Permisos -->
                 <div class="permisos-tables-container">
                     <?php 
@@ -135,131 +135,122 @@ ob_start();
                     <?php endforeach; ?>
                 </div>
             </div>
+        <?php endforeach; ?>
+    </div>
+</div>
 
-            <style>
-                /* Estilos de Permisos */
-                .permisos-section {
-                    margin-top: 30px;
-                }
+<style>
+    /* Estilos de Permisos */
+    .permisos-section {
+        margin-top: 30px;
+    }
 
-                .role-selector {
-                    background: white;
-                    border-radius: 16px;
-                    padding: 25px;
-                    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
-                    border: 1px solid rgba(33, 150, 243, 0.1);
-                    margin-bottom: 30px;
-                }
+    .role-selector {
+        background: white;
+        border-radius: 16px;
+        padding: 25px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        border: 1px solid rgba(33, 150, 243, 0.1);
+        margin-bottom: 30px;
+    }
 
-                .role-selector label {
-                    display: block;
-                    font-weight: 600;
-                    color: #2d3748;
-                    margin-bottom: 10px;
-                }
+    .role-selector label {
+        display: block;
+        font-weight: 600;
+        color: #2d3748;
+    }
 
-                .role-selector label i {
-                    color: #2196F3;
-                    margin-right: 8px;
-                }
+    .role-selector label i {
+        color: #2196F3;
+        margin-right: 8px;
+    }
 
-                .role-select {
-                    width: 100%;
-                    max-width: 400px;
-                    padding: 12px 15px;
-                    border: 2px solid #e9ecef;
-                    border-radius: 8px;
-                    font-size: 0.95rem;
-                    transition: all 0.3s ease;
-                }
+    .select-group {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 15px;
+    }
 
-                .role-select:focus {
-                    border-color: #2196F3;
-                    outline: none;
-                    box-shadow: 0 0 0 3px rgba(33, 150, 243, 0.1);
-                }
+    .select-group select {
+        width: 250px;
+    }
 
-                .btn-save-all {
-                    padding: 12px 20px;
-                    background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);
-                    color: white;
-                    border: none;
-                    border-radius: 10px;
-                    cursor: pointer;
-                    font-size: 0.9rem;
-                    font-weight: 600;
-                    display: flex;
-                    align-items: center;
-                    gap: 8px;
-                    transition: all 0.3s ease;
-                }
+    .permisos-tables-container {
+        background: white;
+        border-radius: 16px;
+        padding: 25px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        border: 1px solid rgba(33, 150, 243, 0.1);
+    }
 
-                .btn-save-all:hover {
-                    transform: translateY(-2px);
-                    box-shadow: 0 8px 20px rgba(33, 150, 243, 0.3);
-                }
+    .permiso-tabla-rol {
+        display: none;
+    }
 
-                .permisos-tables-container {
-                    background: white;
-                    border-radius: 16px;
-                    padding: 25px;
-                    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
-                    border: 1px solid rgba(33, 150, 243, 0.1);
-                }
+    .permiso-tabla-rol.active {
+        display: block;
+    }
 
-                .permiso-tabla-rol {
-                    display: none;
-                }
+    .rol-title {
+        font-size: 1.3rem;
+        font-weight: 700;
+        color: #2d3748;
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
 
-                .permiso-tabla-rol.active {
-                    display: block;
-                }
+    .rol-title i {
+        color: #2196F3;
+    }
 
-                .rol-title {
-                    font-size: 1.3rem;
-                    font-weight: 700;
-                    color: #2d3748;
-                    margin-bottom: 20px;
-                    display: flex;
-                    align-items: center;
-                    gap: 10px;
-                }
+    .table-responsive {
+        overflow-x: auto;
+    }
 
-                .rol-title i {
-                    color: #2196F3;
-                }
+    .permisos-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 600px;
+    }
 
-                .table-responsive {
-                    overflow-x: auto;
-                }
+    .permisos-table thead {
+        background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);
+        color: white;
+    }
 
-                .permisos-table {
-                    width: 100%;
-                    border-collapse: collapse;
-                    min-width: 600px;
-                }
+    .permisos-table th {
+        padding: 12px;
+        text-align: center;
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
 
-                .permisos-table thead {
-                    background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);
-                    color: white;
-                }
+    .permisos-table td {
+        padding: 12px;
+        border-bottom: 1px solid #e9ecef;
+        text-align: center !important;
+    }
 
-                .permisos-table th {
-                    padding: 12px;
-                    text-align: center;
-                    font-weight: 600;
-                    font-size: 0.85rem;
-                }
+    .permisos-table tbody tr:hover {
+        background: rgba(33, 150, 243, 0.05);
+    }
 
-                .permisos-table td {
-                    padding: 12px;
-                    border-bottom: 1px solid #e9ecef;
-                    text-align: center;
-                }
+    .permisos-table input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        cursor: pointer;
+        accent-color: #2196F3;
+    }
 
-                .permisos-table tbody tr:hover {
-                    background: rgba(33, 150, 243, 0.05);
-                }
+    .permisos-table tbody tr td:first-child {
+        text-align: left;
+        font-weight: 600;
+        color: #2d3748;
+    }
+</style>
 
                 .permisos-table input[type="checkbox"] {
                     width: 18px;
