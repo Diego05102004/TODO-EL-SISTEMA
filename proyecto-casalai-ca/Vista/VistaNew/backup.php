@@ -112,6 +112,11 @@ ob_start();
                     <?php
                     $tipoBackup = (string)($backup['tipo'] ?? 'Desconocido');
                     $esSeguridad = strtolower($tipoBackup) === 'seguridad';
+                    $fechaBackup = (string)($backup['fecha_modificacion'] ?? 'N/A');
+                    $fechaParseada = DateTime::createFromFormat('d/m/Y H:i:s', $fechaBackup);
+                    if ($fechaParseada !== false) {
+                        $fechaBackup = $fechaParseada->format('d/m/Y h:i:s A');
+                    }
                     ?>
                     <tr>
                         <td>
@@ -131,7 +136,7 @@ ob_start();
                         </td>
                         <td>
                             <span class="campo-texto">
-                                <?php echo htmlspecialchars($backup['fecha_modificacion'] ?? 'N/A'); ?>
+                                <?php echo htmlspecialchars($fechaBackup, ENT_QUOTES, 'UTF-8'); ?>
                             </span>
                         </td>
                         <td class="action-buttons">

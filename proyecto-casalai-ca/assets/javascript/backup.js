@@ -45,10 +45,19 @@
     function formatDate(value) {
         if (!value) return 'N/A';
         const text = String(value);
-        const match = text.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/);
+        const isoMatch = text.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/);
+        const localMatch = text.match(/^(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2}):(\d{2})$/);
+        const match = isoMatch
+            ? [isoMatch[0], isoMatch[1], isoMatch[2], isoMatch[3], isoMatch[4], isoMatch[5], isoMatch[6]]
+            : localMatch
+                ? [localMatch[0], localMatch[3], localMatch[2], localMatch[1], localMatch[4], localMatch[5], localMatch[6]]
+                : null;
         if (match) {
+            const hour = Number(match[4]);
+            const meridiem = hour >= 12 ? 'PM' : 'AM';
+            const hour12 = String(hour % 12 || 12).padStart(2, '0');
             return match[3] + '/' + match[2] + '/' + match[1] + ' ' +
-                match[4] + ':' + match[5] + ':' + match[6];
+                hour12 + ':' + match[5] + ':' + match[6] + ' ' + meridiem;
         }
 
         return text;
