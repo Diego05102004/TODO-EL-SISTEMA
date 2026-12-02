@@ -275,16 +275,18 @@ $puedeGestionarBackup = $esRolRespaldoPermitido
                     <span class="nav-text">Gestionar Ventas Presenciales</span>
                 </a>
                 <?php endif; ?>
-                <?php if ($permisosConsulta['Pedidos'] ?? false): ?>
-                <a href="?pagina=gestionarfactura" class="nav-link <?php echo ($pagina_actual ?? '') === 'gestionarfactura' ? 'active' : ''; ?>">
-                    <span class="nav-icon"><i class="fas fa-chevron-right"></i></span>
-                    <span class="nav-text">Gestionar Pedidos</span>
-                </a>
-                <?php endif; ?>
+
                 <?php if ($permisosConsulta['Pasarela'] ?? false): ?>
                 <a href="?pagina=pasarela" class="nav-link <?php echo ($pagina_actual ?? '') === 'pasarela' ? 'active' : ''; ?>">
                     <span class="nav-icon"><i class="fas fa-chevron-right"></i></span>
                     <span class="nav-text">Gestionar Pagos</span>
+                </a>
+                <?php endif; ?>
+                
+                <?php if ($permisosConsulta['Pedidos'] ?? false): ?>
+                <a href="?pagina=gestionarfactura" class="nav-link <?php echo ($pagina_actual ?? '') === 'gestionarfactura' ? 'active' : ''; ?>">
+                    <span class="nav-icon"><i class="fas fa-chevron-right"></i></span>
+                    <span class="nav-text">Gestionar Pedidos</span>
                 </a>
                 <?php endif; ?>
 

@@ -222,7 +222,7 @@
         const safeId = escapeHtml(record.id);
         const movementCells = [
             '<span class="campo-texto">' + escapeHtml(formatDate(record.date)) + '</span>',
-            '<span class="campo-texto">' + escapeHtml(record.type) + '</span>',
+            '<span class="role-badge">' + escapeHtml(record.type) + '</span>',
             '<span class="campo-texto">' + escapeHtml(formatAmount(record.amount)) + '</span>',
             '<button type="button" class="btn-action btn-detallar" data-finance-id="' +
                 safeId + '" title="Detallar Movimiento"><img src="assets/img/eye.svg" alt="Detallar Movimiento"></button>'

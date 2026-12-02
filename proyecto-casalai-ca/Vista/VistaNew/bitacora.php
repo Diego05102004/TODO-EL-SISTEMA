@@ -24,309 +24,152 @@ if (!Auth::validateToken() && isset($_SESSION['id_usuario']) && isset($_SESSION[
 }
 
 // Variables para los componentes reutilizables
-$pagina_actual = 'bitacora';
-$titulo_pagina = 'Bitácora del Sistema';
+$pagina_actual = 'Bitácora del Sistema';
+$titulo_pagina = 'Gestionar Bitácora';
 
 // Permiso de consulta del módulo (misma regla que la vista anterior)
 $puedeConsultar = !empty($permisosModuloBitacora['consultar'] ?? false);
 
-// Estadísticas para las tarjetas resumen
+//Estadísticas para las tarjetas resumen
 $registrosBitacora = is_array($registros ?? null) ? $registros : [];
-$totalRegistros = count($registrosBitacora);
-$hoyStr = date('Y-m-d');
-$registrosHoy = 0;
-$registrosAlta = 0;
-foreach ($registrosBitacora as $r) {
-    if (isset($r['fecha_hora']) && strpos((string)$r['fecha_hora'], $hoyStr) === 0) {
-        $registrosHoy++;
-    }
-    if (isset($r['prioridad']) && strtolower((string)$r['prioridad']) === 'alta') {
-        $registrosAlta++;
-    }
-}
 
 // Iniciar el buffer de contenido
 ob_start();
 ?>
-<link rel="stylesheet" href="assets/styles/cards.css?v=<?php echo filemtime(__DIR__ . '/../../assets/styles/cards.css'); ?>">
 
-            <?php if ($puedeConsultar): ?>
-            <!-- Summary Cards para Bitácora -->
-            <div class="summary-cards">
-                <div class="summary-card sales">
-                    <div class="card-icon"><i class="fas fa-clipboard-list"></i></div>
-                    <div class="card-content">
-                        <h3>Total Registros</h3>
-                        <p class="card-value" id="bitacora-count-total"><?php echo $totalRegistros; ?></p>
-                    </div>
-                    <div class="card-percentage">
-                        <svg viewBox="0 0 36 36" class="circular-chart green">
-                            <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                            <path class="circle" stroke-dasharray="100, 100" stroke="#4caf50" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                        </svg>
-                        <span class="percentage">100%</span>
-                    </div>
+<!-- Bitácora Section -->
+<div class="table-section">
+    <div class="section-header">
+        <h2>Consultar Bitácora</h2>
+        <?php if ($puedeConsultar): ?>
+            <div class="filters-section">
+                <div class="filter-options">
+                    <select id="filtro-modulo" class="select-filter">
+                        <option value="">Todos los módulos</option>
+                        <option value="usuario">Usuario</option>
+                        <option value="recepcion">Recepcion</option>
+                        <option value="marcas">Marcas</option>
+                        <option value="modelos">Modelos</option>
+                        <option value="productos">Productos</option>
+                        <option value="categorias">Categorias</option>
+                        <option value="proveedores">Proveedores</option>
+                        <option value="clientes">Clientes</option>
+                        <option value="catalogo">Catalogo</option>
+                        <option value="carrito">Carrito</option>
+                        <option value="ventas-presenciales">Ventas Presenciales</option>
+                        <option value="pagos">Pagos</option>
+                        <option value="pedidos">Pedidos</option>
+                        <option value="ordenes-despacho">Orden de Despacho</option>
+                        <option value="despacho">Despacho</option>
+                        <option value="cuentas-bancarias">Cuentas Bancarias</option>
+                        <option value="finanzas">Ingresos y Egresos</option>
+                        <option value="permisos">Permisos</option>
+                        <option value="roles">Roles</option>
+                        <option value="bitadora">Bitácora</option>
+                        <option value="respaldo">Respaldo</option>
+                        <option value="perfil">Perfil de Usuario</option>
+                        <option value="notificaciones">Notificaciones</option>
+                    </select>
                 </div>
-                <div class="summary-card expenses">
-                    <div class="card-icon"><i class="fas fa-calendar-day"></i></div>
-                    <div class="card-content">
-                        <h3>Registros Hoy</h3>
-                        <p class="card-value" id="bitacora-count-hoy"><?php echo $registrosHoy; ?></p>
-                    </div>
-                    <div class="card-percentage">
-                        <svg viewBox="0 0 36 36" class="circular-chart orange">
-                            <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                            <path class="circle" stroke-dasharray="75, 100" stroke="#ff9800" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                        </svg>
-                        <span class="percentage">75%</span>
-                    </div>
-                </div>
-                <div class="summary-card income">
-                    <div class="card-icon"><i class="fas fa-exclamation-triangle"></i></div>
-                    <div class="card-content">
-                        <h3>Prioridad Alta</h3>
-                        <p class="card-value" id="bitacora-count-alta"><?php echo $registrosAlta; ?></p>
-                    </div>
-                    <div class="card-percentage">
-                        <svg viewBox="0 0 36 36" class="circular-chart yellow">
-                            <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                            <path class="circle" stroke-dasharray="50, 100" stroke="#ffc107" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                        </svg>
-                        <span class="percentage">50%</span>
-                    </div>
+                <div class="filter-options">
+                    <select id="filtro-accion" class="select-filter">
+                        <option value="">Todas las acciones</option>
+                        <option value="ingresar">INGRESAR</option>
+                        <option value="consultar">CONSULTAR</option>
+                        <option value="incluir">INCLUIR</option>
+                        <option value="modificar">MODIFICAR</option>
+                        <option value="eliminar">ELIMINAR</option>
+                        <option value="anular">ANULAR</option>
+                        <option value="generar-reporte">GENERAR REPORTE</option>
+                    </select>
                 </div>
             </div>
-            <?php endif; ?>
-
-            <!-- Bitácora Section -->
-            <div class="bitacora-section">
-                <div class="section-header">
-                    <h2><i class="fas fa-history"></i> Bitácora del Sistema</h2>
-                    <?php if ($puedeConsultar): ?>
-                    <div class="section-actions">
-                        <span class="live-indicator" id="bitacora-live-status">
-                            <i class="fas fa-circle"></i> En vivo
-                        </span>
-                        <span class="last-update" id="bitacora-last-update"></span>
-                    </div>
-                    <?php endif; ?>
-                </div>
-
-                <?php if (!$puedeConsultar): ?>
-                    <div id="bitacora-no-consult-notice" class="table-container" style="text-align:center; padding: 50px;">
-                        <i class="fas fa-lock" style="font-size:3rem;color:#e53e3e;margin-bottom:15px;"></i>
-                        <p style="color:#718096;margin:0;font-weight:600;">No tiene permiso para consultar la bitácora.</p>
-                    </div>
-                <?php else: ?>
-                <!-- Tabla de Bitácora -->
-                <div class="table-container">
-                    <table class="bitacora-table" id="tablaBitacora"
-                           data-datatable data-page-length="25" data-datatable-order='[[0,"desc"]]'>
-                        <thead>
-                            <tr>
-                                <th>ID</th>
-                                <th>Fecha y Hora</th>
-                                <th>Usuario</th>
-                                <th>Acción Realizada</th>
-                                <th>Módulo</th>
-                                <th>Prioridad</th>
-                                <th>Descripción</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <?php foreach ($registrosBitacora as $registro): ?>
-                                <?php
-                                $prio = strtolower((string)($registro['prioridad'] ?? 'baja'));
-                                $prioClass = in_array($prio, ['alta', 'media', 'baja'], true) ? $prio : 'baja';
-                                ?>
-                                <tr data-id="<?php echo (int)($registro['id_bitacora'] ?? 0); ?>">
-                                    <td><span class="campo-numeros"><?php echo htmlspecialchars($registro['id_bitacora'] ?? ''); ?></span></td>
-                                    <td><span class="campo-numeros"><?php echo htmlspecialchars($registro['fecha_hora'] ?? ''); ?></span></td>
-                                    <td><span class="campo-nombres"><?php echo htmlspecialchars($registro['username'] ?? 'N/A'); ?></span></td>
-                                    <td><span class="campo-tex-num"><?php echo htmlspecialchars($registro['accion'] ?? ''); ?></span></td>
-                                    <td><span class="campo-tex-num"><?php echo htmlspecialchars($registro['modulo'] ?? ($registro['nombre_modulo'] ?? '')); ?></span></td>
-                                    <td><span class="prio-badge prio-<?php echo $prioClass; ?>"><?php echo htmlspecialchars(ucfirst($prioClass)); ?></span></td>
-                                    <td><span class="campo-nombres"><?php echo htmlspecialchars($registro['descripcion'] ?? ''); ?></span></td>
-                                </tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                </div>
-                <?php endif; ?>
-                <div id="bitacora-permission-error" class="table-container" role="alert" hidden style="text-align:center; padding: 30px;">
-                    <p style="color:#718096;margin:0;font-weight:600;">No se pudieron verificar tus permisos actuales. El contenido se ocultó temporalmente.</p>
-                </div>
+            <div class="section-actions">
+                <span class="live-indicator" id="bitacora-live-status">
+                    <i class="fas fa-circle"></i> En vivo
+                </span>
+                <span class="last-update" id="bitacora-last-update"></span>
             </div>
-
-            <button class="btn-ayuda" id="btn-ayuda-bitacora" title="Visualizar Ayuda">
-                <img src="assets/img/info-ayuda.svg" alt="Ayuda" width="20" height="20">
+        <?php endif; ?>
+        <div class="section-actions">
+            <button class="btn-table-superior btn-ayuda" title="Visualizar Ayuda">
+                <img src="assets/img/info-ayuda.svg">
             </button>
+        </div>
+    </div>
 
-            <style>
-                /* Estilos de Bitácora */
-                .bitacora-section {
-                    margin-top: 30px;
-                }
+    <?php if (!$puedeConsultar): ?>
+        <div id="bitacora-no-consult-notice" class="table-container" style="text-align:center; padding: 50px;">
+            <i class="fas fa-lock" style="font-size:3rem;color:#e53e3e;margin-bottom:15px;"></i>
+            <p style="color:#718096;margin:0;font-weight:600;">No tiene permiso para consultar la bitácora.</p>
+        </div>
+    <?php else: ?>
+    <!-- Tabla de Bitácora -->
+    <div class="table-container">
+        <table id="tablaBitacora" class="table-info bitacora-table" data-datatable data-page-length="10" data-datatable-order='[[0, "desc"]]' data-datatable-no-order="4" data-datatable-no-search="4">
+            <thead>
+                <tr>
+                    <th>Fecha y Hora</th>
+                    <th>Usuario</th>
+                    <th>Acción <BR> Realizada</th>
+                    <th>Módulo</th>
+                    <th>Descripción</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($registrosBitacora as $registro): ?>
+                    <tr data-id="<?php echo (int)($registro['id_bitacora'] ?? 0); ?>">
+                        <td><span class="campo-texto"><?php echo htmlspecialchars($registro['fecha_hora'] ?? ''); ?></span></td>
+                        <td><span class="campo-texto"><?php echo htmlspecialchars($registro['username'] ?? 'N/A'); ?></span></td>
+                        <td><span class="role-badge"><?php echo htmlspecialchars($registro['accion'] ?? ''); ?></span></td>
+                        <td><span class="role-badge"><?php echo htmlspecialchars($registro['modulo'] ?? ($registro['nombre_modulo'] ?? '')); ?></span></td>
+                        <td><span class="campo-texto"><?php echo htmlspecialchars($registro['descripcion'] ?? ''); ?></span></td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+    <?php endif; ?>
+</div>
 
-                .section-header {
-                    display: flex;
-                    justify-content: space-between;
-                    align-items: center;
-                    margin-bottom: 20px;
-                    flex-wrap: wrap;
-                    gap: 15px;
-                }
+<style>
+    .live-indicator {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 14px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        background: rgba(76, 175, 80, 0.12);
+        color: #2e7d32;
+    }
 
-                .section-header h2 {
-                    font-size: 1.5rem;
-                    font-weight: 700;
-                    color: #2d3748;
-                    margin: 0;
-                    display: flex;
-                    align-items: center;
-                    gap: 10px;
-                }
+    .live-indicator i {
+        font-size: 0.55rem;
+        animation: bitacora-pulse 1.6s ease-in-out infinite;
+    }
 
-                .section-header h2 i {
-                    color: #2196F3;
-                }
+    .live-indicator.offline {
+        background: rgba(229, 62, 62, 0.12);
+        color: #c62828;
+    }
 
-                .section-actions {
-                    display: flex;
-                    align-items: center;
-                    gap: 15px;
-                }
+    .live-indicator.offline i {
+        animation: none;
+    }
 
-                .live-indicator {
-                    display: inline-flex;
-                    align-items: center;
-                    gap: 6px;
-                    padding: 6px 14px;
-                    border-radius: 20px;
-                    font-size: 0.8rem;
-                    font-weight: 600;
-                    background: rgba(76, 175, 80, 0.12);
-                    color: #2e7d32;
-                }
+    @keyframes bitacora-pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.25; }
+    }
 
-                .live-indicator i {
-                    font-size: 0.55rem;
-                    animation: bitacora-pulse 1.6s ease-in-out infinite;
-                }
-
-                .live-indicator.offline {
-                    background: rgba(229, 62, 62, 0.12);
-                    color: #c62828;
-                }
-
-                .live-indicator.offline i {
-                    animation: none;
-                }
-
-                @keyframes bitacora-pulse {
-                    0%, 100% { opacity: 1; }
-                    50% { opacity: 0.25; }
-                }
-
-                .last-update {
-                    font-size: 0.8rem;
-                    color: #718096;
-                }
-
-                .bitacora-table {
-                    width: 100%;
-                    border-collapse: collapse;
-                }
-
-                .bitacora-table thead {
-                    background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);
-                    color: white;
-                }
-
-                .bitacora-table th {
-                    padding: 15px;
-                    text-align: left;
-                    font-weight: 600;
-                    font-size: 0.9rem;
-                    white-space: nowrap;
-                }
-
-                .bitacora-table td {
-                    padding: 15px;
-                    border-bottom: 1px solid #e9ecef;
-                    vertical-align: top;
-                }
-
-                .bitacora-table tbody tr:hover {
-                    background: rgba(33, 150, 243, 0.05);
-                }
-
-                .campo-numeros { font-weight: 600; color: #2d3748; }
-                .campo-nombres { color: #4a5568; }
-                .campo-tex-num { color: #2d3748; font-weight: 500; }
-
-                .prio-badge {
-                    display: inline-block;
-                    padding: 5px 12px;
-                    border-radius: 20px;
-                    font-size: 0.78rem;
-                    font-weight: 700;
-                    text-transform: capitalize;
-                }
-
-                .prio-alta {
-                    background: linear-gradient(135deg, #f56565 0%, #e53e3e 100%);
-                    color: white;
-                }
-
-                .prio-media {
-                    background: linear-gradient(135deg, #f6ad55 0%, #ed8936 100%);
-                    color: white;
-                }
-
-                .prio-baja {
-                    background: linear-gradient(135deg, #68d391 0%, #38a169 100%);
-                    color: white;
-                }
-
-                .table-container.flash {
-                    animation: bitacora-flash 1.2s ease-out;
-                }
-
-                @keyframes bitacora-flash {
-                    0% { box-shadow: 0 0 0 3px rgba(33, 150, 243, 0.5); }
-                    100% { box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08); }
-                }
-
-                /* Botón de ayuda */
-                .btn-ayuda {
-                    position: fixed;
-                    top: 115px;
-                    right: 25px;
-                    width: 50px;
-                    height: 50px;
-                    border: none;
-                    border-radius: 50%;
-                    background-color: #5995fd;
-                    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-                    cursor: pointer;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    transition: all 0.3s ease;
-                    z-index: 1000;
-                }
-                .btn-ayuda img {
-                    width: 25px;
-                    height: 25px;
-                    pointer-events: none;
-                }
-                .btn-ayuda:hover {
-                    background-color: #4d84e2;
-                    transform: scale(1.1);
-                    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
-                }
-            </style>
+    .last-update {
+        margin-top: 4px;
+        font-size: 0.8rem;
+        color: #718096;
+    }
+</style>
 
             <script>
             (function () {
