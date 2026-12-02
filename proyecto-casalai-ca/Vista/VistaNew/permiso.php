@@ -135,7 +135,7 @@ ob_start();
                     <?php endforeach; ?>
                 </div>
             </div>
-        <?php endforeach; ?>
+      
     </div>
 </div>
 
@@ -252,19 +252,6 @@ ob_start();
     }
 </style>
 
-                .permisos-table input[type="checkbox"] {
-                    width: 18px;
-                    height: 18px;
-                    cursor: pointer;
-                    accent-color: #2196F3;
-                }
-
-                .permisos-table tbody tr td:first-child {
-                    text-align: left;
-                    font-weight: 600;
-                    color: #2d3748;
-                }
-            </style>
 
             <style>
                 /* Botón de ayuda */
