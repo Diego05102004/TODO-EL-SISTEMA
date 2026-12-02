@@ -53,7 +53,7 @@ ob_start();
 <!-- Summary Cards -->
 <div class="summary-cards">
     <div class="summary-card income">
-        <div class="card-icon"><i class="fas fa-arrow-up"></i></div>
+        <div class="card-icon"><i class="fas fa-arrow-trend-up"></i></div>
         <div class="card-content">
             <h3>Total Ingresos</h3>
             <div class="card-data">
@@ -63,7 +63,7 @@ ob_start();
     </div>
 
     <div class="summary-card expenses">
-        <div class="card-icon"><i class="fas fa-arrow-down"></i></div>
+        <div class="card-icon"><i class="fas fa-arrow-trend-down"></i></div>
         <div class="card-content">
             <h3>Total Egresos</h3>
             <div class="card-data">

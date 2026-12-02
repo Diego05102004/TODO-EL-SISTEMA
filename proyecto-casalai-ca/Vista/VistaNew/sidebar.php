@@ -111,6 +111,14 @@ $puedeGestionarBackup = $esRolRespaldoPermitido
     </div>
     
     <nav class="sidebar-nav">
+        <!-- Panel Principal -->
+        <div class="nav-item">
+            <a href="?pagina=dashboard" class="nav-link <?php echo ($pagina_actual ?? '') === 'dashboard' ? 'active' : ''; ?>">
+                <span class="nav-icon"><i class="fas fa-chart-line"></i></span>
+                <span class="nav-text">Panel Principal</span>
+            </a>
+        </div>
+
         <!-- Administrar Perfiles -->
         <?php if (($permisosConsulta['Usuario'] ?? false) || ($permisosConsulta['ReporteUsuario'] ?? false)): ?>
         <div class="nav-item">
@@ -222,7 +230,7 @@ $puedeGestionarBackup = $esRolRespaldoPermitido
                 <?php if ($permisosConsulta['ReporteProveedores'] ?? false): ?>
                 <a href="?pagina=reporteProveedores" class="nav-link <?php echo ($pagina_actual ?? '') === 'reporteProveedores' ? 'active' : ''; ?>">
                     <span class="nav-icon"><i class="fas fa-chevron-right"></i></span>
-                    <span class="nav-text">Reporte de Proveedores</span>
+                    <span class="nav-text">Generar Reporte de Proveedores</span>
                 </a>
                 <?php endif; ?>
             </div>
@@ -247,7 +255,7 @@ $puedeGestionarBackup = $esRolRespaldoPermitido
                 <?php if ($permisosConsulta['ReporteClientes'] ?? false): ?>
                 <a href="?pagina=reporteCliente" class="nav-link <?php echo ($pagina_actual ?? '') === 'reporteCliente' ? 'active' : ''; ?>">
                     <span class="nav-icon"><i class="fas fa-chevron-right"></i></span>
-                    <span class="nav-text">Reporte de Clientes</span>
+                    <span class="nav-text">Generar Reporte de Clientes</span>
                 </a>
                 <?php endif; ?>
             </div>
@@ -282,7 +290,7 @@ $puedeGestionarBackup = $esRolRespaldoPermitido
                     <span class="nav-text">Gestionar Pagos</span>
                 </a>
                 <?php endif; ?>
-                
+
                 <?php if ($permisosConsulta['Pedidos'] ?? false): ?>
                 <a href="?pagina=gestionarfactura" class="nav-link <?php echo ($pagina_actual ?? '') === 'gestionarfactura' ? 'active' : ''; ?>">
                     <span class="nav-icon"><i class="fas fa-chevron-right"></i></span>
@@ -307,7 +315,7 @@ $puedeGestionarBackup = $esRolRespaldoPermitido
                 <?php if ($permisosConsulta['ReporteVentas'] ?? false): ?>
                 <a href="?pagina=reporteVentas" class="nav-link <?php echo ($pagina_actual ?? '') === 'reporteVentas' ? 'active' : ''; ?>">
                     <span class="nav-icon"><i class="fas fa-chevron-right"></i></span>
-                    <span class="nav-text">Reporte de Ventas</span>
+                    <span class="nav-text">Generar Reporte de Despacho</span>
                 </a>
                 <?php endif; ?>
             </div>
@@ -338,7 +346,7 @@ $puedeGestionarBackup = $esRolRespaldoPermitido
                 <?php if ($permisosConsulta['Finanzas'] ?? false): ?>
                 <a href="?pagina=reporteFinanzas" class="nav-link <?php echo ($pagina_actual ?? '') === 'reporteFinanzas' ? 'active' : ''; ?>">
                     <span class="nav-icon"><i class="fas fa-chevron-right"></i></span>
-                    <span class="nav-text">Reportes de Finanzas</span>
+                    <span class="nav-text">Generar Reportes de Finanzas</span>
                 </a>
                 <?php endif; ?>
             </div>
@@ -375,20 +383,12 @@ $puedeGestionarBackup = $esRolRespaldoPermitido
                 <?php if ($puedeGestionarBackup): ?>
                 <a href="?pagina=backup" class="nav-link <?php echo ($pagina_actual ?? '') === 'backup' ? 'active' : ''; ?>">
                     <span class="nav-icon"><i class="fas fa-chevron-right"></i></span>
-                    <span class="nav-text">Gestionar Backup</span>
+                    <span class="nav-text">Gestionar Respaldo</span>
                 </a>
                 <?php endif; ?>
             </div>
         </div>
         <?php endif; ?>
-
-        <!-- Panel Principal -->
-        <div class="nav-item">
-            <a href="?pagina=dashboard" class="nav-link <?php echo ($pagina_actual ?? '') === 'dashboard' ? 'active' : ''; ?>">
-                <span class="nav-icon"><i class="fas fa-chart-line"></i></span>
-                <span class="nav-text">Panel Principal</span>
-            </a>
-        </div>
     </nav>
 </aside>
 

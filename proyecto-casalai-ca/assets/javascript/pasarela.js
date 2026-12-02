@@ -32,6 +32,7 @@ const estadosFiltroPagos = {
     'pago-no-encontrado': 'Pago No Encontrado',
     'pago-procesado': 'Pago Procesado'
 };
+const columnaEstatusPago = 5;
 
 function normalizarEstatusPago(estatus) {
     return String(estatus || '')
@@ -61,7 +62,7 @@ function actualizarResumenPagos() {
 
     filas.forEach(function (fila) {
         const estatus = normalizarEstatusPago(
-            fila.dataset.summaryStatus || (fila.cells[4] && fila.cells[4].textContent)
+            fila.dataset.summaryStatus || (fila.cells[columnaEstatusPago] && fila.cells[columnaEstatusPago].textContent)
         );
         const clave = Object.keys(estadosFiltroPagos).find(function (estado) {
             return normalizarEstatusPago(estadosFiltroPagos[estado]) === estatus;
@@ -90,12 +91,12 @@ function aplicarFiltroPagos() {
 
     const estatusObjetivo = estadosFiltroPagos[filtro.value] || '';
     if ($.fn && $.fn.DataTable && $.fn.DataTable.isDataTable(tabla)) {
-        $(tabla).DataTable().column(4).search(estatusObjetivo, false, true).draw();
+        $(tabla).DataTable().column(columnaEstatusPago).search(estatusObjetivo, false, true).draw();
     } else {
         const normalizado = normalizarEstatusPago(estatusObjetivo);
         Array.from(tabla.tBodies[0] ? tabla.tBodies[0].rows : []).forEach(function (fila) {
             const estadoFila = normalizarEstatusPago(
-                fila.dataset.summaryStatus || (fila.cells[4] && fila.cells[4].textContent)
+                fila.dataset.summaryStatus || (fila.cells[columnaEstatusPago] && fila.cells[columnaEstatusPago].textContent)
             );
             fila.hidden = Boolean(normalizado && estadoFila !== normalizado);
         });
@@ -686,17 +687,17 @@ function actualizarFilaPago(pago) {
     const row = table && Array.from(table.querySelectorAll('tbody tr')).find(function (candidate) {
         return candidate.getAttribute('data-id') === String(pago.id_detalles);
     });
-    if (!row || !row.cells[4]) {
+    if (!row || !row.cells[columnaEstatusPago]) {
         console.error('No se encontró la fila del pago para actualizar su estatus:', pago.id_detalles);
         return false;
     }
 
     const estatus = String(pago.estatus || '');
-    let badge = row.cells[4].querySelector('.role-badge, .campo-rango');
+    let badge = row.cells[columnaEstatusPago].querySelector('.role-badge, .campo-rango');
     if (!badge) {
         badge = document.createElement('span');
         badge.className = 'role-badge';
-        row.cells[4].replaceChildren(badge);
+        row.cells[columnaEstatusPago].replaceChildren(badge);
     }
     badge.textContent = estatus;
     badge.dataset.estatus = estatus;

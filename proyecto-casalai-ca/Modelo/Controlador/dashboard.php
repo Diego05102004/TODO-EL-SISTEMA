@@ -47,6 +47,12 @@ $resumenPedidos = [
     'pendientes' => 0,
     'procesados' => 0
 ];
+$estadosPedidoProcesadoDashboard = [
+    'pagada',
+    'pagada presencialmente',
+    'pagada en oficina',
+    'pago procesado'
+];
 
 if ($puedeConsultarPedidos) {
     $cedulaCliente = trim((string)($_SESSION['cedula'] ?? ''));
@@ -64,10 +70,12 @@ if ($puedeConsultarPedidos) {
             $resumenPedidos['total'] = count($pedidosDashboard);
             foreach ($pedidosDashboard as $pedido) {
                 $estadoFactura = strtolower(trim((string)($pedido['estatus'] ?? '')));
+                $estadoResumen = strtolower(trim((string)($pedido['estatus_resumen'] ?? '')));
                 $estadoPago = strtolower(trim((string)($pedido['estatus_pago'] ?? '')));
                 $estaAnulado = strpos($estadoFactura, 'anul') !== false || strpos($estadoFactura, 'cancel') !== false;
-                $estaProcesado = in_array($estadoFactura, ['pagada', 'pagada presencialmente'], true)
-                    || $estadoPago === 'pago procesado';
+                $estaProcesado = in_array($estadoFactura, $estadosPedidoProcesadoDashboard, true)
+                    || in_array($estadoResumen, $estadosPedidoProcesadoDashboard, true)
+                    || in_array($estadoPago, $estadosPedidoProcesadoDashboard, true);
 
                 if (!$estaAnulado && $estaProcesado) {
                     $resumenPedidos['procesados']++;
@@ -124,6 +132,7 @@ if ($puedeConsultarFinanzas) {
         $finanzasDashboard = [
             'ingresos' => $totalIngresos,
             'egresos' => $totalEgresos,
+            'balance' => $totalIngresos - $totalEgresos,
             'cantidad_ingresos' => count($ingresos),
             'cantidad_egresos' => count($egresos)
         ];

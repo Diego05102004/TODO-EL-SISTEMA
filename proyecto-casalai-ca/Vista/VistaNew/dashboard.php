@@ -20,7 +20,7 @@ if (!Auth::validateToken() && isset($_SESSION['id_usuario']) && isset($_SESSION[
     }
 }
 
-$pagina_actual = 'dashboard';
+$pagina_actual = 'Dashboard';
 $titulo_pagina = 'Panel Principal';
 $escaparDashboard = static function ($valor): string {
     return htmlspecialchars((string)$valor, ENT_QUOTES, 'UTF-8');
@@ -41,28 +41,21 @@ ob_start();
             <div class="summary-card sales">
                 <div class="card-icon"><i class="fas fa-receipt"></i></div>
                 <div class="card-content">
-                    <h3><?php echo $esCliente ? 'Mis pedidos' : 'Pedidos registrados'; ?></h3>
+                    <h3><?php echo $esCliente ? 'Mis Pedidos' : 'Pedidos Registrados'; ?></h3>
                     <p class="card-value"><?php echo number_format($resumenPedidos['total']); ?></p>
                 </div>
             </div>
             <div class="summary-card purple">
-                <div class="card-icon"><i class="fas fa-hourglass-half"></i></div>
+                <div class="card-icon"><i class="fas fa-credit-card"></i></div>
                 <div class="card-content">
-                    <h3>Pagos en proceso</h3>
+                    <h3>Pedidos en Proceso</h3>
                     <p class="card-value"><?php echo number_format($resumenPedidos['en_proceso']); ?></p>
-                </div>
-            </div>
-            <div class="summary-card expenses">
-                <div class="card-icon"><i class="fas fa-clock"></i></div>
-                <div class="card-content">
-                    <h3>Pendientes de pago</h3>
-                    <p class="card-value"><?php echo number_format($resumenPedidos['pendientes']); ?></p>
                 </div>
             </div>
             <div class="summary-card check">
                 <div class="card-icon"><i class="fas fa-circle-check"></i></div>
                 <div class="card-content">
-                    <h3>Pagos procesados</h3>
+                    <h3>Pedidos Procesados</h3>
                     <p class="card-value"><?php echo number_format($resumenPedidos['procesados']); ?></p>
                 </div>
             </div>
@@ -72,17 +65,22 @@ ob_start();
             <div class="summary-card income">
                 <div class="card-icon"><i class="fas fa-arrow-trend-up"></i></div>
                 <div class="card-content">
-                    <h3>Ingresos registrados</h3>
+                    <h3>Total Ingresos</h3>
                     <p class="card-value"><?php echo number_format($finanzasDashboard['ingresos'], 2, ',', '.'); ?> Bs.</p>
-                    <span><?php echo number_format($finanzasDashboard['cantidad_ingresos']); ?> movimientos activos</span>
                 </div>
             </div>
-            <div class="summary-card negative">
+            <div class="summary-card expenses">
                 <div class="card-icon"><i class="fas fa-arrow-trend-down"></i></div>
                 <div class="card-content">
-                    <h3>Egresos registrados</h3>
+                    <h3>Total Egresos</h3>
                     <p class="card-value"><?php echo number_format($finanzasDashboard['egresos'], 2, ',', '.'); ?> Bs.</p>
-                    <span><?php echo number_format($finanzasDashboard['cantidad_egresos']); ?> movimientos activos</span>
+                </div>
+            </div>
+            <div class="summary-card sales">
+                <div class="card-icon"><i class="fas fa-balance-scale"></i></div>
+                <div class="card-content">
+                    <h3>Balance</h3>
+                    <p class="card-value" id="balance"><?php echo number_format($finanzasDashboard['balance'], 2, ',', '.'); ?> Bs.</p>
                 </div>
             </div>
         <?php endif; ?>
@@ -92,12 +90,7 @@ ob_start();
 <div class="dashboard-grid">
     <section class="recent-orders">
         <div class="dashboard-section-header">
-            <h2><?php echo $esCliente ? 'Mis pedidos recientes' : 'Pedidos recientes'; ?></h2>
-            <?php if ($puedeConsultarPedidos): ?>
-                <a class="btn btn-primary btn-sm" href="?pagina=gestionarfactura">
-                    <i class="fas fa-list"></i> Ver pedidos
-                </a>
-            <?php endif; ?>
+            <h2><?php echo $esCliente ? 'Mis Pedidos recientes' : 'Pedidos Recientes'; ?></h2>
         </div>
 
         <?php if (!$puedeConsultarPedidos): ?>
@@ -111,7 +104,7 @@ ob_start();
                             <th>Fecha</th>
                             <th>Productos</th>
                             <th>Total</th>
-                            <th>Estado</th>
+                            <th>Estatus</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -145,10 +138,15 @@ ob_start();
                                 $fechaTexto = $fechaPedido === false ? 'Sin fecha' : date('d/m/Y H:i', $fechaPedido);
                                 $estadoFactura = trim((string)($pedido['estatus_resumen'] ?? $pedido['estatus'] ?? 'Sin estado'));
                                 $estadoNormalizado = strtolower($estadoFactura);
+                                $estadoOriginalNormalizado = strtolower(trim((string)($pedido['estatus'] ?? '')));
                                 $pagoNormalizado = strtolower(trim((string)($pedido['estatus_pago'] ?? '')));
-                                $estaAnulado = strpos($estadoNormalizado, 'anul') !== false || strpos($estadoNormalizado, 'cancel') !== false;
-                                $estaProcesado = in_array($estadoNormalizado, ['pagada', 'pagada presencialmente'], true)
-                                    || $pagoNormalizado === 'pago procesado';
+                                $estaAnulado = strpos($estadoNormalizado, 'anul') !== false
+                                    || strpos($estadoNormalizado, 'cancel') !== false
+                                    || strpos($estadoOriginalNormalizado, 'anul') !== false
+                                    || strpos($estadoOriginalNormalizado, 'cancel') !== false;
+                                $estaProcesado = in_array($estadoNormalizado, $estadosPedidoProcesadoDashboard, true)
+                                    || in_array($estadoOriginalNormalizado, $estadosPedidoProcesadoDashboard, true)
+                                    || in_array($pagoNormalizado, $estadosPedidoProcesadoDashboard, true);
                                 if ($pagoNormalizado === 'pago procesado' && !$estaAnulado) {
                                     $estadoFactura = 'Pago Procesado';
                                 }
@@ -175,40 +173,8 @@ ob_start();
     </section>
 
     <aside class="right-sidebar">
-        <section class="recent-updates">
-            <h2>Actividad reciente</h2>
-            <div class="updates-list">
-                <?php if (!$puedeConsultarPedidos): ?>
-                    <p>La actividad de pedidos no está disponible para tu rol.</p>
-                <?php elseif ($pedidosRecientes === []): ?>
-                    <p>No hay actividad reciente de pedidos.</p>
-                <?php else: ?>
-                    <?php foreach ($pedidosRecientes as $pedido): ?>
-                        <?php
-                        $estadoActividad = trim((string)($pedido['estatus_resumen'] ?? $pedido['estatus'] ?? 'Sin estado'));
-                        $estadoFacturaActividad = strtolower(trim((string)($pedido['estatus'] ?? '')));
-                        $estaAnuladoActividad = strpos($estadoFacturaActividad, 'anul') !== false
-                            || strpos($estadoFacturaActividad, 'cancel') !== false;
-                        if (!$estaAnuladoActividad && strtolower(trim((string)($pedido['estatus_pago'] ?? ''))) === 'pago procesado') {
-                            $estadoActividad = 'Pago Procesado';
-                        }
-                        $fechaActividad = strtotime((string)($pedido['fecha'] ?? ''));
-                        $fechaActividadTexto = $fechaActividad === false ? 'Fecha no disponible' : date('d/m/Y H:i', $fechaActividad);
-                        ?>
-                        <div class="update-item">
-                            <div class="update-icon"><i class="fas fa-receipt"></i></div>
-                            <div class="update-content">
-                                <p>Pedido #<?php echo (int)($pedido['id_factura'] ?? 0); ?> — <?php echo $escaparDashboard($estadoActividad); ?></p>
-                                <span class="update-time"><?php echo $escaparDashboard($fechaActividadTexto); ?></span>
-                            </div>
-                        </div>
-                    <?php endforeach; ?>
-                <?php endif; ?>
-            </div>
-        </section>
-
         <section class="sales-analytics">
-            <h2>Accesos rápidos</h2>
+            <h2>Accesos Rápidos</h2>
             <?php if ($accesosRapidos === []): ?>
                 <p>No hay accesos disponibles para tu rol.</p>
             <?php else: ?>

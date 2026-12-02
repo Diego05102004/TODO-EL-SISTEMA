@@ -162,12 +162,12 @@ $porcentajeProcesados = $porcentajesPagos['pago-procesado'];
     <table id="tablaPagos" class="table-info" data-datatable data-page-length="10" data-datatable-order='[[0, "desc"]]' data-datatable-no-order="<?php echo ($_SESSION['nombre_rol'] ?? '') !== 'Cliente' ? '6,7' : '6'; ?>" data-datatable-no-search="<?php echo ($_SESSION['nombre_rol'] ?? '') !== 'Cliente' ? '6,7' : '6'; ?>">
         <thead>
             <tr>
+                <th>Pedido</th>
                 <th>Fecha</th>
                 <th>Cuenta</th>
                 <th>Tipo de Pago</th>
                 <th>Referencia</th>
                 <th>Estatus</th>
-                <th>Factura/Pedido</th>
                 <th>Comprobante</th>
                 <?php if ($_SESSION['nombre_rol'] != 'Cliente') {
                 ?><th>Acciones</th><?php } ?>
@@ -183,6 +183,13 @@ $porcentajeProcesados = $porcentajesPagos['pago-procesado'];
         ?>
             <tr data-id="<?= htmlspecialchars($dato['id_detalles']); ?>"
                 data-summary-status="<?= htmlspecialchars($dato['estatus'], ENT_QUOTES, 'UTF-8'); ?>">
+                <td>
+                    <span class="campo-texto">
+                        <?= isset($dato['id_factura'])
+                            ? '#' . htmlspecialchars((string)$dato['id_factura'], ENT_QUOTES, 'UTF-8')
+                            : 'N/D'; ?>
+                    </span>
+                </td>
                 <td>
                     <span class="campo-texto">
                         <?= date('d/m/Y', strtotime($dato['fecha'])) ?>
@@ -207,13 +214,6 @@ $porcentajeProcesados = $porcentajesPagos['pago-procesado'];
                     <span class="role-badge"
                         data-estatus="<?= htmlspecialchars($dato['estatus']); ?>">
                         <?= htmlspecialchars($dato['estatus']); ?>
-                    </span>
-                </td>
-                <td>
-                    <span class="campo-texto">
-                        <?= isset($dato['id_factura'])
-                            ? '#' . htmlspecialchars((string)$dato['id_factura'], ENT_QUOTES, 'UTF-8')
-                            : 'N/D'; ?>
                     </span>
                 </td>
                 <td>
