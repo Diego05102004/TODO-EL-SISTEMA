@@ -38,7 +38,7 @@ ob_start();
 ?>
 
 <!-- Bitácora Section -->
-<div class="table-section">
+<div class="table-section" data-bitacora-can-consult="<?php echo $puedeConsultar ? 'true' : 'false'; ?>">
     <div class="section-header">
         <h2>Consultar Bitácora</h2>
         <?php if ($puedeConsultar): ?>
@@ -94,8 +94,8 @@ ob_start();
             </div>
         <?php endif; ?>
         <div class="section-actions">
-            <button class="btn-table-superior btn-ayuda" title="Visualizar Ayuda">
-                <img src="assets/img/info-ayuda.svg">
+            <button type="button" class="btn-table-superior btn-ayuda" title="Visualizar Ayuda">
+                <img src="assets/img/info-ayuda.svg" alt="Ayuda">
             </button>
         </div>
     </div>
@@ -121,7 +121,11 @@ ob_start();
             <tbody>
                 <?php foreach ($registrosBitacora as $registro): ?>
                     <tr data-id="<?php echo (int)($registro['id_bitacora'] ?? 0); ?>">
-                        <td><span class="campo-texto"><?php echo htmlspecialchars($registro['fecha_hora'] ?? ''); ?></span></td>
+                        <td>
+                            <span class="campo-texto">
+                                <?= date('d/m/Y h:i:s A', strtotime($registro['fecha_hora'])) ?>
+                            </span>
+                        </td>
                         <td><span class="campo-texto"><?php echo htmlspecialchars($registro['username'] ?? 'N/A'); ?></span></td>
                         <td><span class="role-badge"><?php echo htmlspecialchars($registro['accion'] ?? ''); ?></span></td>
                         <td><span class="role-badge"><?php echo htmlspecialchars($registro['modulo'] ?? ($registro['nombre_modulo'] ?? '')); ?></span></td>
@@ -172,303 +176,7 @@ ob_start();
         color: #718096;
     }
 </style>
-
-            <script>
-            (function () {
-                'use strict';
-
-                const ENDPOINT = '?pagina=bitacora&ajax=registros&limite=100';
-                const PERMISSIONS_ENDPOINT = '?pagina=bitacora';
-                const INTERVALO_MS = 15000;
-                const INTERVALO_PERMISOS_MS = 10000;
-                const MAX_FILAS = 600;
-
-                const tabla = document.getElementById('tablaBitacora');
-                const puedeConsultarInicial = <?php echo $puedeConsultar ? 'true' : 'false'; ?>;
-                const tarjetasResumen = document.querySelector('.summary-cards');
-                const contenedorTabla = tabla ? tabla.closest('.table-container') : null;
-                const accionesSeccion = document.querySelector('.section-actions');
-                const avisoSinConsulta = document.getElementById('bitacora-no-consult-notice');
-                const avisoErrorPermisos = document.getElementById('bitacora-permission-error');
-                let verificacionPermisosEnCurso = false;
-                let estadoPermisosIncierto = false;
-
-                function ocultarDatosConsulta(mostrarError) {
-                    if (tarjetasResumen) tarjetasResumen.hidden = true;
-                    if (contenedorTabla) contenedorTabla.hidden = true;
-                    if (accionesSeccion) accionesSeccion.hidden = true;
-                    if (mostrarError) {
-                        if (avisoSinConsulta) avisoSinConsulta.hidden = true;
-                        if (avisoErrorPermisos) avisoErrorPermisos.hidden = false;
-                    }
-                }
-
-                async function verificarPermisoConsulta() {
-                    if (verificacionPermisosEnCurso) return;
-                    verificacionPermisosEnCurso = true;
-
-                    try {
-                        const body = new URLSearchParams({ accion: 'permisos_tiempo_real' });
-                        const response = await fetch(PERMISSIONS_ENDPOINT, {
-                            method: 'POST',
-                            headers: {
-                                'X-Requested-With': 'XMLHttpRequest',
-                                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
-                            },
-                            credentials: 'same-origin',
-                            cache: 'no-store',
-                            body: body.toString()
-                        });
-                        const permisos = await response.json();
-
-                        if (!response.ok || !permisos || typeof permisos.consultar !== 'boolean') {
-                            throw new Error(permisos && permisos.error
-                                ? permisos.error
-                                : 'No se recibió una respuesta válida de permisos.');
-                        }
-
-                        if (permisos.consultar !== puedeConsultarInicial || estadoPermisosIncierto) {
-                            if (!permisos.consultar) ocultarDatosConsulta(false);
-                            window.location.reload();
-                            return;
-                        }
-                    } catch (error) {
-                        estadoPermisosIncierto = true;
-                        ocultarDatosConsulta(true);
-                        console.error('No se pudieron verificar los permisos de Bitácora:', error);
-                    } finally {
-                        verificacionPermisosEnCurso = false;
-                    }
-                }
-
-                verificarPermisoConsulta();
-                window.setInterval(verificarPermisoConsulta, INTERVALO_PERMISOS_MS);
-
-                if (!puedeConsultarInicial || !tabla) return;
-
-                const tbody = tabla.querySelector('tbody');
-                const contenedor = tabla.closest('.table-container');
-                const elTotal = document.getElementById('bitacora-count-total');
-                const elHoy = document.getElementById('bitacora-count-hoy');
-                const elAlta = document.getElementById('bitacora-count-alta');
-                const elEstado = document.getElementById('bitacora-live-status');
-                const elUpdate = document.getElementById('bitacora-last-update');
-
-                const idsVistos = new Set();
-                tbody.querySelectorAll('tr[data-id]').forEach(function (tr) {
-                    idsVistos.add(tr.dataset.id);
-                });
-
-                function escaparHtml(texto) {
-                    const div = document.createElement('div');
-                    div.textContent = texto == null ? '' : String(texto);
-                    return div.innerHTML;
-                }
-
-                function formatearFecha(fecha) {
-                    if (!fecha) return '';
-                    const s = String(fecha).replace('T', ' ');
-                    const m = s.match(/(\d{4})-(\d{2})-(\d{2})[ ](\d{2}):(\d{2}):(\d{2})/);
-                    if (!m) return escaparHtml(s);
-                    let h = parseInt(m[4], 10);
-                    const ampm = h >= 12 ? 'PM' : 'AM';
-                    h = h % 12 || 12;
-                    return m[3] + '/' + m[2] + '/' + m[1] + ' ' + h + ':' + m[5] + ':' + m[6] + ' ' + ampm;
-                }
-
-                function clasePrioridad(prioridad) {
-                    const p = String(prioridad || 'baja').toLowerCase();
-                    return ['alta', 'media', 'baja'].includes(p) ? p : 'baja';
-                }
-
-                function celdasRegistro(r) {
-                    const prio = clasePrioridad(r.prioridad);
-                    return [
-                        '<span class="campo-texto">' + escaparHtml(r.fecha_hora || '') + '</span>',
-                        '<span class="campo-texto">' + escaparHtml(r.username || 'N/A') + '</span>',
-                        '<span class="role-badge">' + escaparHtml(r.accion || '') + '</span>',
-                        '<span class="role-badge">' + escaparHtml(r.modulo || r.nombre_modulo || '') + '</span>',
-                        '<span class="campo-texto">' + escaparHtml(r.descripcion || '') + '</span>'
-                    ];
-                }
-
-                function obtenerDataTable() {
-                    const $ = window.jQuery;
-                    if (!$ || !$.fn || !$.fn.DataTable) return null;
-                    if (!$.fn.DataTable.isDataTable(tabla)) return null;
-                    return $(tabla).DataTable();
-                }
-
-                function actualizarContadores(nuevos) {
-                    if (!nuevos.length) return;
-                    const hoyStr = new Date().toISOString().slice(0, 10);
-                    let hoy = 0, alta = 0;
-                    nuevos.forEach(function (r) {
-                        if (r.fecha_hora && String(r.fecha_hora).indexOf(hoyStr) === 0) hoy++;
-                        if (clasePrioridad(r.prioridad) === 'alta') alta++;
-                    });
-                    if (elTotal) elTotal.textContent = parseInt(elTotal.textContent || '0', 10) + nuevos.length;
-                    if (elHoy) elHoy.textContent = parseInt(elHoy.textContent || '0', 10) + hoy;
-                    if (elAlta) elAlta.textContent = parseInt(elAlta.textContent || '0', 10) + alta;
-                }
-
-                function marcarActualizacion() {
-                    if (elUpdate) {
-                        elUpdate.textContent = 'Actualizado ' + new Date().toLocaleTimeString();
-                    }
-                }
-
-                function marcarOnline(online) {
-                    if (!elEstado) return;
-                    elEstado.classList.toggle('offline', !online);
-                    elEstado.innerHTML = online
-                        ? '<i class="fas fa-circle"></i> En vivo'
-                        : '<i class="fas fa-circle"></i> Sin conexión';
-                }
-
-                async function sondearBitacora() {
-                    try {
-                        const response = await fetch(ENDPOINT, {
-                            method: 'GET',
-                            headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                            credentials: 'same-origin'
-                        });
-                        const data = await response.json();
-                        if (response.status === 403) {
-                            ocultarDatosConsulta(false);
-                            window.location.reload();
-                            return;
-                        }
-                        if (!response.ok || !data || data.status !== 'success') {
-                            marcarOnline(false);
-                            return;
-                        }
-                        marcarOnline(true);
-
-                        const lista = Array.isArray(data.registros) ? data.registros : [];
-                        const nuevos = lista.filter(function (r) {
-                            return r && r.id_bitacora && !idsVistos.has(String(r.id_bitacora));
-                        });
-                        console.debug('[bitacora] registros recibidos:', lista.length, '| nuevos:', nuevos.length);
-                        if (!nuevos.length) {
-                            marcarActualizacion();
-                            return;
-                        }
-
-                        nuevos.forEach(function (r) { idsVistos.add(String(r.id_bitacora)); });
-
-                        const dt = obtenerDataTable();
-                        if (dt) {
-                            try {
-                                nuevos.slice().reverse().forEach(function (r) {
-                                    dt.row.add(celdasRegistro(r));
-                                });
-                                dt.draw(false);
-
-                            // Mantener acotado el volumen de filas
-                            while (dt.rows().count() > MAX_FILAS) {
-                                const indices = dt.rows({ order: 'applied' }).indexes();
-                                if (!indices.length) break;
-                                dt.row(indices[indices.length - 1]).remove();
-                            }
-                            dt.draw(false);
-                            } catch (dtErr) {
-                                console.error('[bitacora] Error actualizando DataTables:', dtErr);
-                            }
-                        } else {
-                            // Respaldo sin DataTables: inserción DOM directa
-                            nuevos.slice().reverse().forEach(function (r) {
-                                const prio = clasePrioridad(r.prioridad);
-                                const tr = document.createElement('tr');
-                                tr.dataset.id = r.id_bitacora;
-                                tr.innerHTML =
-                                    '<td><span class="campo-numeros">' + escaparHtml(r.id_bitacora) + '</span></td>' +
-                                    '<td><span class="campo-numeros">' + escaparHtml(r.fecha_hora || '') + '</span></td>' +
-                                    '<td><span class="campo-nombres">' + escaparHtml(r.username || 'N/A') + '</span></td>' +
-                                    '<td><span class="campo-tex-num">' + escaparHtml(r.accion || '') + '</span></td>' +
-                                    '<td><span class="campo-tex-num">' + escaparHtml(r.modulo || r.nombre_modulo || '') + '</span></td>' +
-                                    '<td><span class="prio-badge prio-' + prio + '">' + escaparHtml(prio.charAt(0).toUpperCase() + prio.slice(1)) + '</span></td>' +
-                                    '<td><span class="campo-nombres">' + escaparHtml(r.descripcion || '') + '</span></td>';
-                                tbody.insertBefore(tr, tbody.firstChild);
-                            });
-                        }
-
-                        actualizarContadores(nuevos);
-                        marcarActualizacion();
-                        if (contenedor) {
-                            contenedor.classList.remove('flash');
-                            void contenedor.offsetWidth;
-                            contenedor.classList.add('flash');
-                        }
-                    } catch (err) {
-                        console.error('Error al sondear la bitácora:', err);
-                        marcarOnline(false);
-                    }
-                }
-
-                // Esperar a que DataTables termine de inicializarse (carga perezosa)
-                const inicio = Date.now();
-                const intentoInicial = setInterval(function () {
-                    if (obtenerDataTable() || Date.now() - inicio > 20000) {
-                        clearInterval(intentoInicial);
-                        marcarActualizacion();
-                        sondearBitacora();
-                        setInterval(sondearBitacora, INTERVALO_MS);
-                    }
-                }, 500);
-
-                /* ==================== Modal de ayuda ==================== */
-                let modalAyudaInstance = null;
-
-                function cargarRecursoAyuda(tipo, url) {
-                    return new Promise((resolve, reject) => {
-                        if (tipo === 'css' && document.querySelector('link[href*="ayuda/css/modal.css"]')) return resolve();
-                        if (tipo === 'js' && document.querySelector('script[src*="ayuda/js/modal.js"]')) return resolve();
-                        const el = document.createElement(tipo === 'css' ? 'link' : 'script');
-                        if (tipo === 'css') { el.rel = 'stylesheet'; el.href = url; }
-                        else { el.src = url; }
-                        el.onload = resolve;
-                        el.onerror = reject;
-                        document.head.appendChild(el);
-                    });
-                }
-
-                async function abrirModalAyuda(contexto) {
-                    try {
-                        await cargarRecursoAyuda('css', 'assets/public/ayuda/css/modal.css');
-
-                        if (!document.getElementById('modalAyuda')) {
-                            const html = await (await fetch('assets/public/ayuda/bitacora.php')).text();
-                            document.body.insertAdjacentHTML('beforeend', html);
-                        }
-
-                        await cargarRecursoAyuda('js', 'assets/public/ayuda/js/modal.js');
-
-                        if (typeof inicializarModalAyudaUsuario === 'function') {
-                            modalAyudaInstance = inicializarModalAyudaUsuario();
-                            document.body.style.overflow = '';
-                            if (contexto) {
-                                const slideIndex = modalAyudaInstance.mapeoContextos[contexto];
-                                if (slideIndex !== undefined) {
-                                    setTimeout(() => modalAyudaInstance.goToSlide(slideIndex), 300);
-                                }
-                            }
-                            modalAyudaInstance.openModal();
-                        } else {
-                            console.error('La función inicializarModalAyudaUsuario no está disponible');
-                        }
-                    } catch (err) {
-                        console.error('Error al cargar el modal de ayuda:', err);
-                        Swal.fire({ icon: 'error', title: 'Error', text: 'No se pudo cargar el contenido de ayuda' });
-                    }
-                }
-
-                document.getElementById('btn-ayuda-bitacora')?.addEventListener('click', function (e) {
-                    e.preventDefault();
-                    abrirModalAyuda();
-                });
-            })();
-            </script>
+<script src="assets/javascript/bitacora.js?v=<?php echo filemtime(__DIR__ . '/../../assets/javascript/bitacora.js'); ?>"></script>
 
 <?php
 $contenido_pagina = ob_get_clean();

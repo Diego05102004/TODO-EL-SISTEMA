@@ -274,8 +274,8 @@ if (is_file("Vista/VistaNew/" . $pagina . ".php")) {
             $_SESSION['id_usuario'],
             'Notificaciones', // ID del módulo de notificaciones
             'CONSULTAR',
-            'El usuario accedió al módulo de Notificaciones',
-            'baja'
+            'Consulto sus Notificaciones',
+            'Baja'
         );
         
         // Obtener notificaciones para la vista
@@ -310,8 +310,8 @@ if (is_file("Vista/VistaNew/" . $pagina . ".php")) {
             $_SESSION['id_usuario'],
             'Notificaciones', // ID del módulo de notificaciones
             'CONSULTAR',
-            'El usuario accedió al módulo de Notificaciones',
-            'baja'
+            'Consulto sus Notificaciones',
+            'Baja'
         );
         
         // Obtener notificaciones para la vista
