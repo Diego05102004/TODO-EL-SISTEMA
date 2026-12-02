@@ -91,6 +91,7 @@
     let chart = null;
     let incomes = [];
     let expenses = [];
+    let detailRequestSequence = 0;
     const movementsById = new Map();
 
     function showError(title, text) {
@@ -127,9 +128,7 @@
                 id: id,
                 type: type,
                 date: date,
-                description: String(record.descripcion || ''),
                 amount: amount,
-                status: String(record.estado == null ? '' : record.estado),
                 dispatchId: record.id_despacho == null ? '' : String(record.id_despacho),
                 receptionDetailId: record.id_detalle_recepcion_productos == null
                     ? ''
@@ -271,68 +270,127 @@
         window.jQuery(financeTable).on('draw.dt', applyActionCellStyles);
     }
 
-    function parseProducts(description) {
-        const productText = description
-            .replace(/^Venta(?:\s+\w+)?\s+#\d+\s*-\s*/i, '')
-            .replace(/^(?:Venta|Compra)\s*:\s*/i, '')
-            .trim();
-        if (!productText) return [];
-
-        return productText.split(/\s*,\s*/).filter(Boolean).map(function (item) {
-            const quantityMatch = item.match(/^(.*?)\s*\(\s*x?\s*(\d+)\s*\)\s*$/i)
-                || item.match(/^(.*?)\s+x\s*(\d+)\s*$/i);
-            return {
-                name: (quantityMatch ? quantityMatch[1] : item).trim(),
-                quantity: quantityMatch ? quantityMatch[2] : '-'
-            };
-        });
+    function renderProductMessage(message) {
+        detailProducts.replaceChildren();
+        const row = document.createElement('tr');
+        const cell = document.createElement('td');
+        cell.colSpan = 8;
+        cell.textContent = message;
+        row.appendChild(cell);
+        detailProducts.appendChild(row);
     }
 
-    function showMovementDetails(record) {
+    function renderMovementDetails(detail) {
+        if (!detail || !Array.isArray(detail.productos)) {
+            throw new Error('El detalle del movimiento tiene un formato inválido.');
+        }
+
+        detailProducts.replaceChildren();
+        detail.productos.forEach(function (product) {
+            const quantity = Number(product.cantidad);
+            const unitCost = Number(product.costo_unitario);
+            const subtotal = Number(product.subtotal);
+            if (!Number.isFinite(quantity) || !Number.isFinite(unitCost) || !Number.isFinite(subtotal)) {
+                throw new Error('Un producto asociado tiene cantidades o costos inválidos.');
+            }
+
+            const row = document.createElement('tr');
+            [
+                product.producto || 'N/A',
+                product.codigo || 'N/A',
+                product.marca || 'N/A',
+                product.modelo || 'N/A',
+                product.serial || 'N/A',
+                quantity,
+                formatAmount(unitCost),
+                formatAmount(subtotal)
+            ].forEach(function (value) {
+                const cell = document.createElement('td');
+                cell.textContent = String(value);
+                row.appendChild(cell);
+            });
+            detailProducts.appendChild(row);
+        });
+
+        if (!detail.productos.length) {
+            renderProductMessage('Este movimiento no tiene productos asociados.');
+        }
+
+        const subtotal = Number(detail.subtotal);
+        const amount = Number(detail.monto_total);
+        if (!Number.isFinite(subtotal) || !Number.isFinite(amount)) {
+            throw new Error('Los totales del movimiento son inválidos.');
+        }
+        document.getElementById('detalleFinanzaSubtotal').textContent = formatAmount(subtotal);
+        document.getElementById('detalleFinanzaMonto').textContent = formatAmount(amount);
+
+        if (detail.iva_porcentaje === null || detail.iva_porcentaje === undefined ||
+            detail.iva_monto === null || detail.iva_monto === undefined) {
+            document.getElementById('detalleFinanzaIvaPorcentaje').textContent = '';
+            document.getElementById('detalleFinanzaIva').textContent = 'No registrado';
+        } else {
+            const ivaPorcentaje = Number(detail.iva_porcentaje);
+            const ivaMonto = Number(detail.iva_monto);
+            if (!Number.isFinite(ivaPorcentaje) || !Number.isFinite(ivaMonto)) {
+                throw new Error('Los datos del IVA asociado al movimiento son inválidos.');
+            }
+            document.getElementById('detalleFinanzaIvaPorcentaje').textContent = '(' + ivaPorcentaje + '%)';
+            document.getElementById('detalleFinanzaIva').textContent = formatAmount(ivaMonto);
+        }
+    }
+
+    async function showMovementDetails(record) {
+        const requestId = ++detailRequestSequence;
         document.getElementById('detalleFinanzaId').textContent = record.id;
         document.getElementById('detalleFinanzaTipo').textContent = record.type;
         document.getElementById('detalleFinanzaFecha').textContent = formatDate(record.date);
-        document.getElementById('detalleFinanzaMonto').textContent = formatAmount(record.amount);
-        document.getElementById('detalleFinanzaEstado').textContent =
-            record.status === '1' ? 'Activo' : 'Inactivo';
         document.getElementById('detalleFinanzaReferencia').textContent = record.dispatchId
             ? 'Despacho #' + record.dispatchId
             : record.receptionDetailId
                 ? 'Detalle de recepción #' + record.receptionDetailId
                 : 'Sin referencia';
-        document.getElementById('detalleFinanzaDescripcion').textContent = record.description || 'Sin descripción.';
-
-        detailProducts.replaceChildren();
-        let products = parseProducts(record.description);
-        if (!products.length && record.description) {
-            products = [{ name: record.description, quantity: '-' }];
-        }
-
-        products.forEach(function (product) {
-            const row = document.createElement('tr');
-            const nameCell = document.createElement('td');
-            const quantityCell = document.createElement('td');
-            nameCell.textContent = product.name || 'Producto sin nombre';
-            quantityCell.textContent = product.quantity;
-            row.append(nameCell, quantityCell);
-            detailProducts.appendChild(row);
-        });
-
-        if (!products.length) {
-            const row = document.createElement('tr');
-            const cell = document.createElement('td');
-            cell.colSpan = 2;
-            cell.textContent = 'Este movimiento no tiene productos descritos.';
-            row.appendChild(cell);
-            detailProducts.appendChild(row);
-        }
-
+        renderProductMessage('Cargando productos asociados...');
+        document.getElementById('detalleFinanzaSubtotal').textContent = '—';
+        document.getElementById('detalleFinanzaIvaPorcentaje').textContent = '';
+        document.getElementById('detalleFinanzaIva').textContent = '—';
+        document.getElementById('detalleFinanzaMonto').textContent = '—';
         detailModal.style.display = 'block';
         detailModal.setAttribute('aria-hidden', 'false');
         document.body.style.overflow = 'hidden';
+
+        try {
+            const response = await fetch('?pagina=finanza', {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                body: new URLSearchParams({
+                    accion: 'obtener_detalle_movimiento',
+                    id_finanzas: record.id
+                })
+            });
+            const result = await response.json();
+            if (!response.ok || result.status !== 'success') {
+                throw new Error(result.message || 'No se pudo cargar el detalle del movimiento.');
+            }
+            if (requestId !== detailRequestSequence) return;
+
+            document.getElementById('detalleFinanzaReferencia').textContent =
+                result.detalle.referencia || 'Sin referencia';
+            renderMovementDetails(result.detalle);
+        } catch (error) {
+            if (requestId !== detailRequestSequence) return;
+            console.error('No se pudieron cargar los productos del movimiento:', error);
+            renderProductMessage('No se pudieron cargar los productos asociados.');
+            document.getElementById('detalleFinanzaSubtotal').textContent = 'No disponible';
+            document.getElementById('detalleFinanzaIvaPorcentaje').textContent = '';
+            document.getElementById('detalleFinanzaIva').textContent = 'No disponible';
+            document.getElementById('detalleFinanzaMonto').textContent = 'No disponible';
+            showError('No se pudieron cargar los detalles', error.message);
+        }
     }
 
     function closeMovementDetails() {
+        detailRequestSequence++;
         detailModal.style.display = 'none';
         detailModal.setAttribute('aria-hidden', 'true');
         document.body.style.overflow = '';

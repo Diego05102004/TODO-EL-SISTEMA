@@ -186,25 +186,30 @@ ob_start();
                 <div><strong>ID Movimiento:</strong> <span id="detalleFinanzaId"></span></div>
                 <div><strong>Movimiento:</strong> <span id="detalleFinanzaTipo"></span></div>
                 <div><strong>Fecha:</strong> <span id="detalleFinanzaFecha"></span></div>
-                <div><strong>Monto Total:</strong> <span id="detalleFinanzaMonto"></span></div>
-                <div><strong>Estado:</strong> <span id="detalleFinanzaEstado"></span></div>
                 <div><strong>Referencia:</strong> <span id="detalleFinanzaReferencia"></span></div>
             </div>
             <h3 class="finance-products-title">Productos relacionados</h3>
-            <div class="table-responsive">
+            <div class="table-responsive finance-products-scroll">
                 <table class="table-info finance-products-table">
                     <thead>
                         <tr>
                             <th>Producto</th>
+                            <th>Código</th>
+                            <th>Marca</th>
+                            <th>Modelo</th>
+                            <th>Serial</th>
                             <th>Cantidad</th>
+                            <th>Costo Unitario</th>
+                            <th>Subtotal</th>
                         </tr>
                     </thead>
                     <tbody id="detalleFinanzaProductos"></tbody>
                 </table>
             </div>
-            <div class="finance-full-description">
-                <strong>Descripción del movimiento</strong>
-                <p id="detalleFinanzaDescripcion"></p>
+            <div class="finance-detail-totals" aria-live="polite">
+                <div><strong>Subtotal:</strong><span id="detalleFinanzaSubtotal">—</span></div>
+                <div><strong>IVA <span id="detalleFinanzaIvaPorcentaje"></span>:</strong><span id="detalleFinanzaIva">—</span></div>
+                <div><strong>Monto Total:</strong><span id="detalleFinanzaMonto">—</span></div>
             </div>
         </div>
     </div>
@@ -232,17 +237,55 @@ ob_start();
     }
 
     .finance-products-table {
-        min-width: 420px;
+        min-width: 1000px;
     }
 
-    .finance-full-description {
-        margin-top: 20px;
+    .finance-products-scroll {
+        max-height: none;
+        overflow-y: visible;
     }
 
-    .finance-full-description p {
-        margin: 8px 0 0;
-        white-space: pre-wrap;
-        overflow-wrap: anywhere;
+    #detalleFinanzaModal .modal-broad {
+        overflow-x: hidden;
+        overflow-y: auto;
+    }
+
+    #detalleFinanzaModal .background-blue {
+        flex-shrink: 0;
+    }
+
+    #detalleFinanzaModal .modal-body {
+        flex: 0 0 auto;
+        min-height: auto;
+        justify-content: flex-start;
+        overflow: visible;
+    }
+
+    .finance-products-table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+    }
+
+    .finance-detail-totals {
+        margin-top: 12px;
+        border-radius: 6px;
+        overflow: hidden;
+    }
+
+    .finance-detail-totals > div {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 12px;
+        background: #edf7fd;
+        border-bottom: 1px solid #dce8f0;
+    }
+
+    .finance-detail-totals > div:last-child {
+        color: #078af0;
+        border-bottom: 0;
+        font-weight: 700;
     }
 
     #financeReportExport.is-exporting .filters-grafica,
