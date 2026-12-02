@@ -24,13 +24,69 @@ if (!Auth::validateToken() && isset($_SESSION['id_usuario']) && isset($_SESSION[
 }
 
 // Variables para los componentes reutilizables
-$pagina_actual = 'finanza';
-$titulo_pagina = 'Gestión de Ingresos y Egresos';
+$pagina_actual = 'Ingresos y Egresos';
+$titulo_pagina = 'Gestionar Ingresos y Egresos';
 
 // Iniciar el buffer de contenido
 ob_start();
 ?>
 
+<script src="assets/public/js/jquery-3.7.1.min.js"></script>
+<script src="assets/javascript/datatable.js"></script>
+<script defer src="assets/javascript/finanza.js?v=<?php echo filemtime(__DIR__ . '/../../assets/javascript/finanza.js'); ?>"></script>
+<link rel="stylesheet" href="assets/styles/cards.css?v=<?php echo filemtime(__DIR__ . '/../../assets/styles/cards.css'); ?>">
+
+<!-- Summary Cards -->
+<div class="summary-cards">
+    <div class="summary-card check">
+        <div class="card-icon"><i class="fas fa-check-circle"></i></div>
+        <div class="card-content">
+            <h3>Total Ingresos</h3>
+            <div class="card-data">
+                <p class="card-value"><?php echo $ingresos; ?></p>
+                <div class="progress-circle">
+                    <svg viewBox="0 0 36 36" class="circular-chart">
+                        <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        <path class="circle" stroke-dasharray="<?php echo $porcentaje_ingresos; ?>, 100" stroke="#21f33d" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                    </svg>
+                    <span class="percentage"><?php echo $porcentaje_ingresos; ?>%</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="summary-card expenses">
+        <div class="card-icon"><i class="fas fa-clock"></i></div>
+        <div class="card-content">
+            <h3>Total Egresos</h3>
+            <div class="card-data">
+                <p class="card-value"><?php echo $egresos; ?></p>
+                <div class="progress-circle">
+                    <svg viewBox="0 0 36 36" class="circular-chart">
+                        <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        <path class="circle" stroke-dasharray="<?php echo $porcentaje_egresos; ?>, 100" stroke="#ff6b6b" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                    </svg>
+                    <span class="percentage"><?php echo $porcentaje_egresos; ?>%</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="summary-card balance">
+        <div class="card-icon"><i class="fas fa-balance-scale"></i></div>
+        <div class="card-content">
+            <h3>Balance</h3>
+            <p class="card-value" id="balance">$0.00</p>
+            <div class="progress-circle">
+                <svg viewBox="0 0 36 36" class="circular-chart">
+                    <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                    <path class="circle" stroke-dasharray="50, 100" stroke="#2196F3" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                </svg>
+                <span class="percentage">50%</span>
+            </div>
+        </div>
+    </div>
+</div>
             <!-- Filtros de Reporte -->
             <div class="filters-section">
                 <div class="section-header">
@@ -94,53 +150,7 @@ ob_start();
                 </div>
             </div>
 
-            <!-- Summary Cards -->
-            <div class="summary-cards">
-                <div class="summary-card income">
-                    <div class="card-icon"><i class="fas fa-arrow-up"></i></div>
-                    <div class="card-content">
-                        <h3>Total Ingresos</h3>
-                        <p class="card-value" id="totalIngresos">$0.00</p>
-                        <div class="progress-circle">
-                            <svg viewBox="0 0 36 36" class="circular-chart">
-                                <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                                <path class="circle" stroke-dasharray="75, 100" stroke="#28a745" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                            </svg>
-                            <span class="percentage">75%</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="summary-card expenses">
-                    <div class="card-icon"><i class="fas fa-arrow-down"></i></div>
-                    <div class="card-content">
-                        <h3>Total Egresos</h3>
-                        <p class="card-value" id="totalEgresos">$0.00</p>
-                        <div class="progress-circle">
-                            <svg viewBox="0 0 36 36" class="circular-chart">
-                                <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                                <path class="circle" stroke-dasharray="25, 100" stroke="#dc3545" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                            </svg>
-                            <span class="percentage">25%</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="summary-card balance">
-                    <div class="card-icon"><i class="fas fa-balance-scale"></i></div>
-                    <div class="card-content">
-                        <h3>Balance</h3>
-                        <p class="card-value" id="balance">$0.00</p>
-                        <div class="progress-circle">
-                            <svg viewBox="0 0 36 36" class="circular-chart">
-                                <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                                <path class="circle" stroke-dasharray="50, 100" stroke="#2196F3" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                            </svg>
-                            <span class="percentage">50%</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
+            
 
             <!-- Gráfica y Tabla -->
             <div class="report-layout">
