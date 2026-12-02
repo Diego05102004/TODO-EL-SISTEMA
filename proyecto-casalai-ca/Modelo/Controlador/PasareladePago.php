@@ -8,7 +8,7 @@ use Usuario\ProyectoCasalaiCa\Modelo\Clases\NotificacionModel;
 use Usuario\ProyectoCasalaiCa\Modelo\Clases\Factura;
 use Usuario\ProyectoCasalaiCa\Modelo\Clases\Cuentabanco;
 
-define('MODULO_PASARELA_PAGOS', "Pasarela"); // Define el ID del módulo
+define('MODULO_PASARELA_PAGOS', "Pagos"); // Define el ID del módulo
 
 // Registrar acceso al módulo si hay sesión activa
 if (!isset($_SESSION['id_usuario'])) {
@@ -30,9 +30,9 @@ if (!defined('SKIP_SIDE_EFFECTS')) {
     $bitacoraModel->registrarBitacora(
         $_SESSION['id_usuario'],
         MODULO_PASARELA_PAGOS,
-        'ACCESAR',
-        'El usuario accedió al módulo de pasarela de pagos',
-        'baja'
+        'INGRESAR',
+        'Ingreso al formulario de Incluir Pagos',
+        'Baja'
     );
 }
 $data = [];
@@ -208,7 +208,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['accion'])) {
                                 MODULO_PASARELA_PAGOS,
                                 'INGRESAR',
                                 'Ingreso de pago con referencia ' . $pagoData['referencia'],
-                                'alta'
+                                'Alta'
                             );
                         }
                         // Crear notificación
@@ -304,8 +304,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['accion'])) {
                         $_SESSION['id_usuario'],
                         MODULO_PASARELA_PAGOS,
                         'MODIFICAR',
-                        'El usuario cambió el estatus del pago ' . $id_detalles . ' a ' . $nuevo_estatus,
-                        'media'
+                        'Se cambio el estatus del pago ' . $id_detalles . ' a ' . $nuevo_estatus,
+                        'Alta'
                     );
                 }
                 echo json_encode(['status' => 'success', 'message' => 'Estatus cambiado correctamente']);

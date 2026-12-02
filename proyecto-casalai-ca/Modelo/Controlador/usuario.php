@@ -460,9 +460,9 @@ if (is_file("Vista/VistaNew/" . $pagina . ".php")) {
         $bitacoraModel->registrarBitacora(
             $_SESSION['id_usuario'],
             MODULO_USUARIO,
-            'ACCESAR',
-            'El usuario accedió al módulo de Usuarios',
-            'media'
+            'INGRESAR',
+            'Ingreso a Gestionar Usuarios',
+            'Media'
         );
     }
     $usuarios = $puedeConsultarUsuarios ? getusuarios() : [];
@@ -473,9 +473,9 @@ if (is_file("Vista/VistaNew/" . $pagina . ".php")) {
         $bitacoraModel->registrarBitacora(
             $_SESSION['id_usuario'],
             MODULO_USUARIO,
-            'ACCESAR',
-            'El usuario accedió al módulo de Usuarios',
-            'media'
+            'INGRESAR',
+            'Ingreso a Gestionar Usuarios',
+            'Media'
         );
     }
     $usuarios = $puedeConsultarUsuarios ? getusuarios() : [];

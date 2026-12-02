@@ -114,7 +114,7 @@ CREATE  PROCEDURE `sp_anular_despacho` (IN `p_id_despacho` INT, IN `p_id_usuario
 
         NOW(),
 
-        'Despachos',
+        'Despacho',
 
         'ANULAR',
 
@@ -124,9 +124,9 @@ CREATE  PROCEDURE `sp_anular_despacho` (IN `p_id_despacho` INT, IN `p_id_usuario
 
         p_id_usuario_auditor,
 
-        'alta',
+        'Alta',
 
-        CONCAT('Se realizó la anulación lógica del despacho con ID: ', p_id_despacho, '.')
+        CONCAT('Se anulo el despacho con ID: ', p_id_despacho, '.')
 
     );
 
@@ -237,9 +237,9 @@ CREATE  PROCEDURE `sp_anular_orden_despacho` (IN `p_id_orden` INT, IN `p_id_usua
 
         p_id_usuario_auditor, 
 
-        'alta', 
+        'Alta', 
 
-        CONCAT('Se anuló lógicamente la orden de despacho ID: ', p_id_orden, '.')
+        CONCAT('Se anulo la orden de despacho con ID: ', p_id_orden, '.')
 
     );
 
@@ -361,7 +361,7 @@ CREATE  PROCEDURE `sp_anular_recepcion` (IN `p_correlativo` VARCHAR(255), IN `p_
 
          JSON_OBJECT('id_recepcion', v_id_recepcion, 'correlativo', p_correlativo, 'estado', v_estado),
 
-         p_id_usuario_auditor, 'media', CONCAT('Se anuló la recepción ', p_correlativo, '.'));
+         p_id_usuario_auditor, 'Alta', CONCAT('Se anulo la recepcion con ID: ', p_correlativo, '.'));
 
 
 
@@ -458,9 +458,9 @@ CREATE  PROCEDURE `sp_cambiar_estado_cuenta` (IN `p_id_cuenta` INT, IN `p_nuevo_
 
         p_id_usuario_auditor, 
 
-        'media',
+        'Media',
 
-        CONCAT('Se cambió el estado de la cuenta bancaria "', IFNULL(v_nombre_banco, 'Desconocido'), '" a: ', p_nuevo_estado, '.')
+        CONCAT('Se cambio el estatus de la cuenta bancaria "', IFNULL(v_nombre_banco, 'Desconocido'), '" a: ', p_nuevo_estado, '.')
 
     );
 
@@ -571,7 +571,7 @@ CREATE  PROCEDURE `sp_cambiar_estado_despacho` (IN `p_id_despacho` INT, IN `p_nu
 
         'Despacho',
 
-        'CAMBIAR ESTADO',
+        'MODIFICAR',
 
         JSON_OBJECT('id_despachos', p_id_despacho, 'estado', p_nuevo_estado),
 
@@ -579,9 +579,9 @@ CREATE  PROCEDURE `sp_cambiar_estado_despacho` (IN `p_id_despacho` INT, IN `p_nu
 
         p_id_usuario_auditor,
 
-        'media',
+        'Media',
 
-        CONCAT('Se cambió el estado del despacho con ID: ', p_id_despacho, ' a ', p_nuevo_estado, '.')
+        CONCAT('Se cambio el estatus del despacho con ID: ', p_id_despacho, ' a ', p_nuevo_estado, '.')
 
     );
 
@@ -776,7 +776,7 @@ CREATE  PROCEDURE `sp_cambiar_estado_orden_despacho` (IN `p_id_orden` INT, IN `p
 
         'Ordenes de despacho', 
 
-        'CAMBIAR ESTADO', 
+        'MODIFICAR', 
 
         JSON_OBJECT('id_orden_despachos', p_id_orden, 'estado', p_nuevo_estado), 
 
@@ -784,9 +784,9 @@ CREATE  PROCEDURE `sp_cambiar_estado_orden_despacho` (IN `p_id_orden` INT, IN `p
 
         p_id_usuario_auditor, 
 
-        'media', 
+        'Media', 
 
-        CONCAT('Se cambió el estado de la orden de despacho ID: ', p_id_orden, ' a ', p_nuevo_estado, '.')
+        CONCAT('Se cambio el estatus de la orden de despacho ID: ', p_id_orden, ' a ', p_nuevo_estado, '.')
 
     );
 
@@ -869,9 +869,9 @@ CREATE  PROCEDURE `sp_cambiar_estado_proveedor` (IN `p_id_proveedor` INT, IN `p_
 
         p_id_usuario_auditor, 
 
-        'media', 
+        'Media', 
 
-        CONCAT('Se cambió el estado del proveedor "', IFNULL(v_nombre_proveedor, 'Desconocido'), '" a: ', UPPER(p_nuevo_estado), '.')
+        CONCAT('Se cambio el estatus del proveedor "', IFNULL(v_nombre_proveedor, 'Desconocido'), '" a: ', UPPER(p_nuevo_estado), '.')
 
     );
 
@@ -1644,9 +1644,9 @@ CREATE  PROCEDURE `sp_eliminar_categoria` (IN `p_id_categoria` INT, IN `p_nombre
 
         p_id_usuario_auditor, 
 
-        'alta', 
+        'Alta', 
 
-        CONCAT('Se eliminó físicamente la categoría "', IFNULL(v_nombre_categoria, 'Desconocido'), '" del sistema y su tabla asociada: ', p_nombre_tabla)
+        CONCAT('Se elimino la categoría "', IFNULL(v_nombre_categoria, 'Desconocido'), '" del sistema y su tabla asociada: ', p_nombre_tabla)
 
     );
 
@@ -1739,9 +1739,9 @@ CREATE  PROCEDURE `sp_eliminar_cliente` (IN `p_id_cliente` INT, IN `p_id_usuario
 
         p_id_usuario_auditor, 
 
-        'alta', 
+        'Alta', 
 
-        CONCAT('Se eliminó físicamente al cliente "', IFNULL(v_nombre_eliminado, 'Desconocido'), '" (C.I: ', IFNULL(v_cedula_eliminado, 'Desconocido'), ') del sistema.')
+        CONCAT('Se elimino al cliente "', IFNULL(v_nombre_eliminado, 'Desconocido'), '" (C.I: ', IFNULL(v_cedula_eliminado, 'Desconocido'), ').')
 
     );
 
@@ -1836,9 +1836,9 @@ CREATE  PROCEDURE `sp_eliminar_cuenta` (IN `p_id_cuenta` INT, IN `p_id_usuario_a
 
         p_id_usuario_auditor, 
 
-        'alta', 
+        'Alta', 
 
-        CONCAT('Se eliminó físicamente del sistema la cuenta bancaria "', IFNULL(v_nombre_banco_eliminar, 'Desconocido'), '" (RIF: ', IFNULL(v_rif_cuenta_eliminar, 'Desconocido'), ').')
+        CONCAT('Se elimino la cuenta bancaria "', IFNULL(v_nombre_banco_eliminar, 'Desconocido'), '" (RIF: ', IFNULL(v_rif_cuenta_eliminar, 'Desconocido'), ').')
 
     );
 
@@ -1915,9 +1915,9 @@ CREATE  PROCEDURE `sp_eliminar_marca` (IN `p_id_marca` INT, IN `p_id_usuario_aud
 
         p_id_usuario_auditor,
 
-        'alta',
+        'Alta',
 
-        CONCAT('Se eliminó físicamente del sistema la marca "', v_nombre_marca_eliminar, '" (ID: ', p_id_marca, ').')
+        CONCAT('Se elimino la marca "', v_nombre_marca_eliminar, '" (ID: ', p_id_marca, ').')
 
     );
 
@@ -1998,9 +1998,9 @@ CREATE  PROCEDURE `sp_eliminar_modelo` (IN `p_id_modelo` INT, IN `p_id_usuario_a
 
         p_id_usuario_auditor,
 
-        'alta',
+        'Alta',
 
-        CONCAT('Se eliminó físicamente del sistema el modelo "', v_nombre_modelo_eliminar, '" (ID: ', p_id_modelo, ').')
+        CONCAT('Se elimino el modelo "', v_nombre_modelo_eliminar, '" (ID: ', p_id_modelo, ').')
 
     );
 
@@ -2093,9 +2093,9 @@ CREATE  PROCEDURE `sp_eliminar_producto` (IN `p_id_producto` INT, IN `p_id_usuar
 
         p_id_usuario_auditor, 
 
-        'alta', 
+        'Alta', 
 
-        CONCAT('Se eliminó físicamente del sistema el producto "', IFNULL(v_nombre_producto_eliminar, 'Desconocido'), '" (SERIAL: ', IFNULL(v_serial_producto_eliminar, 'Desconocido'), ').')
+        CONCAT('Se elimino el producto "', IFNULL(v_nombre_producto_eliminar, 'Desconocido'), '" (SERIAL: ', IFNULL(v_serial_producto_eliminar, 'Desconocido'), ').')
 
     );
 
@@ -2190,9 +2190,9 @@ CREATE  PROCEDURE `sp_eliminar_proveedor` (IN `p_id_proveedor` INT, IN `p_id_usu
 
         p_id_usuario_auditor, 
 
-        'alta', 
+        'Alta', 
 
-        CONCAT('Se eliminó físicamente del sistema el proveedor "', IFNULL(v_nombre_proveedor_eliminar, 'Desconocido'), '" (RIF: ', IFNULL(v_rif_proveedor_eliminar, 'N/A'), ').')
+        CONCAT('Se elimino el proveedor "', IFNULL(v_nombre_proveedor_eliminar, 'Desconocido'), '" (RIF: ', IFNULL(v_rif_proveedor_eliminar, 'N/A'), ').')
 
     );
 
@@ -2568,7 +2568,7 @@ CREATE  PROCEDURE `sp_modificar_categoria` (IN `p_id_categoria` INT, IN `p_nuevo
 
         NOW(), 
 
-        'Categor??as', 
+        'Categorias', 
 
         'MODIFICAR', 
 
@@ -2578,9 +2578,9 @@ CREATE  PROCEDURE `sp_modificar_categoria` (IN `p_id_categoria` INT, IN `p_nuevo
 
         p_id_usuario_auditor,
 
-        'media', 
+        'Media', 
 
-        CONCAT('Se modific?? la categor??a: ', v_nombre_actual, ' -> ', p_nuevo_nombre)
+        CONCAT('Se modifico la categoria: ', v_nombre_actual, ' -> ', p_nuevo_nombre)
 
     );
 
@@ -2679,9 +2679,9 @@ CREATE  PROCEDURE `sp_modificar_cliente` (IN `p_id_cliente` INT, IN `p_nombre` V
 
         p_id_usuario_auditor, 
 
-        'media',
+        'Media',
 
-        CONCAT('Se actualizaron los datos de contacto del cliente: ', p_nombre, '.')
+        CONCAT('Se modifico al cliente: ', p_nombre, '.')
 
     );
 
@@ -2786,9 +2786,9 @@ CREATE  PROCEDURE `sp_modificar_cuenta` (IN `p_id_cuenta` INT, IN `p_nombre_banc
 
         p_id_usuario_auditor, 
 
-        'media',
+        'Media',
 
-        CONCAT('Se actualizaron los datos de la cuenta bancaria: ', p_nombre_banco, '.')
+        CONCAT('Se modifico la cuenta bancaria: ', p_nombre_banco, '.')
 
     );
 
@@ -2867,9 +2867,9 @@ CREATE  PROCEDURE `sp_modificar_marca` (IN `p_id_marca` INT, IN `p_nombre_marca`
 
         p_id_usuario_auditor,
 
-        'media',
+        'Media',
 
-        CONCAT('Se modificó la marca con ID ', p_id_marca, '. Nombre anterior: "', v_nombre_marca_viejo, '", Nombre nuevo: "', p_nombre_marca, '".')
+        CONCAT('Se modifico la marca con ID ', p_id_marca, '. Nombre anterior: "', v_nombre_marca_viejo, '", Nombre nuevo: "', p_nombre_marca, '".')
 
     );
 
@@ -2952,9 +2952,9 @@ CREATE  PROCEDURE `sp_modificar_modelo` (IN `p_id_modelo` INT, IN `p_nombre_mode
 
         p_id_usuario_auditor,
 
-        'media',
+        'Media',
 
-        CONCAT('Se modificó el modelo con ID ', p_id_modelo, '. Nombre anterior: "', v_nombre_modelo_viejo, '", Nombre nuevo: "', p_nombre_modelo, '".')
+        CONCAT('Se modifico el modelo con ID ', p_id_modelo, '. Nombre anterior: "', v_nombre_modelo_viejo, '", Nombre nuevo: "', p_nombre_modelo, '".')
 
     );
 
@@ -3237,7 +3237,7 @@ CREATE  PROCEDURE `sp_modificar_producto` (IN `p_id_producto` INT, IN `p_serial`
 
 
 
-    INSERT INTO casalai_seguridad.tbl_bitacora (fecha_hora, nombre_modulo, accion, datos_nuevos, datos_viejos, id_usuario, prioridad, descripcion)
+    INSERT INTO `casalai_seguridad`.`tbl_bitacora` (fecha_hora, nombre_modulo, accion, datos_nuevos, datos_viejos, id_usuario, prioridad, descripcion)
 
     VALUES (
 
@@ -3253,9 +3253,9 @@ CREATE  PROCEDURE `sp_modificar_producto` (IN `p_id_producto` INT, IN `p_serial`
 
         p_id_usuario_auditor,
 
-        'media', 
+        'Media', 
 
-        CONCAT('Se modificó el producto: ', p_nombre_producto, ' (ID: ', p_id_producto, ', Serial: ', p_serial, ', Categoría: ', p_nombre_categoria, ')')
+        CONCAT('Se modifico el producto: ', p_nombre_producto, ' (ID: ', p_id_producto, ', Serial: ', p_serial, ', Categoría: ', p_nombre_categoria, ')')
 
     );
 
@@ -3402,9 +3402,9 @@ CREATE  PROCEDURE `sp_modificar_proveedor` (IN `p_id_proveedor` INT, IN `p_nombr
 
         p_id_usuario_auditor, 
 
-        'media', 
+        'Media', 
 
-        CONCAT('Se actualizaron los datos comerciales del proveedor: "', p_nombre_proveedor, '" (ID: ', p_id_proveedor, ').')
+        CONCAT('Se modifico el proveedor: "', p_nombre_proveedor, '" (ID: ', p_id_proveedor, ').')
 
     );
 
@@ -3887,7 +3887,7 @@ CREATE  PROCEDURE `sp_registrar_categoria` (IN `p_nombre_categoria` VARCHAR(255)
 
         NOW(), 
 
-        'Categor??as', 
+        'Categorias', 
 
         'INCLUIR', 
 
@@ -3897,9 +3897,9 @@ CREATE  PROCEDURE `sp_registrar_categoria` (IN `p_nombre_categoria` VARCHAR(255)
 
         p_id_usuario_auditor,
 
-        'media', 
+        'Baja', 
 
-        CONCAT('Se incluy?? una nueva categor??a en el sistema: ', p_nombre_categoria)
+        CONCAT('Se incluyo una nueva categoria: ', p_nombre_categoria)
 
     );
 
@@ -3964,9 +3964,9 @@ CREATE  PROCEDURE `sp_registrar_cliente` (IN `p_nombre` VARCHAR(400), IN `p_cedu
 
         p_id_usuario_auditor,
 
-        'media', 
+        'Baja', 
 
-        CONCAT('Se incluyó un nuevo cliente en el sistema: ', p_nombre, ' (C.I: ', p_cedula, ')')
+        CONCAT('Se incluyo un nuevo cliente: ', p_nombre, ' (C.I: ', p_cedula, ')')
 
     );
 
@@ -4211,7 +4211,7 @@ CREATE  PROCEDURE `sp_registrar_compra_presencial` (IN `p_id_cliente` INT, IN `p
         `id_usuario`, `prioridad`, `descripcion`
     ) VALUES (
         NOW(),
-        'Compra Fisica',
+        'Ventas Presenciales',
         'INCLUIR',
         JSON_OBJECT(
             'id_despacho', v_id_despacho,
@@ -4226,9 +4226,9 @@ CREATE  PROCEDURE `sp_registrar_compra_presencial` (IN `p_id_cliente` INT, IN `p
         ),
         NULL,
         p_id_usuario_auditor,
-        'media',
+        'Media',
         CONCAT(
-            'Se registró una venta presencial #', v_id_factura,
+            'Se incluyo una venta presencial #', v_id_factura,
             ' para el cliente "', IFNULL(v_nombre_cliente, 'N/A'), '".'
         )
     );
@@ -4298,9 +4298,9 @@ CREATE  PROCEDURE `sp_registrar_cuenta` (IN `p_nombre_banco` VARCHAR(500), IN `p
 
         p_id_usuario_auditor,
 
-        'media', 
+        'Baja', 
 
-        CONCAT('Se registró una nueva cuenta bancaria: ', p_nombre_banco, ' (RIF: ', p_rif_cuenta, ')')
+        CONCAT('Se incluyo una nueva cuenta bancaria: ', p_nombre_banco, ' (RIF: ', p_rif_cuenta, ')')
 
     );
 
@@ -4365,9 +4365,9 @@ CREATE  PROCEDURE `sp_registrar_marca` (IN `p_nombre_marca` VARCHAR(25), IN `p_i
 
         p_id_usuario_auditor,
 
-        'media',
+        'Baja',
 
-        CONCAT('El usuario incluyó una nueva marca en el sistema: "', TRIM(p_nombre_marca), '".')
+        CONCAT('Se incluyo una nueva marca: "', TRIM(p_nombre_marca), '".')
 
     );
 
@@ -4438,9 +4438,9 @@ CREATE  PROCEDURE `sp_registrar_modelo` (IN `p_nombre_modelo` VARCHAR(25), IN `p
 
         p_id_usuario_auditor,
 
-        'media',
+        'Baja',
 
-        CONCAT('El usuario incluyó un nuevo modelo en el sistema: "', p_nombre_modelo, '".')
+        CONCAT('Se incluyo un nuevo modelo: "', p_nombre_modelo, '".')
 
     );
 
@@ -4577,7 +4577,7 @@ CREATE  PROCEDURE `sp_registrar_producto` (IN `p_serial` VARCHAR(20), IN `p_nomb
 
 
 
-    INSERT INTO casalai_seguridad.tbl_bitacora (fecha_hora, nombre_modulo, accion, datos_nuevos, datos_viejos, id_usuario, prioridad, descripcion)
+    INSERT INTO `casalai_seguridad`.`tbl_bitacora` (fecha_hora, nombre_modulo, accion, datos_nuevos, datos_viejos, id_usuario, prioridad, descripcion)
 
     VALUES (
 
@@ -4593,9 +4593,9 @@ CREATE  PROCEDURE `sp_registrar_producto` (IN `p_serial` VARCHAR(20), IN `p_nomb
 
         p_id_usuario_auditor,
 
-        'media', 
+        'Media', 
 
-        CONCAT('Se registró un nuevo producto: ', p_nombre_producto, ' (Serial: ', p_serial, ', Categoría: ', p_nombre_categoria, ')')
+        CONCAT('Se incluyo un nuevo producto: ', p_nombre_producto, ' (Serial: ', p_serial, ', Categoría: ', p_nombre_categoria, ')')
 
     );
 
@@ -4686,9 +4686,9 @@ CREATE  PROCEDURE `sp_registrar_proveedor` (IN `p_nombre_proveedor` VARCHAR(2048
 
         p_id_usuario_auditor, 
 
-        'media', 
+        'Baja', 
 
-        CONCAT('Se registró un nuevo proveedor en el sistema: "', p_nombre_proveedor, '" (RIF: ', IFNULL(p_rif_proveedor, 'N/A'), ').')
+        CONCAT('Se incluyo un nuevo proveedor: "', p_nombre_proveedor, '" (RIF: ', IFNULL(p_rif_proveedor, 'N/A'), ').')
 
     );
 
@@ -4917,7 +4917,7 @@ CREATE  PROCEDURE `sp_registrar_recepcion` (IN `p_id_proveedor` INT, IN `p_corre
 
                      'porcentaje_iva', p_porcentaje_iva, 'monto_iva', v_monto_iva, 'total_factura', v_total_factura),
 
-         NULL, p_id_usuario_auditor, 'media', CONCAT('Se registró la recepción ', p_correlativo, '.'));
+         NULL, p_id_usuario_auditor, 'Media', CONCAT('Se incluyo una nueva recepción ', p_correlativo, '.'));
 
 
 
@@ -6454,42 +6454,6 @@ INSERT INTO `tbl_modelos` (`id_modelo`, `nombre_modelo`, `id_marca`) VALUES
 
 -- --------------------------------------------------------
 
---
--- Estructura de tabla para la tabla `tbl_modulos`
---
-
-DROP TABLE IF EXISTS `tbl_modulos`;
-CREATE TABLE `tbl_modulos` (
-  `id_modulo` int(11) NOT NULL,
-  `nombre_modulo` varchar(50) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
---
--- Volcado de datos para la tabla `tbl_modulos`
---
-
-INSERT INTO `tbl_modulos` (`id_modulo`, `nombre_modulo`) VALUES
-(1, 'Usuario'),
-(2, 'Recepcion'),
-(3, 'Despacho'),
-(4, 'Marcas'),
-(5, 'Modelos'),
-(6, 'Productos'),
-(7, 'Categorias'),
-(8, 'Proveedores'),
-(9, 'Clientes'),
-(10, 'Catalogo'),
-(11, 'Carrito'),
-(12, 'Pasarela'),
-(13, 'Prefactura'),
-(14, 'Ordenes de despacho'),
-(15, 'Cuentas bancarias'),
-(16, 'Finanzas'),
-(17, 'Permisos'),
-(18, 'Roles'),
-(19, 'Bitacora'),
-(20, 'Backup'),
-(21, 'Venta Presencial');
 
 -- --------------------------------------------------------
 
@@ -6827,11 +6791,7 @@ ALTER TABLE `tbl_modelos`
   ADD PRIMARY KEY (`id_modelo`),
   ADD KEY `fk_modelo_marca` (`id_marca`);
 
---
--- Indices de la tabla `tbl_modulos`
---
-ALTER TABLE `tbl_modulos`
-  ADD PRIMARY KEY (`id_modulo`);
+
 
 --
 -- Indices de la tabla `tbl_orden_despachos`
@@ -7000,11 +6960,7 @@ ALTER TABLE `tbl_marcas`
 ALTER TABLE `tbl_modelos`
   MODIFY `id_modelo` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=80;
 
---
--- AUTO_INCREMENT de la tabla `tbl_modulos`
---
-ALTER TABLE `tbl_modulos`
-  MODIFY `id_modulo` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=22;
+
 
 --
 -- AUTO_INCREMENT de la tabla `tbl_orden_despachos`

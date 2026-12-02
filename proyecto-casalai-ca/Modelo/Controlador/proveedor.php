@@ -301,9 +301,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 $bitacora->registrarBitacora(
                     $_SESSION['id_usuario'],
                     MODULO_PROVEEDORES,
-                    'GENERAR REPORTE',
-                    'El usuario generó un reporte de proveedores en formato ' . $formato,
-                    'baja'
+                    'GENERAR',
+                    'Se genero un reporte de proveedores en formato ' . $formato,
+                    'Baja'
                 );
             }
             
@@ -358,9 +358,9 @@ if (is_file("Vista/VistaNew/" . $pagina . ".php")) {
         $bitacora->registrarBitacora(
             $_SESSION['id_usuario'],
             MODULO_PROVEEDORES,
-            'ACCESAR',
-            'El usuario accedió al módulo de Proveedores',
-            'media'
+            'INGRESAR',
+            'Ingreso a Gestionar Proveedores',
+            'Media'
         );
     }
     $proveedores = $puedeConsultarProveedores ? getproveedores() : [];
@@ -373,9 +373,9 @@ if (is_file("Vista/VistaNew/" . $pagina . ".php")) {
         $bitacora->registrarBitacora(
             $_SESSION['id_usuario'],
             MODULO_PROVEEDORES,
-            'ACCESAR',
-            'El usuario accedió al módulo de Proveedores',
-            'media'
+            'INGRESAR',
+            'Ingreso a Gestionar Proveedores',
+            'Media'
         );
     }
     $proveedores = $puedeConsultarProveedores ? getproveedores() : [];

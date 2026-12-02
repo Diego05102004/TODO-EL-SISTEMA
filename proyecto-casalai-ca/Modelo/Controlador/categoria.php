@@ -226,18 +226,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $resultado = $categoria->eliminarCategoria($id_categoria, $_SESSION['id_usuario']);
 
             if ($resultado['status'] === 'error') {
-                // Registrar en bitácora el intento fallido
-                if (!defined('SKIP_SIDE_EFFECTS')) {
-                    $bitacoraModel = new Bitacora();
-                    $bitacoraModel->registrarBitacora(
-                        $_SESSION['id_usuario'],
-                        'Categorias',
-                        'ELIMINAR_FALLIDO',
-                        'Intento de eliminación fallido de categoría (ID: ' . $id_categoria . '): ' . $resultado['mensaje'],
-                        'media'
-                    );
-                }
-                
                 echo json_encode([
                     'status' => 'error', 
                     'message' => $resultado['mensaje'],
@@ -245,18 +233,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     'total_productos' => $resultado['total_productos'] ?? 0
                 ]);
             } else {
-                // Registrar eliminación exitosa
-                if (!defined('SKIP_SIDE_EFFECTS')) {
-                    $bitacoraModel = new Bitacora();
-                    $bitacoraModel->registrarBitacora(
-                        $_SESSION['id_usuario'],
-                        'Categorias',
-                        'ELIMINAR',
-                        'El usuario eliminó la categoría ID: ' . $id_categoria,
-                        'media'
-                    );
-                }
-                
                 echo json_encode(['status' => 'success']);
             }
             exit;
@@ -292,9 +268,9 @@ if (is_file("Vista/VistaNew/" . $pagina . ".php")) {
             $bitacoraModel->registrarBitacora(
                 $_SESSION['id_usuario'],
                 'Categorias',
-                'ACCESAR',
-                'El usuario accedió al módulo de Categorias',
-                'media'
+                'INGRESAR',
+                'Ingreso a Gestionar Categorias',
+                'Baja'
             );
         }
         $categorias = consultarCategorias();

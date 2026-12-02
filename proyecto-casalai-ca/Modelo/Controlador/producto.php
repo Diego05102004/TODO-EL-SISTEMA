@@ -373,16 +373,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             try {
                 if ($Producto->modificarProducto($id, $_POST)) {
                     $productoActualizado = $Producto->obtenerProductoPorId($id);
-                    if (!defined('SKIP_SIDE_EFFECTS')) {
-                        $bitacoraModel = new Bitacora();
-                        $bitacoraModel->registrarBitacora(
-                            $_SESSION['id_usuario'],
-                            MODULO_PRODUCTOS,
-                            'MODIFICAR',
-                            'El usuario modificó el producto: ' . ($_POST['nombre_producto'] ?? '') . ' | Antes: ' . json_encode($productoViejo) . ' | Después: ' . json_encode($productoActualizado),
-                            'media'
-                        );
-                    }
 
                     header('Content-Type: application/json; charset=utf-8');
                     echo json_encode(['status' => 'success', 'mensaje' => 'Producto modificado correctamente'], JSON_UNESCAPED_UNICODE);
@@ -483,9 +473,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     $bitacoraModel->registrarBitacora(
                         $_SESSION['id_usuario'],
                         MODULO_PRODUCTOS,
-                        'CAMBIAR ESTATUS',
-                        'El usuario cambió el estatus del producto ID ' . $id . ' a ' . $nuevoEstatus,
-                        'media'
+                        'MODIFICAR',
+                        'Se cambio el estatus del producto ID ' . $id . ' a ' . $nuevoEstatus,
+                        'Alta'
                     );
                 }
                 echo json_encode(['status' => 'success'], JSON_UNESCAPED_UNICODE);
@@ -717,9 +707,9 @@ if (is_file("Vista/VistaNew/" . $pagina . ".php")) {
             $bitacoraModel->registrarBitacora(
                 $_SESSION['id_usuario'],
                 'Productos',
-                'ACCESAR',
-                'El usuario accedió al módulo de Productos',
-                'media'
+                'INGRESAR',
+                'Ingreso a Gestionar Productos',
+                'Media'
             );
         }
     }
@@ -734,9 +724,9 @@ if (is_file("Vista/VistaNew/" . $pagina . ".php")) {
             $bitacoraModel->registrarBitacora(
                 $_SESSION['id_usuario'],
                 'Productos',
-                'ACCESAR',
-                'El usuario accedió al módulo de Productos',
-                'media'
+                'INGRESAR',
+                'Ingreso a Gestionar Productos',
+                'Media'
             );
         }
     }

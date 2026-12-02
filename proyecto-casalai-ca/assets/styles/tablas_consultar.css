@@ -138,6 +138,24 @@
     box-shadow: 0 4px 12px rgba(44, 75, 250, 0.479);
 }
 
+.btn-save-p {
+    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+}
+
+.btn-save-p:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(44, 209, 250, 0.479);
+}
+
+.btn-save-s{
+    background: linear-gradient(135deg, #c37aee 0%, #8819d2 100%);
+}
+
+.btn-save-s:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(174, 44, 250, 0.479);
+}
+
 .table-info {
     width: 100%;
     border-collapse: collapse;

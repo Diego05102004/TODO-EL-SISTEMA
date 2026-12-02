@@ -141,8 +141,8 @@ function handlePersonalUpdate($usuarioModel, $bitacoraModel, $usuario) {
                 $_SESSION['id_usuario'],
                 MODULO_PERFIL,
                 'MODIFICAR',
-                'Actualizó su información personal',
-                'media'
+                'Actualizo su información personal',
+                'Media'
             );
         }
         return ['status' => 'success', 'message' => 'Información personal actualizada correctamente'];
@@ -213,8 +213,8 @@ function handleAvatarUpdate($usuarioModel, $bitacoraModel, $usuario) {
                         $_SESSION['id_usuario'],
                         MODULO_PERFIL,
                         'MODIFICAR',
-                        'Cambió su foto de perfil',
-                        'media'
+                        'Cambio su foto de perfil',
+                        'Media'
                     );
                 }
                 return ['status' => 'success', 'message' => 'Foto de perfil actualizada correctamente'];
@@ -284,8 +284,8 @@ function handleEmailUpdate($usuarioModel, $bitacoraModel, $usuario) {
                 $_SESSION['id_usuario'],
                 MODULO_PERFIL,
                 'MODIFICAR',
-                'Cambió su correo electrónico',
-                'media'
+                'Cambio su correo electrónico',
+                'Media'
             );
         }
         return ['status' => 'success', 'message' => 'Correo electrónico actualizado correctamente'];
@@ -357,8 +357,8 @@ function handlePasswordUpdate($usuarioModel, $bitacoraModel, $usuario) {
                 $_SESSION['id_usuario'],
                 MODULO_PERFIL,
                 'MODIFICAR',
-                'Cambió su contraseña',
-                'media'
+                'Cambio su contraseña',
+                'Alta'
             );
         }
         return ['status' => 'success', 'message' => 'Contraseña actualizada correctamente'];
@@ -377,9 +377,9 @@ if (is_file("Vista/VistaNew/" . $pagina . ".php")) {
         $bitacoraModel->registrarBitacora(
             $_SESSION['id_usuario'],
             MODULO_PERFIL,
-            'ACCESAR',
-            'El usuario accedió al módulo de perfil',
-            'baja'
+            'INGRESAR',
+            'Ingreso al Perfil de Usuario',
+            'Baja'
         );
     }
     require_once("Vista/VistaNew/" . $pagina . ".php");
@@ -389,9 +389,9 @@ if (is_file("Vista/VistaNew/" . $pagina . ".php")) {
         $bitacoraModel->registrarBitacora(
             $_SESSION['id_usuario'],
             MODULO_PERFIL,
-            'ACCESAR',
-            'El usuario accedió al módulo de perfil',
-            'baja'
+            'INGRESAR',
+            'Ingreso al Perfil de Usuario',
+            'Baja'
         );
     }
     require_once("Vista/" . $pagina . ".php");

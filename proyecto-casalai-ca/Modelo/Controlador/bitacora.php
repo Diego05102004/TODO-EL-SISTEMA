@@ -137,6 +137,18 @@ if (!empty($permisosModuloBitacora['consultar'])) {
 // Render de vista: prioriza Vista/VistaNew/ con fallback a Vista/
 $pagina = "bitacora";
 if (is_file("Vista/VistaNew/" . $pagina . ".php")) {
+    if (isset($_SESSION['id_usuario'])) {
+        if (!defined('SKIP_SIDE_EFFECTS')) {
+            $bitacoraModel = new Bitacora();
+            $bitacoraModel->registrarBitacora(
+                $_SESSION['id_usuario'],
+                MODULO_BITACORA,
+                'INGRESAR',
+                'Ingreso a la Bitácora',
+                'Alta'
+            );
+        }
+    }
     require_once("Vista/VistaNew/" . $pagina . ".php");
 } elseif (is_file("Vista/" . $pagina . ".php")) {
     require_once("Vista/" . $pagina . ".php");

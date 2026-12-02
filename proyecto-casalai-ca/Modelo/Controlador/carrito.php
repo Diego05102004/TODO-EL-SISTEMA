@@ -363,9 +363,9 @@ if (is_file("Vista/VistaNew/" . $pagina . ".php")) {
         $bitacoraModel->registrarBitacora(
             $_SESSION['id_usuario'],
             'Carrito',
-            'ACCESAR',
-            'El usuario accedió al módulo de Carrito',
-            'baja'
+            'INGRESAR',
+            'Ingreso al Carrito',
+            'Baja'
         );
     }
     $productos = obtenerProductos();
@@ -378,9 +378,9 @@ if (is_file("Vista/VistaNew/" . $pagina . ".php")) {
         $bitacoraModel->registrarBitacora(
             $_SESSION['id_usuario'],
             'Carrito',
-            'ACCESAR',
-            'El usuario accedió al módulo de Carrito',
-            'baja'
+            'INGRESAR',
+            'Ingreso al Carrito',
+            'Baja'
         );
     }
     $productos = obtenerProductos();

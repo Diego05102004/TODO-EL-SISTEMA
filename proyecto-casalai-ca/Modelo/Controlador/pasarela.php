@@ -9,7 +9,7 @@ use Usuario\ProyectoCasalaiCa\Modelo\Clases\NotificacionModel;
 use Usuario\ProyectoCasalaiCa\Modelo\Clases\OrdenDespacho;
 use Usuario\ProyectoCasalaiCa\Config\BD;
 
-define('MODULO_PASARELA_PAGOS', "Pasarela"); // Define el ID
+define('MODULO_PASARELA_PAGOS', "Pagos"); // Define el ID
 $bitacoraModel = new Bitacora();
 $id_rol = $_SESSION['id_rol'];
 
@@ -27,7 +27,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     switch ($accion) {
         case 'permisos_tiempo_real':
             header('Content-Type: application/json; charset=utf-8');
-            $permisosActualizados = $permisos->getPermisosUsuarioModulo($id_rol, 'Pasarela');
+            $permisosActualizados = $permisos->getPermisosUsuarioModulo($id_rol, 'Pagos');
             echo json_encode($permisosActualizados);
             exit;
         case 'ingresar':
@@ -66,7 +66,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                         $pasarela->setComprobante($comprobanteNombre);
                     }
                     if ($pasarela->pasarelaTransaccion('Ingresar')) {
-                        $bitacoraModel->registrarBitacora($_SESSION['id_usuario'], MODULO_PASARELA_PAGOS, 'INGRESAR', 'El usuario incluyó la referencia bancaria: ' . $pagoData['referencia'], 'media');
+                        $bitacoraModel->registrarBitacora($_SESSION['id_usuario'], MODULO_PASARELA_PAGOS, 'INGRESAR', 'Se incluyo la referencia bancaria: ' . $pagoData['referencia'], 'Media');
                         $resultados[] = ['status' => 'success', 'referencia' => $pagoData['referencia'], 'comprobante' => $comprobanteNombre];
                     } else {
                         $errores[] = "Error al ingresar el pago con referencia {$pagoData['referencia']}";
@@ -93,7 +93,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $pasarela->setMonto($_POST['monto']);
             if ($pasarela->pasarelaTransaccion('Modificar')) {
                 $pagoActualizado = $pasarela->obtenerPagoPorId($id);
-                $bitacoraModel->registrarBitacora($_SESSION['id_usuario'], MODULO_PASARELA_PAGOS, 'MODIFICAR', 'El usuario modificó la referencia bancaria: ' . $pagoActualizado['referencia'], 'media');
+                $bitacoraModel->registrarBitacora($_SESSION['id_usuario'], MODULO_PASARELA_PAGOS, 'MODIFICAR', 'Se modifico la referencia bancaria: ' . $pagoActualizado['referencia'], 'Alta');
                 echo json_encode(['status' => 'success', 'pago' => $pagoActualizado]);
             } else {
                 echo json_encode(['status' => 'error', 'message' => 'Error al modificar el producto']);
@@ -108,7 +108,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $pasarela->setFactura($factura);
             if ($pasarela->pasarelaTransaccion('Procesar')) {
                 $pagoActualizado = $pasarela->obtenerPagoPorId($id);
-                $bitacoraModel->registrarBitacora($_SESSION['id_usuario'], MODULO_PASARELA_PAGOS, 'MODIFICAR', 'El usuario cambió el estatus del pago de la referencia bancaria: ' . $pagoActualizado['referencia'] . ' a ' . $nuevoEstatus, 'media');
+                $bitacoraModel->registrarBitacora($_SESSION['id_usuario'], MODULO_PASARELA_PAGOS, 'MODIFICAR', 'Se cambio el estatus del pago de la referencia bancaria: ' . $pagoActualizado['referencia'] . ' a ' . $nuevoEstatus, 'Alta');
                 echo json_encode(['status' => 'success', 'pago' => $pagoActualizado]);
                 $bd_seguridad = new BD('S');
                 $pdo_seguridad = $bd_seguridad->getConexion();
@@ -125,7 +125,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $pasarela->setIdDetalles($id);
             if ($pasarela->pasarelaTransaccion('Eliminar')) {
                 $pagoEliminado = $pasarela->obtenerPagoPorId($id);
-                $bitacoraModel->registrarBitacora($_SESSION['id_usuario'], MODULO_PASARELA_PAGOS, 'ELIMINAR', 'El usuario eliminó la referencia bancaria: ' . ($pagoEliminado ? $pagoEliminado['referencia'] : 'ID ' . $id), 'media');
+                $bitacoraModel->registrarBitacora($_SESSION['id_usuario'], MODULO_PASARELA_PAGOS, 'ELIMINAR', 'Se eliminó la referencia bancaria: ' . ($pagoEliminado ? $pagoEliminado['referencia'] : 'ID ' . $id), 'Alta');
                 echo json_encode(['status' => 'success']);
             } else {
                 echo json_encode(['status' => 'error', 'message' => 'Error al eliminar el producto']);
@@ -153,12 +153,12 @@ $pagina = "pasarela";
 // Buscar primero en Vista/VistaNew/ y luego en Vista/
 if (is_file("Vista/VistaNew/" . $pagina . ".php")) {
     if (isset($_SESSION['id_usuario'])) {
-        $bitacoraModel->registrarBitacora($_SESSION['id_usuario'], 'Pasarela', 'ACCESAR', 'El usuario accedió al módulo de Pagos', 'media');
+        $bitacoraModel->registrarBitacora($_SESSION['id_usuario'], 'Pagos', 'INGRESAR', 'Ingreso al Gestionar Pagos', 'Media');
     }
     require_once("Vista/VistaNew/" . $pagina . ".php");
 } elseif (is_file("Vista/VistaNew/pasarela.php")) {
     if (isset($_SESSION['id_usuario'])) {
-        $bitacoraModel->registrarBitacora($_SESSION['id_usuario'], 'Pasarela', 'ACCESAR', 'El usuario accedió al módulo de Pagos', 'media');
+        $bitacoraModel->registrarBitacora($_SESSION['id_usuario'], 'Pagos', 'INGRESAR', 'Ingreso al Gestionar Pagos', 'Media');
     }
     require_once("Vista/VistaNew/pasarela.php");
 } elseif (is_file("Vista/" . $pagina . ".php")) {

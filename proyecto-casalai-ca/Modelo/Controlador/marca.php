@@ -210,9 +210,9 @@ if (is_file("Vista/VistaNew/" . $pagina . ".php")) {
         $bitacoraModel->registrarBitacora(
             $_SESSION['id_usuario'],
             'Marcas',
-            'ACCESAR',
-            'El usuario accedió al módulo de marcas',
-            'media'
+            'INGRESAR',
+            'Ingreso a Gestionar Marcas',
+            'Baja'
         );
     }
     $marcas = getmarcas();
@@ -223,9 +223,9 @@ if (is_file("Vista/VistaNew/" . $pagina . ".php")) {
         $bitacoraModel->registrarBitacora(
             $_SESSION['id_usuario'],
             'Marcas',
-            'ACCESAR',
-            'El usuario accedió al módulo de marcas',
-            'media'
+            'INGRESAR',
+            'Ingreso a Gestionar Marcas',
+            'Baja'
         );
     }
     $marcas = getmarcas();

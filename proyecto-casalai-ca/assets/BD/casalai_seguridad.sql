@@ -84,7 +84,7 @@ CREATE TABLE `tbl_bitacora` (
   `datos_nuevos` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`datos_nuevos`)),
   `datos_viejos` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`datos_viejos`)),
   `id_usuario` int(11) NOT NULL,
-  `prioridad` enum('baja','media','alta') NOT NULL DEFAULT 'media',
+  `prioridad` enum('Baja','Media','Alta') NOT NULL DEFAULT 'Media',
   `descripcion` text NOT NULL,
   PRIMARY KEY (`id_bitacora`),
   KEY `id_modulo` (`id_usuario`),
@@ -102,7 +102,7 @@ CREATE TABLE `tbl_bitacora` (
 
 LOCK TABLES `tbl_bitacora` WRITE;
 /*!40000 ALTER TABLE `tbl_bitacora` DISABLE KEYS */;
-INSERT INTO `tbl_bitacora` VALUES (2200,'2026-03-05 21:50:52','Catalogo','ACCESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Catálogo'),(2201,'2026-03-05 22:10:39','Usuario','ACCESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Usuarios'),(2202,'2026-03-05 22:10:45','Recepcion','ACCESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Recepcion'),(2203,'2026-03-05 22:11:13','Productos','ACCESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Productos'),(2204,'2026-03-05 22:11:15','Productos','ACCESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Productos'),(2205,'2026-03-05 22:11:35','Productos','ACCESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Productos'),(2206,'2026-03-05 22:11:37','Productos','ACCESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Productos'),(2207,'2026-03-05 22:38:44','Pasarela','ACCESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Pagos'),(2208,'2026-03-05 22:38:57','Pasarela','MODIFICAR',NULL,NULL,3,'media','El usuario cambió el estatus del pago de la referencia bancaria: 986598 a Pago Procesado'),(2209,'2026-03-05 22:39:03','Pasarela','MODIFICAR',NULL,NULL,3,'media','El usuario cambió el estatus del pago de la referencia bancaria: 876585 a Pago Procesado'),(2210,'2026-03-05 22:39:16','Pedidos','ACCESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Pedidos'),(2211,'2026-03-05 22:39:31','Pasarela','ACCESAR',NULL,NULL,3,'baja','El usuario accedió al módulo de pasarela de pagos'),(2212,'2026-03-05 22:40:08','Pasarela','ACCESAR',NULL,NULL,3,'baja','El usuario accedió al módulo de pasarela de pagos'),(2213,'2026-03-05 22:47:37','Pasarela','ACCESAR',NULL,NULL,3,'baja','El usuario accedió al módulo de pasarela de pagos'),(2214,'2026-03-05 22:47:40','Pedidos','ACCESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Pedidos'),(2215,'2026-03-05 22:47:49','Pasarela','ACCESAR',NULL,NULL,3,'baja','El usuario accedió al módulo de pasarela de pagos'),(2216,'2026-03-05 22:48:13','Pasarela','ACCESAR',NULL,NULL,3,'baja','El usuario accedió al módulo de pasarela de pagos'),(2217,'2026-03-05 22:48:33','Pasarela','ACCESAR',NULL,NULL,3,'baja','El usuario accedió al módulo de pasarela de pagos'),(2218,'2026-03-05 22:48:36','Pedidos','ACCESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Pedidos'),(2219,'2026-03-05 22:48:42','Pasarela','ACCESAR',NULL,NULL,3,'baja','El usuario accedió al módulo de pasarela de pagos'),(2220,'2026-03-05 22:49:03','Pasarela','ACCESAR',NULL,NULL,3,'baja','El usuario accedió al módulo de pasarela de pagos'),(2221,'2026-03-05 22:49:54','Pasarela','ACCESAR',NULL,NULL,3,'baja','El usuario accedió al módulo de pasarela de pagos'),(2222,'2026-03-05 22:49:56','Pedidos','ACCESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Pedidos'),(2223,'2026-03-05 22:50:01','Pasarela','ACCESAR',NULL,NULL,3,'baja','El usuario accedió al módulo de pasarela de pagos'),(2224,'2026-03-05 22:50:22','Pasarela','ACCESAR',NULL,NULL,3,'baja','El usuario accedió al módulo de pasarela de pagos'),(2225,'2026-03-05 22:54:14','Pasarela','ACCESAR',NULL,NULL,3,'baja','El usuario accedió al módulo de pasarela de pagos'),(2226,'2026-03-05 22:54:16','Pedidos','ACCESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Pedidos'),(2227,'2026-03-05 22:54:22','Pasarela','ACCESAR',NULL,NULL,3,'baja','El usuario accedió al módulo de pasarela de pagos'),(2228,'2026-03-05 22:55:01','Pasarela','ACCESAR',NULL,NULL,3,'baja','El usuario accedió al módulo de pasarela de pagos'),(2229,'2026-03-05 22:56:17','Pasarela','ACCESAR',NULL,NULL,3,'baja','El usuario accedió al módulo de pasarela de pagos'),(2230,'2026-03-05 22:56:23','Pedidos','ACCESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Pedidos'),(2231,'2026-03-05 22:56:28','Pasarela','ACCESAR',NULL,NULL,3,'baja','El usuario accedió al módulo de pasarela de pagos'),(2232,'2026-03-05 22:56:48','Pasarela','ACCESAR',NULL,NULL,3,'baja','El usuario accedió al módulo de pasarela de pagos'),(2233,'2026-03-05 22:56:49','Pasarela','INGRESAR',NULL,NULL,3,'alta','Ingreso de pago con referencia 123321'),(2234,'2026-03-05 22:56:52','Pasarela','ACCESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Pagos'),(2235,'2026-03-05 22:57:04','Pasarela','MODIFICAR',NULL,NULL,3,'media','El usuario cambió el estatus del pago de la referencia bancaria: 123321 a Pago Procesado'),(2236,'2026-03-05 22:57:10','Ordenes de despacho','ACCESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Ordenes de Despacho'),(2237,'2026-03-05 22:57:32','3','ACCESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Despachos'),(2238,'2026-03-05 22:58:28','Ordenes de despacho','ACCESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Ordenes de Despacho'),(2239,'2026-03-05 23:12:08','Ordenes de despacho','ACCESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Ordenes de Despacho'),(2240,'2026-03-05 23:12:18','Pasarela','ACCESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Pagos'),(2241,'2026-03-05 23:12:26','Pasarela','MODIFICAR',NULL,NULL,3,'media','El usuario cambió el estatus del pago de la referencia bancaria: 8747857544 a Pago Procesado'),(2242,'2026-03-05 23:12:38','Pasarela','MODIFICAR',NULL,NULL,3,'media','El usuario cambió el estatus del pago de la referencia bancaria: 8747857544 a Pago Procesado'),(2243,'2026-03-05 23:14:00','Pasarela','ACCESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Pagos'),(2244,'2026-03-05 23:14:19','Pasarela','MODIFICAR',NULL,NULL,3,'media','El usuario cambió el estatus del pago de la referencia bancaria: 884675465463 a Pago Procesado'),(2245,'2026-03-05 23:14:31','Pasarela','MODIFICAR',NULL,NULL,3,'media','El usuario cambió el estatus del pago de la referencia bancaria: 884675465463 a Pago Procesado'),(2246,'2026-03-05 23:16:36','Pasarela','ACCESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Pagos'),(2247,'2026-03-05 23:16:44','Pasarela','ACCESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Pagos'),(2248,'2026-03-05 23:16:45','Pasarela','ACCESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Pagos'),(2249,'2026-03-05 23:16:47','Pasarela','ACCESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Pagos'),(2250,'2026-03-05 23:16:48','Pasarela','ACCESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Pagos'),(2251,'2026-03-05 23:16:49','Pasarela','ACCESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Pagos'),(2252,'2026-03-05 23:16:50','Pasarela','ACCESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Pagos'),(2253,'2026-03-05 23:17:19','Pasarela','MODIFICAR',NULL,NULL,3,'media','El usuario cambió el estatus del pago de la referencia bancaria: 123456 a Pago Procesado'),(2254,'2026-03-05 23:17:38','Ordenes de despacho','ACCESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Ordenes de Despacho'),(2255,'2026-03-05 23:17:53','Pedidos','ACCESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Pedidos'),(2256,'2026-03-05 23:18:09','Pasarela','ACCESAR',NULL,NULL,3,'baja','El usuario accedió al módulo de pasarela de pagos'),(2257,'2026-03-05 23:18:42','Pasarela','ACCESAR',NULL,NULL,3,'baja','El usuario accedió al módulo de pasarela de pagos'),(2258,'2026-03-05 23:18:43','Pasarela','INGRESAR',NULL,NULL,3,'alta','Ingreso de pago con referencia 747474'),(2259,'2026-03-05 23:18:45','Pasarela','ACCESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Pagos'),(2260,'2026-03-05 23:19:23','Pasarela','MODIFICAR',NULL,NULL,3,'media','El usuario cambió el estatus del pago de la referencia bancaria: 747474 a Pago Procesado'),(2261,'2026-03-05 23:20:53','Ordenes de despacho','ACCESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Ordenes de Despacho'),(2262,'2026-03-05 23:21:05','Ordenes de despacho','CAMBIAR ESTADO',NULL,NULL,3,'media','El usuario cambió el estado de la orden de despacho con ID: 8 a Entregada'),(2263,'2026-03-06 08:32:37','Ordenes de despacho','ACCESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Ordenes de Despacho'),(2264,'2026-03-06 08:43:09','Recepcion','ACCESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Recepcion'),(2265,'2026-03-06 08:43:39','Recepcion','INCLUIR',NULL,NULL,3,'media','El usuario incluyó una nueva recepción: 097448'),(2266,'2026-03-06 08:43:51','Recepcion','ANULAR',NULL,NULL,3,'media','El usuario anuló la recepción: 097448'),(2267,'2026-03-08 21:15:50','Categorias','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2268,'2026-03-08 21:18:09','Categorias','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2269,'2026-03-08 21:18:10','Categorias','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2270,'2026-03-08 21:18:11','Categorias','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2271,'2026-03-08 21:18:11','Categorias','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2272,'2026-03-08 21:18:12','Categorias','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2273,'2026-03-08 21:19:15','Categorias','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2274,'2026-03-08 21:19:16','Categorias','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2275,'2026-03-08 21:19:16','Categorias','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2276,'2026-03-08 21:22:24','Categorias','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2277,'2026-03-08 21:23:06','Categorias','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2278,'2026-03-08 21:25:36','Categorias','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2279,'2026-03-08 21:27:43','Categorias','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2280,'2026-03-08 21:28:12','Usuario','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Usuarios'),(2281,'2026-03-08 21:28:28','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2282,'2026-03-08 21:28:46','Marcas','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de marcas'),(2283,'2026-03-08 21:29:01','Modelos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Modelos'),(2284,'2026-03-08 21:29:19','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2285,'2026-03-08 21:29:31','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2286,'2026-03-08 21:29:41','Proveedores','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Proveedores'),(2287,'2026-03-08 21:29:59','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2288,'2026-03-08 21:30:39','Catalogo','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Catálogo'),(2289,'2026-03-08 22:00:50','Catalogo','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Catálogo'),(2290,'2026-03-08 22:01:08','Despacho','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Compra Física'),(2291,'2026-03-08 22:02:34','Despacho','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Compra Física'),(2292,'2026-03-08 22:02:37','Despacho','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Compra Física'),(2293,'2026-03-08 22:09:08','Categorias','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2294,'2026-03-08 22:19:28','Permisos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Permisos'),(2295,'2026-03-08 22:20:12','Permisos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Permisos'),(2296,'2026-03-08 22:20:54','Permisos','MODIFICAR',NULL,NULL,9,'media','El usuario modificó los permisos de los roles del sistema'),(2297,'2026-03-08 22:20:55','Permisos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Permisos'),(2298,'2026-03-08 22:34:25','Usuario','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Usuarios'),(2299,'2026-03-08 22:34:57','Pedidos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Pedidos'),(2300,'2026-03-08 22:35:02','Pasarela','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Pagos'),(2301,'2026-03-08 22:35:10','Ordenes de despacho','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Ordenes de Despacho'),(2302,'2026-03-08 22:35:18','3','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Despachos'),(2303,'2026-03-08 22:35:28','15','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Cuentas Bancarias'),(2304,'2026-03-08 22:35:40','Finanzas','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Finanzas'),(2305,'2026-03-08 22:35:52','Roles','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Roles'),(2306,'2026-03-09 06:37:45','Marcas','ACCESAR',NULL,NULL,3,'media','El usuario accedió al módulo de marcas'),(2307,'2026-03-09 06:47:01','Despacho','ACCESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Compra Física'),(2308,'2026-03-09 06:50:33','Despacho','ACCESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Compra Física'),(2309,'2026-03-09 06:50:52','Despacho','ACCESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Compra Física'),(2310,'2026-03-09 06:53:04','Despacho','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Compra Física'),(2311,'2026-03-11 21:04:47','Despacho','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Compra Física'),(2312,'2026-03-11 21:05:18','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2313,'2026-03-11 21:07:47','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2314,'2026-03-11 21:17:16','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2315,'2026-03-11 21:19:58','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2316,'2026-03-11 21:22:57','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2317,'2026-03-11 21:24:01','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2318,'2026-03-11 21:24:49','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2319,'2026-03-11 21:26:33','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2320,'2026-03-11 21:27:20','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2321,'2026-03-11 21:27:41','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2322,'2026-03-11 21:29:45','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2323,'2026-03-11 21:32:00','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2324,'2026-03-11 21:32:48','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2325,'2026-03-11 21:36:24','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2326,'2026-03-11 21:37:09','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2327,'2026-03-11 21:37:10','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2328,'2026-03-11 21:37:10','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2329,'2026-03-11 21:37:11','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2330,'2026-03-11 21:37:13','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2331,'2026-03-11 21:37:14','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2332,'2026-03-11 21:37:15','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2333,'2026-03-11 21:37:16','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2334,'2026-03-11 21:37:17','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2335,'2026-03-11 21:37:24','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2336,'2026-03-11 21:37:26','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2337,'2026-03-11 21:37:29','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2338,'2026-03-11 21:37:30','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2339,'2026-03-11 21:37:32','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2340,'2026-03-11 21:41:09','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2341,'2026-03-11 21:43:16','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2342,'2026-03-11 21:45:49','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2343,'2026-03-11 21:51:29','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2344,'2026-03-11 21:52:23','Clientes','ELIMINAR',NULL,NULL,9,'media','El usuario eliminó el cliente ID: 17'),(2345,'2026-03-11 21:52:35','Clientes','MODIFICAR',NULL,NULL,9,'media','El usuario modificó el cliente ID: 16'),(2346,'2026-03-11 21:52:52','Clientes','ELIMINAR',NULL,NULL,9,'media','El usuario eliminó el cliente ID: 16'),(2347,'2026-03-11 21:52:58','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2348,'2026-03-11 21:53:45','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2349,'2026-03-11 21:56:10','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2350,'2026-03-11 21:56:46','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2351,'2026-03-11 21:57:50','Clientes','ELIMINAR',NULL,NULL,9,'media','El usuario eliminó el cliente ID: 19'),(2352,'2026-03-11 22:00:36','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2353,'2026-03-11 22:00:37','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2354,'2026-03-11 22:00:38','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2355,'2026-03-11 22:05:58','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2356,'2026-03-11 22:05:59','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2357,'2026-03-11 22:06:00','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2358,'2026-03-11 22:06:02','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2359,'2026-03-11 22:06:03','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2360,'2026-03-11 22:06:05','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2361,'2026-03-11 22:06:06','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2362,'2026-03-11 22:06:08','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2363,'2026-03-11 22:06:09','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2364,'2026-03-11 22:08:23','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2365,'2026-03-11 22:09:20','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2366,'2026-03-11 22:14:09','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2367,'2026-03-11 22:16:29','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2368,'2026-03-11 22:16:33','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2369,'2026-03-11 22:16:34','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2370,'2026-03-11 22:16:38','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2371,'2026-03-11 22:16:39','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2372,'2026-03-11 22:16:42','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2373,'2026-03-11 22:16:45','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2374,'2026-03-11 22:17:51','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2375,'2026-03-11 22:19:42','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2376,'2026-03-11 22:20:07','Clientes','INCLUIR',NULL,NULL,9,'alta','El usuario incluyó al cliente: Simon Freitez'),(2377,'2026-03-11 22:20:21','Clientes','ELIMINAR',NULL,NULL,9,'media','El usuario eliminó el cliente ID: 18'),(2378,'2026-03-12 20:28:36','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2379,'2026-03-12 20:29:40','Usuario','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Usuarios'),(2380,'2026-03-12 20:31:06','Usuario','INCLUIR',NULL,NULL,9,'media','El usuario incluyó un nuevo usuario: Cualquiera0'),(2381,'2026-03-12 20:31:28','Usuario','MODIFICAR',NULL,NULL,9,'media','Actualización de usuario (ID: 26). Usuario: Diego Lopez (antes) -> Diego Lopezss (después)'),(2382,'2026-03-12 20:31:34','Usuario','ELIMINAR',NULL,NULL,9,'media','Eliminación del usuario: Array'),(2383,'2026-03-12 20:31:39','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2384,'2026-03-12 20:32:19','Recepcion','INCLUIR',NULL,NULL,9,'media','El usuario incluyó una nueva recepción: 131468'),(2385,'2026-03-12 20:32:26','Recepcion','ANULAR',NULL,NULL,9,'media','El usuario anuló la recepción: 131468'),(2386,'2026-03-12 20:32:49','Categorias','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2387,'2026-03-12 20:33:52','Categorias','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2388,'2026-03-12 20:43:05','Categorias','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2389,'2026-03-12 20:54:17','Categorias','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2390,'2026-03-12 20:55:41','Categorias','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2391,'2026-03-12 20:57:35','Categorias','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2392,'2026-03-12 22:04:47','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2393,'2026-03-12 22:05:00','Categorias','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2394,'2026-03-12 22:05:11','Categorias','MODIFICAR',NULL,NULL,9,'media','El usuario modificó la categoría ID: 17'),(2395,'2026-03-12 22:06:38','Categorias','INCLUIR',NULL,NULL,9,'media','El usuario incluyó la categoría: Herramientas123'),(2396,'2026-03-12 22:08:24','Categorias','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2397,'2026-03-12 22:08:32','Categorias','ELIMINAR',NULL,NULL,9,'media','El usuario eliminó la categoría ID: 17'),(2398,'2026-03-12 22:08:36','Categorias','ELIMINAR',NULL,NULL,9,'media','El usuario eliminó la categoría ID: 18'),(2399,'2026-03-20 20:00:31','Categorias','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2400,'2026-03-20 20:01:12','Usuario','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Usuarios'),(2401,'2026-03-20 20:02:33','Usuario','INCLUIR',NULL,NULL,9,'media','El usuario incluyó un nuevo usuario: PatoCuak'),(2402,'2026-03-20 20:02:55','Usuario','MODIFICAR',NULL,NULL,9,'media','Actualización de usuario (ID: 27). Usuario: Diego Lopez (antes) -> Diego Lopez (después)'),(2403,'2026-03-20 20:03:03','Usuario','ELIMINAR',NULL,NULL,9,'media','Eliminación del usuario: Array'),(2404,'2026-03-20 20:03:36','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2405,'2026-03-20 20:04:13','Recepcion','INCLUIR',NULL,NULL,9,'media','El usuario incluyó una nueva recepción: 998654'),(2406,'2026-03-20 20:04:50','Marcas','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de marcas'),(2407,'2026-03-20 20:05:08','Marcas','INCLUIR',NULL,NULL,9,'media','El usuario incluyó una nueva marca: DK'),(2408,'2026-03-20 20:05:17','Marcas','MODIFICAR',NULL,NULL,9,'alta','El usuario modifico  la marca DK a DK1'),(2409,'2026-03-20 20:05:21','Marcas','ELIMINAR',NULL,NULL,9,'alta','El usuario elimino de los registros la marca DK1'),(2410,'2026-03-20 20:05:40','Modelos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Modelos'),(2411,'2026-03-20 20:05:56','Modelos','INCLUIR',NULL,NULL,9,'media','El usuario incluyó un nuevo modelo: Pikachu'),(2412,'2026-03-20 20:06:08','Modelos','MODIFICAR',NULL,NULL,9,'media','El usuario modifico el modelo Raiachu'),(2413,'2026-03-20 20:06:11','Modelos','ELIMINAR',NULL,NULL,9,'media','El usuario eliminó el modelo ID: 80'),(2414,'2026-03-20 20:06:21','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2415,'2026-03-20 20:06:24','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2416,'2026-03-20 20:07:26','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2417,'2026-03-20 20:07:28','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2418,'2026-03-20 20:19:57','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2419,'2026-03-20 20:20:08','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2420,'2026-03-20 20:26:40','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2421,'2026-03-20 20:26:44','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2422,'2026-03-20 20:26:49','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2423,'2026-03-20 20:26:53','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2424,'2026-03-20 20:29:15','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2425,'2026-03-20 20:29:20','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2426,'2026-03-20 20:29:58','Productos','INCLUIR',NULL,NULL,9,'media','El usuario incluyó un nuevo producto: GigaVolt'),(2427,'2026-03-20 20:33:23','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2428,'2026-03-20 20:33:28','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2429,'2026-03-20 20:39:01','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2430,'2026-03-20 20:39:06','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2431,'2026-03-20 20:39:38','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2432,'2026-03-20 20:39:41','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2433,'2026-03-20 20:43:41','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2434,'2026-03-20 20:43:44','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2435,'2026-03-20 20:44:47','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2436,'2026-03-20 20:44:50','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2437,'2026-03-20 20:51:34','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2438,'2026-03-20 20:51:39','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2439,'2026-03-20 20:57:42','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2440,'2026-03-20 20:57:49','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2441,'2026-03-20 21:03:40','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2442,'2026-03-20 21:03:45','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2443,'2026-03-20 21:04:29','Productos','INCLUIR',NULL,NULL,9,'media','El usuario incluyó un nuevo producto: GigaVol'),(2444,'2026-03-20 21:06:00','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2445,'2026-03-20 21:06:05','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2446,'2026-03-20 21:07:15','Productos','INCLUIR',NULL,NULL,9,'media','El usuario incluyó un nuevo producto: Noexiste'),(2447,'2026-03-20 21:07:17','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2448,'2026-03-20 21:07:24','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2449,'2026-03-20 21:07:41','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2450,'2026-03-20 21:07:46','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2451,'2026-03-20 21:12:06','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2452,'2026-03-20 21:12:11','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2453,'2026-03-20 21:15:15','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2454,'2026-03-20 21:15:17','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2455,'2026-03-20 21:15:18','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2456,'2026-03-20 21:15:20','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2457,'2026-03-20 21:15:22','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2458,'2026-03-20 21:15:27','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2459,'2026-03-20 21:19:06','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2460,'2026-03-20 21:19:13','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2461,'2026-03-20 21:19:40','Productos','MODIFICAR',NULL,NULL,9,'media','El usuario modificó el producto: Cortadoras de papel | Antes: {\"id_producto\":32,\"serial\":\"0005\",\"nombre_producto\":\"Cortadoras de papel\",\"descripcion_producto\":\"Cortadoras especiales para papeler\\u00eda.\",\"id_modelo\":33,\"id_categoria\":15,\"stock\":20,\"stock_minimo\":5,\"stock_maximo\":50,\"clausula_garantia\":\"Sin Garant\\u00eda\",\"precio\":8,\"estado\":\"habilitado\",\"imagen\":\"assets\\\\img\\\\productos\\\\producto_44.jpg\"} | Después: {\"id_producto\":32,\"serial\":\"\",\"nombre_producto\":\"\",\"descripcion_producto\":null,\"id_modelo\":null,\"id_categoria\":15,\"stock\":null,\"stock_minimo\":null,\"stock_maximo\":null,\"clausula_garantia\":\"\",\"precio\":null,\"estado\":\"habilitado\",\"imagen\":\"assets\\\\img\\\\productos\\\\producto_44.jpg\"}'),(2462,'2026-03-20 21:19:42','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2463,'2026-03-20 21:19:47','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2464,'2026-03-20 21:21:52','Proveedores','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Proveedores'),(2465,'2026-03-20 21:22:09','Proveedores','MODIFICAR',NULL,NULL,9,'media','El usuario modificó el proveedor: Aliexpres que tenia los datos{\"id_proveedor\":1,\"nombre_proveedor\":\"Aliexpres\",\"rif_proveedor\":\"V-12332125-7\",\"nombre_representante\":\"Brayan Mendoza\",\"rif_representante\":\"J-98778954-7\",\"correo_proveedor\":\"ejemplo@gmail.com\",\"direccion_proveedor\":\"calle 32 con carrera 18 y 19\",\"telefono_1\":\"0412-258-8989\",\"telefono_2\":\"0424-654-4554\",\"observacion\":\"Buena calidad de productos, envio gratis\",\"estado\":\"habilitado\"} con los datos {\"id_proveedor\":1,\"nombre_proveedor\":\"Aliexpres\",\"rif_proveedor\":\"V-12332125-7\",\"nombre_representante\":\"Brayan Mendoza\",\"rif_representante\":\"J-98778954-7\",\"correo_proveedor\":\"ejemplo@gmail.com\",\"direccion_proveedor\":\"calle 32 con carrera 18 y 19\",\"telefono_1\":\"0412-258-9898\",\"telefono_2\":\"0424-654-4554\",\"observacion\":\"Buena calidad de productos, envio gratis\",\"estado\":\"habilitado\"}'),(2466,'2026-03-20 21:22:25','Despacho','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Compra Física'),(2467,'2026-03-20 21:29:07','Despacho','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Compra Física'),(2468,'2026-03-20 21:33:02','Despacho','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Compra Física'),(2469,'2026-03-20 21:40:39','Despacho','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Compra Física'),(2470,'2026-03-20 21:43:30','Despacho','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Compra Física'),(2471,'2026-03-20 21:44:07','Despacho','INCLUIR',NULL,NULL,9,'alta','El usuario CasaLai incluyó la compra física: 65'),(2472,'2026-03-20 21:51:25','Usuario','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Usuarios'),(2473,'2026-03-20 21:54:08','Usuario','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Usuarios'),(2474,'2026-03-20 21:54:20','Despacho','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Compra Física'),(2475,'2026-03-20 21:58:15','Despacho','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Compra Física'),(2476,'2026-03-20 21:59:42','Usuario','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Usuarios'),(2477,'2026-03-20 22:00:42','Usuario','INCLUIR',NULL,NULL,9,'media','El usuario incluyó un nuevo usuario: Clarividente'),(2478,'2026-03-20 22:02:22','Pedidos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Pedidos'),(2479,'2026-03-20 22:02:29','Pasarela','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Pagos'),(2480,'2026-03-20 22:02:37','Pasarela','MODIFICAR',NULL,NULL,9,'media','El usuario cambió el estatus del pago de la referencia bancaria: 0000000000087 a Pago Procesado'),(2481,'2026-03-20 22:02:43','Ordenes de despacho','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Ordenes de Despacho'),(2482,'2026-03-20 22:02:47','Ordenes de despacho','CAMBIAR ESTADO',NULL,NULL,9,'media','El usuario cambió el estado de la orden de despacho con ID: 9 a Entregada'),(2483,'2026-03-20 22:02:55','3','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Despachos'),(2484,'2026-03-20 22:02:59','Despacho','CAMBIAR ESTADO',NULL,NULL,9,'media','El usuario cambió el estado del despacho con ID: 5 a Despachado'),(2485,'2026-03-20 22:02:59','Despacho','CAMBIAR ESTADO',NULL,NULL,9,'media','El usuario cambió el estado del despacho con ID: 5 a Despachado'),(2486,'2026-03-20 22:03:25','15','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Cuentas Bancarias'),(2487,'2026-03-20 22:08:35','15','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Cuentas Bancarias'),(2488,'2026-03-20 22:13:18','15','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Cuentas Bancarias'),(2489,'2026-03-20 22:13:55','Cuentas bancarias','INCLUIR',NULL,NULL,9,'media','El usuario incluyó una nueva cuenta bancaria: Mercantil'),(2490,'2026-03-20 22:14:16','Cuentas bancarias','ELIMINAR',NULL,NULL,9,'media','El usuario eliminó la cuenta bancaria ID: 36'),(2491,'2026-03-21 08:49:25','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2492,'2026-03-21 08:49:51','Categorias','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2493,'2026-03-21 08:50:45','Categorias','INCLUIR',NULL,NULL,9,'media','El usuario incluyó la categoría: Imaginaria'),(2494,'2026-03-21 08:50:58','Categorias','MODIFICAR',NULL,NULL,9,'media','El usuario modificó la categoría ID: 19'),(2495,'2026-03-21 08:51:07','Categorias','ELIMINAR',NULL,NULL,9,'media','El usuario eliminó la categoría ID: 19'),(2496,'2026-03-21 08:51:21','Proveedores','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Proveedores'),(2497,'2026-03-21 08:51:42','Proveedores','INCLUIR',NULL,NULL,9,'media','El usuario incluyó un nuevo proveedor: Brayan Cable'),(2498,'2026-03-21 08:52:02','Proveedores','MODIFICAR',NULL,NULL,9,'media','El usuario modificó el proveedor: Brayan Cable que tenia los datos{\"id_proveedor\":1003,\"nombre_proveedor\":\"Brayan Cable\",\"rif_proveedor\":\"J-12121212-1\",\"nombre_representante\":\"Brayan Mendoza\",\"rif_representante\":\"V-31766316-0\",\"correo_proveedor\":\"diego00lopez@gmail.com\",\"direccion_proveedor\":\"Venezuela estado Zulia\\r\\nMaracaibo\",\"telefono_1\":\"0414-575-3363\",\"telefono_2\":\"0414-575-3363\",\"observacion\":\"hiii\",\"estado\":\"habilitado\"} con los datos {\"id_proveedor\":1003,\"nombre_proveedor\":\"Brayan Cable\",\"rif_proveedor\":\"J-12121212-9\",\"nombre_representante\":\"Brayan Mendoza\",\"rif_representante\":\"V-31766316-0\",\"correo_proveedor\":\"diego00lopez@gmail.com\",\"direccion_proveedor\":\"Venezuela estado Zulia\\r\\nMaracaibo\",\"telefono_1\":\"0414-575-3363\",\"telefono_2\":\"0414-575-3363\",\"observacion\":\"hiii\",\"estado\":\"habilitado\"}'),(2499,'2026-03-21 08:52:19','Proveedores','CAMBIAR ESTATUS',NULL,NULL,9,'media','El usuario cambió el estatus del proveedor ID 1003 a inhabilitado'),(2500,'2026-03-21 08:52:20','Proveedores','CAMBIAR ESTATUS',NULL,NULL,9,'media','El usuario cambió el estatus del proveedor ID 1003 a habilitado'),(2501,'2026-03-21 08:52:46','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2502,'2026-03-21 08:52:55','Clientes','ELIMINAR',NULL,NULL,9,'media','El usuario eliminó el cliente ID: 34'),(2503,'2026-03-21 08:52:59','Clientes','ELIMINAR',NULL,NULL,9,'media','El usuario eliminó el cliente ID: 33'),(2504,'2026-03-21 08:53:03','Clientes','ELIMINAR',NULL,NULL,9,'media','El usuario eliminó el cliente ID: 13'),(2505,'2026-03-21 08:53:28','Clientes','MODIFICAR',NULL,NULL,9,'media','El usuario modificó el cliente ID: 14'),(2506,'2026-03-21 08:54:21','Clientes','INCLUIR',NULL,NULL,9,'alta','El usuario incluyó al cliente: Paula Medina'),(2507,'2026-03-21 08:55:25','Ordenes de despacho','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Ordenes de Despacho'),(2508,'2026-03-21 08:56:09','3','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Despachos'),(2509,'2026-03-21 08:56:54','Roles','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Roles'),(2510,'2026-03-21 08:57:03','Roles','INCLUIR',NULL,NULL,9,'media','El usuario incluyó un nuevo rol: Imaginario'),(2511,'2026-03-21 08:57:11','Roles','MODIFICAR',NULL,NULL,9,'media','El usuario modificó el rol: Ima (Antes: Imaginario)'),(2512,'2026-03-21 08:57:15','Roles','ELIMINAR',NULL,NULL,9,'media','El usuario eliminó el rol: Ima'),(2513,'2026-03-21 09:12:25','Permisos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Permisos'),(2514,'2026-03-21 09:12:29','Permisos','MODIFICAR',NULL,NULL,9,'media','El usuario modificó los permisos de los roles del sistema'),(2515,'2026-03-21 09:12:30','Permisos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Permisos'),(2516,'2026-03-21 09:16:15','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2517,'2026-03-21 09:16:26','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2518,'2026-03-21 09:16:40','Despacho','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Compra Física'),(2519,'2026-03-21 09:16:59','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2520,'2026-03-21 09:17:01','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2521,'2026-03-21 09:17:05','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2522,'2026-03-21 09:17:06','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2523,'2026-03-21 09:17:18','Catalogo','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Catálogo'),(2524,'2026-03-21 09:18:10','Catalogo','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Catálogo'),(2525,'2026-03-21 09:18:16','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2526,'2026-03-21 09:19:28','Catalogo','ACCESAR',NULL,NULL,11,'media','El usuario accedió al módulo de Catálogo'),(2527,'2026-03-21 09:19:50','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2528,'2026-03-21 09:23:07','Catalogo','ACCESAR',NULL,NULL,11,'media','El usuario accedió al módulo de Catálogo'),(2529,'2026-03-21 09:24:59','Permisos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Permisos'),(2530,'2026-03-21 09:26:38','Permisos','MODIFICAR',NULL,NULL,9,'media','El usuario modificó los permisos de los roles del sistema'),(2531,'2026-03-21 09:26:38','Permisos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Permisos'),(2532,'2026-03-21 09:28:13','Catalogo','ACCESAR',NULL,NULL,11,'media','El usuario accedió al módulo de Catálogo'),(2533,'2026-03-21 09:28:23','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2534,'2026-03-21 09:28:30','Catalogo','ACCESAR',NULL,NULL,11,'media','El usuario accedió al módulo de Catálogo'),(2535,'2026-03-21 09:28:46','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2536,'2026-03-21 09:32:03','Catalogo','ACCESAR',NULL,NULL,11,'media','El usuario accedió al módulo de Catálogo'),(2537,'2026-03-21 09:32:08','Catalogo','ACCESAR',NULL,NULL,11,'media','El usuario accedió al módulo de Catálogo'),(2538,'2026-03-21 09:32:24','Catalogo','ACCESAR',NULL,NULL,11,'media','El usuario accedió al módulo de Catálogo'),(2539,'2026-03-21 09:38:19','Catalogo','ACCESAR',NULL,NULL,11,'media','El usuario accedió al módulo de Catálogo'),(2540,'2026-03-21 09:38:47','Catalogo','INCLUIR',NULL,NULL,11,'alta','El usuario agregó producto al carrito: Tinta HP Original GT (Cantidad: 1)'),(2541,'2026-03-21 09:38:49','Catalogo','ACCESAR',NULL,NULL,11,'baja','El usuario accedió a detalle de producto: Pendrive Kingston 64'),(2542,'2026-03-21 09:39:04','Catalogo','INCLUIR',NULL,NULL,11,'alta','El usuario agregó producto al carrito: Pendrive Kingston 64 (Cantidad: 1)'),(2543,'2026-03-21 09:39:18','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2544,'2026-03-21 09:39:34','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2545,'2026-03-21 09:47:09','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2546,'2026-03-21 09:47:12','Catalogo','ACCESAR',NULL,NULL,11,'baja','El usuario accedió a detalle de producto: Pendrive Kingston 64'),(2547,'2026-03-21 09:47:18','Catalogo','INCLUIR',NULL,NULL,11,'alta','El usuario agregó producto al carrito: Pendrive Kingston 64 (Cantidad: 1)'),(2548,'2026-03-21 09:47:24','Catalogo','ACCESAR',NULL,NULL,11,'baja','El usuario accedió a detalle de producto: Resma de papel HP ca'),(2549,'2026-03-21 09:47:30','Catalogo','INCLUIR',NULL,NULL,11,'alta','El usuario agregó producto al carrito: Resma de papel HP ca (Cantidad: 1)'),(2550,'2026-03-21 09:47:34','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2551,'2026-03-21 09:49:38','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2552,'2026-03-21 09:49:42','Catalogo','ACCESAR',NULL,NULL,11,'baja','El usuario accedió a detalle de producto: Resma de papel HP ca'),(2553,'2026-03-21 09:49:44','Catalogo','ACCESAR',NULL,NULL,11,'baja','El usuario accedió a detalle de producto: Pendrive Kingston 64'),(2554,'2026-03-21 09:49:50','Catalogo','ACCESAR',NULL,NULL,11,'media','El usuario accedió al módulo de Catálogo'),(2555,'2026-03-21 09:49:55','Catalogo','INCLUIR',NULL,NULL,11,'alta','El usuario agregó producto al carrito: Tinta HP Original GT (Cantidad: 1)'),(2556,'2026-03-21 09:49:57','Catalogo','ACCESAR',NULL,NULL,11,'baja','El usuario accedió a detalle de producto: Resma de papel HP ca'),(2557,'2026-03-21 09:49:59','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2558,'2026-03-21 09:53:12','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2559,'2026-03-21 09:53:28','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2560,'2026-03-21 09:53:29','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2561,'2026-03-21 09:53:30','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2562,'2026-03-21 09:53:31','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2563,'2026-03-21 09:53:33','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2564,'2026-03-21 09:53:36','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2565,'2026-03-21 09:53:37','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2566,'2026-03-21 09:53:38','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2567,'2026-03-21 09:53:40','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2568,'2026-03-21 09:53:41','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2569,'2026-03-21 09:53:43','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2570,'2026-03-21 09:53:44','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2571,'2026-03-21 09:53:46','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2572,'2026-03-21 09:53:48','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2573,'2026-03-21 09:53:55','Catalogo','ACCESAR',NULL,NULL,11,'media','El usuario accedió al módulo de Catálogo'),(2574,'2026-03-21 09:54:01','Catalogo','INCLUIR',NULL,NULL,11,'alta','El usuario agregó producto al carrito: Tinta HP Original GT (Cantidad: 1)'),(2575,'2026-03-21 09:54:04','Catalogo','INCLUIR',NULL,NULL,11,'alta','El usuario agregó producto al carrito: Tarjeta SD Kingston  (Cantidad: 1)'),(2576,'2026-03-21 09:54:08','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2577,'2026-03-21 09:54:46','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2578,'2026-03-21 09:56:04','Catalogo','ACCESAR',NULL,NULL,11,'media','El usuario accedió al módulo de Catálogo'),(2579,'2026-03-21 09:56:09','Catalogo','INCLUIR',NULL,NULL,11,'alta','El usuario agregó producto al carrito: Tinta HP Original GT (Cantidad: 1)'),(2580,'2026-03-21 09:56:12','Catalogo','INCLUIR',NULL,NULL,11,'alta','El usuario agregó producto al carrito: Tarjeta SD Kingston  (Cantidad: 1)'),(2581,'2026-03-21 09:56:15','Catalogo','INCLUIR',NULL,NULL,11,'alta','El usuario agregó producto al carrito: Pendrive Kingston 64 (Cantidad: 1)'),(2582,'2026-03-21 09:56:20','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2583,'2026-03-21 09:56:32','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2584,'2026-03-21 09:59:03','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2585,'2026-03-21 10:00:47','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2586,'2026-03-21 10:01:54','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2587,'2026-03-21 10:02:18','Pedidos','ACCESAR',NULL,NULL,11,'media','El usuario accedió al módulo de Pedidos'),(2588,'2026-03-21 10:02:38','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2589,'2026-03-21 10:02:49','Pedidos','ACCESAR',NULL,NULL,11,'media','El usuario accedió al módulo de Pedidos'),(2590,'2026-03-21 10:05:36','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2591,'2026-03-21 10:06:47','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2592,'2026-03-21 10:12:07','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2593,'2026-03-21 10:37:38','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2594,'2026-03-21 10:37:39','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2595,'2026-03-21 10:37:41','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2596,'2026-03-21 10:37:42','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2597,'2026-03-21 10:37:44','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2598,'2026-03-21 10:37:45','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2599,'2026-03-21 10:37:47','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2600,'2026-03-21 10:37:48','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2601,'2026-03-21 10:37:50','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2602,'2026-03-21 10:37:52','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2603,'2026-03-21 10:38:10','Pedidos','ACCESAR',NULL,NULL,11,'media','El usuario accedió al módulo de Pedidos'),(2604,'2026-03-21 10:38:36','Despacho','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Compra Física'),(2605,'2026-03-21 10:40:18','Despacho','INCLUIR',NULL,NULL,9,'alta','El usuario CasaLai incluyó la compra física: 67'),(2606,'2026-03-21 10:41:04','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2607,'2026-03-21 10:48:04','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2608,'2026-03-21 10:50:32','Pasarela','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de pasarela de pagos'),(2609,'2026-03-21 10:51:04','Pasarela','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de pasarela de pagos'),(2610,'2026-03-21 10:51:05','Pasarela','INGRESAR',NULL,NULL,11,'alta','Ingreso de pago con referencia 8663552'),(2611,'2026-03-21 10:51:07','Pasarela','ACCESAR',NULL,NULL,11,'media','El usuario accedió al módulo de Pagos'),(2612,'2026-03-21 11:42:12','Usuario','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Usuarios'),(2613,'2026-04-06 21:26:40','Usuario','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Usuarios'),(2614,'2026-04-06 21:26:50','1','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Reportes de Usuarios'),(2615,'2026-04-06 21:26:55','Usuario','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Usuarios'),(2616,'2026-04-06 21:28:07','Usuario','INCLUIR',NULL,NULL,9,'media','El usuario incluyó un nuevo usuario: Desp'),(2617,'2026-04-06 21:28:28','Usuario','MODIFICAR',NULL,NULL,9,'media','Actualización de usuario (ID: 29). Usuario: Diego Lopez (antes) -> Diego Lopez (después)'),(2618,'2026-04-06 21:28:44','Usuario','ELIMINAR',NULL,NULL,9,'media','Eliminación del usuario: Array'),(2619,'2026-04-06 21:28:51','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2620,'2026-04-06 21:29:21','Recepcion','INCLUIR',NULL,NULL,9,'media','El usuario incluyó una nueva recepción: 000226'),(2621,'2026-04-06 21:29:37','Recepcion','ANULAR',NULL,NULL,9,'media','El usuario anuló la recepción: 1235'),(2622,'2026-04-06 21:30:20','Marcas','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de marcas'),(2623,'2026-04-06 21:30:32','Marcas','MODIFICAR',NULL,NULL,9,'alta','El usuario modifico  la marca Digimon a Digimon Super'),(2624,'2026-04-06 21:30:36','Marcas','ELIMINAR',NULL,NULL,9,'alta','El usuario elimino de los registros la marca Digimon Super'),(2625,'2026-04-06 21:30:42','Marcas','INCLUIR',NULL,NULL,9,'media','El usuario incluyó una nueva marca: Digimon'),(2626,'2026-04-06 21:31:56','Modelos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Modelos'),(2627,'2026-04-06 21:32:21','Modelos','INCLUIR',NULL,NULL,9,'media','El usuario incluyó un nuevo modelo: Bakumon'),(2628,'2026-04-06 21:32:29','Modelos','MODIFICAR',NULL,NULL,9,'media','El usuario modifico el modelo Baku'),(2629,'2026-04-06 21:32:34','Modelos','ELIMINAR',NULL,NULL,9,'media','El usuario eliminó el modelo ID: 81'),(2630,'2026-04-06 21:32:52','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2631,'2026-04-06 21:32:55','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2632,'2026-04-06 21:34:03','Productos','INCLUIR',NULL,NULL,9,'media','El usuario incluyó un nuevo producto: Voltio'),(2633,'2026-04-06 21:34:05','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2634,'2026-04-06 21:34:11','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2635,'2026-04-06 21:34:26','Productos','MODIFICAR',NULL,NULL,9,'media','El usuario modificó el producto: Volt | Antes: {\"id_producto\":47,\"serial\":\"54D354E\",\"nombre_producto\":\"Voltio\",\"descripcion_producto\":\"yguy uygy\",\"id_modelo\":6,\"id_categoria\":15,\"stock\":8,\"stock_minimo\":5,\"stock_maximo\":10,\"clausula_garantia\":\"gftfuyuyt6875\",\"precio\":120,\"estado\":\"habilitado\",\"imagen\":\"..\\/assets\\/img\\/productos\\/producto_47.jpeg\"} | Después: {\"id_producto\":47,\"serial\":\"\",\"nombre_producto\":\"\",\"descripcion_producto\":null,\"id_modelo\":null,\"id_categoria\":15,\"stock\":null,\"stock_minimo\":null,\"stock_maximo\":null,\"clausula_garantia\":\"\",\"precio\":null,\"estado\":\"habilitado\",\"imagen\":\"..\\/assets\\/img\\/productos\\/producto_47.jpeg\"}'),(2636,'2026-04-06 21:34:28','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2637,'2026-04-06 21:34:31','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2638,'2026-04-06 21:35:27','Productos','INCLUIR',NULL,NULL,9,'media','El usuario incluyó un nuevo producto: Impresora '),(2639,'2026-04-06 21:35:29','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2640,'2026-04-06 21:35:33','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2641,'2026-04-06 21:35:41','Productos','MODIFICAR',NULL,NULL,9,'media','El usuario modificó el producto: Impresora  | Antes: {\"id_producto\":48,\"serial\":\"5R5R\",\"nombre_producto\":\"Impresora \",\"descripcion_producto\":\"rthrhhhhhh\",\"id_modelo\":6,\"id_categoria\":15,\"stock\":5,\"stock_minimo\":5,\"stock_maximo\":21,\"clausula_garantia\":\"yyyyu       y\",\"precio\":60,\"estado\":\"habilitado\",\"imagen\":\"..\\/assets\\/img\\/productos\\/producto_48.jpeg\"} | Después: {\"id_producto\":48,\"serial\":\"\",\"nombre_producto\":\"\",\"descripcion_producto\":null,\"id_modelo\":null,\"id_categoria\":15,\"stock\":null,\"stock_minimo\":null,\"stock_maximo\":null,\"clausula_garantia\":\"\",\"precio\":null,\"estado\":\"habilitado\",\"imagen\":\"..\\/assets\\/img\\/productos\\/producto_48.jpeg\"}'),(2642,'2026-04-06 21:35:43','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2643,'2026-04-06 21:35:46','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2644,'2026-04-06 21:36:38','Productos','INCLUIR',NULL,NULL,9,'media','El usuario incluyó un nuevo producto: Colorm'),(2645,'2026-04-06 21:36:43','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2646,'2026-04-06 21:36:47','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2647,'2026-04-06 21:36:53','Productos','ELIMINAR',NULL,NULL,9,'media','El usuario eliminó el producto ID: 49'),(2648,'2026-04-06 21:37:01','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2649,'2026-04-06 21:37:04','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2650,'2026-04-06 21:43:58','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2651,'2026-04-06 21:44:01','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2652,'2026-04-06 21:45:11','Productos','MODIFICAR',NULL,NULL,9,'media','El usuario modificó el producto: Auriculares Redmi Bu | Antes: {\"id_producto\":38,\"serial\":\"0011\",\"nombre_producto\":\"Auriculares Redmi Bu\",\"descripcion_producto\":\"Sonido de alta fidelidad con cancelaci\\u00f3n de ruido.\",\"id_modelo\":31,\"id_categoria\":15,\"stock\":16,\"stock_minimo\":5,\"stock_maximo\":20,\"clausula_garantia\":\"Garant\\u00eda de 1 mes de duraci\\u00f3n\",\"precio\":37.97,\"estado\":\"habilitado\",\"imagen\":\"assets\\\\img\\\\productos\\\\producto_50.jpg\"} | Después: {\"id_producto\":38,\"serial\":\"\",\"nombre_producto\":\"\",\"descripcion_producto\":null,\"id_modelo\":null,\"id_categoria\":15,\"stock\":null,\"stock_minimo\":null,\"stock_maximo\":null,\"clausula_garantia\":\"\",\"precio\":null,\"estado\":\"habilitado\",\"imagen\":\"assets\\\\img\\\\productos\\\\producto_50.jpg\"}'),(2653,'2026-04-06 21:45:13','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2654,'2026-04-06 21:45:15','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2655,'2026-04-06 21:45:59','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2656,'2026-04-06 21:46:01','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2657,'2026-04-06 21:48:27','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2658,'2026-04-06 21:48:28','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2659,'2026-04-06 21:48:55','Productos','MODIFICAR',NULL,NULL,9,'media','El usuario modificó el producto: Cutter  | Antes: {\"id_producto\":30,\"serial\":\"0003\",\"nombre_producto\":\"Cutter 360\",\"descripcion_producto\":\"Corta en todas direcciones. Ideal para manualidades.\",\"id_modelo\":31,\"id_categoria\":15,\"stock\":50,\"stock_minimo\":10,\"stock_maximo\":100,\"clausula_garantia\":\"Garant\\u00eda valida en los primeros 365 d\\u00edas\",\"precio\":10.75,\"estado\":\"habilitado\",\"imagen\":\"assets\\\\img\\\\productos\\\\producto_42.jpg\"} | Después: {\"id_producto\":30,\"serial\":\"0003\",\"nombre_producto\":\"Cutter \",\"descripcion_producto\":\"Corta en todas direcciones Ideal para manualidades\",\"id_modelo\":31,\"id_categoria\":15,\"stock\":50,\"stock_minimo\":10,\"stock_maximo\":100,\"clausula_garantia\":\"Garant\\u00eda valida en los primeros 365 d\\u00edas\",\"precio\":10.75,\"estado\":\"habilitado\",\"imagen\":\"assets\\\\img\\\\productos\\\\producto_42.jpg\"}'),(2660,'2026-04-06 21:50:18','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2661,'2026-04-06 21:50:20','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2662,'2026-04-06 21:52:01','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2663,'2026-04-06 21:52:03','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2664,'2026-04-06 21:52:40','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2665,'2026-04-06 21:52:41','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2666,'2026-04-06 21:53:00','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2667,'2026-04-06 21:53:02','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2668,'2026-04-06 21:53:24','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2669,'2026-04-06 21:53:26','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2670,'2026-04-06 21:53:39','Categorias','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2671,'2026-04-06 21:53:49','Categorias','MODIFICAR',NULL,NULL,9,'media','El usuario modificó la categoría ID: 16'),(2672,'2026-04-06 21:54:19','Categorias','INCLUIR',NULL,NULL,9,'media','El usuario incluyó la categoría: ejemplo'),(2673,'2026-04-06 21:54:24','Categorias','MODIFICAR',NULL,NULL,9,'media','El usuario modificó la categoría ID: 20'),(2674,'2026-04-06 21:54:31','Categorias','ELIMINAR',NULL,NULL,9,'media','El usuario eliminó la categoría ID: 20'),(2675,'2026-04-06 21:54:41','Proveedores','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Proveedores'),(2676,'2026-04-06 21:54:58','Proveedores','MODIFICAR',NULL,NULL,9,'media','El usuario modificó el proveedor: Brayan Cable que tenia los datos{\"id_proveedor\":1003,\"nombre_proveedor\":\"Brayan Cable\",\"rif_proveedor\":\"J-12121212-9\",\"nombre_representante\":\"Brayan Mendoza\",\"rif_representante\":\"V-31766316-0\",\"correo_proveedor\":\"diego00lopez@gmail.com\",\"direccion_proveedor\":\"Venezuela estado Zulia\\r\\nMaracaibo\",\"telefono_1\":\"0414-575-3363\",\"telefono_2\":\"0414-575-3363\",\"observacion\":\"hiii\",\"estado\":\"habilitado\"} con los datos {\"id_proveedor\":1003,\"nombre_proveedor\":\"Brayan Cable\",\"rif_proveedor\":\"J-12121212-9\",\"nombre_representante\":\"Brayan Mendoza\",\"rif_representante\":\"V-31766316-0\",\"correo_proveedor\":\"diego00lopez@gmail.com\",\"direccion_proveedor\":\"Venezuela estado Zulia\\r\\n\",\"telefono_1\":\"0414-575-3363\",\"telefono_2\":\"0414-575-3363\",\"observacion\":\"hiii\",\"estado\":\"habilitado\"}'),(2677,'2026-04-06 21:55:30','Proveedores','INCLUIR',NULL,NULL,9,'media','El usuario incluyó un nuevo proveedor: Thunder Net'),(2678,'2026-04-06 21:55:35','Proveedores','ELIMINAR',NULL,NULL,9,'alta','El usuario eliminó el proveedor Thunder Net'),(2679,'2026-04-06 21:55:57','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2680,'2026-04-06 22:00:28','Clientes','INCLUIR',NULL,NULL,9,'alta','El usuario incluyó al cliente: Diego'),(2681,'2026-04-06 22:00:42','Clientes','MODIFICAR',NULL,NULL,9,'media','El usuario modificó el cliente ID: 36'),(2682,'2026-04-06 22:00:47','Clientes','ELIMINAR',NULL,NULL,9,'media','El usuario eliminó el cliente ID: 36'),(2683,'2026-04-06 22:01:06','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2684,'2026-04-06 22:03:01','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2685,'2026-04-06 22:03:17','Clientes','MODIFICAR',NULL,NULL,9,'media','El usuario modificó el cliente ID: 15'),(2686,'2026-04-06 22:03:25','9','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2687,'2026-04-06 22:03:39','Catalogo','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Catálogo'),(2688,'2026-04-06 22:03:44','Catalogo','INCLUIR',NULL,NULL,9,'alta','El usuario agregó producto al carrito: Tarjeta SD Kingston  (Cantidad: 1)'),(2689,'2026-04-06 22:04:02','Pedidos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Pedidos'),(2690,'2026-04-06 22:04:15','Pasarela','ACCESAR',NULL,NULL,9,'baja','El usuario accedió al módulo de pasarela de pagos'),(2691,'2026-04-06 22:04:40','Pasarela','ACCESAR',NULL,NULL,9,'baja','El usuario accedió al módulo de pasarela de pagos'),(2692,'2026-04-06 22:04:42','Pasarela','INGRESAR',NULL,NULL,9,'alta','Ingreso de pago con referencia 8768968'),(2693,'2026-04-06 22:04:44','Pasarela','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Pagos'),(2694,'2026-04-06 22:04:54','Pasarela','MODIFICAR',NULL,NULL,9,'media','El usuario cambió el estatus del pago de la referencia bancaria: 8768968 a Pago Incompleto'),(2695,'2026-04-06 22:05:00','Pasarela','MODIFICAR',NULL,NULL,9,'media','El usuario cambió el estatus del pago de la referencia bancaria: 8768968 a Pago Procesado'),(2696,'2026-04-06 22:05:28','Pedidos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Pedidos'),(2697,'2026-04-06 22:05:33','Pedidos','CANCELAR',NULL,NULL,9,'media','El usuario canceló la factura con ID: 37'),(2698,'2026-04-06 22:05:35','Pedidos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Pedidos'),(2699,'2026-04-06 22:05:48','Pedidos','CANCELAR',NULL,NULL,9,'media','El usuario canceló la factura con ID: 51'),(2700,'2026-04-06 22:05:50','Pedidos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Pedidos'),(2701,'2026-04-06 22:06:04','Ordenes de despacho','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Ordenes de Despacho'),(2702,'2026-04-06 22:06:13','Ordenes de despacho','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Ordenes de Despacho'),(2703,'2026-04-06 22:06:23','Ordenes de despacho','CAMBIAR ESTADO',NULL,NULL,9,'media','El usuario cambió el estado de la orden de despacho con ID: 10 a Entregada'),(2704,'2026-04-06 22:06:38','3','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Despachos'),(2705,'2026-04-06 22:06:45','Despacho','CAMBIAR ESTADO',NULL,NULL,9,'media','El usuario cambió el estado del despacho con ID: 41 a Despachado'),(2706,'2026-04-06 22:06:45','Despacho','CAMBIAR ESTADO',NULL,NULL,9,'media','El usuario cambió el estado del despacho con ID: 41 a Despachado'),(2707,'2026-04-06 22:06:50','Despacho','ANULAR',NULL,NULL,9,'media','El usuario anuló el despacho con ID: 11'),(2708,'2026-04-06 22:06:59','Despacho','ANULAR',NULL,NULL,9,'media','El usuario anuló el despacho con ID: 25'),(2709,'2026-04-06 22:07:12','Despacho','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Compra Física'),(2710,'2026-04-06 22:07:58','Despacho','INCLUIR',NULL,NULL,9,'alta','El usuario CasaLai incluyó la compra física: 66'),(2711,'2026-04-06 22:08:13','15','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Cuentas Bancarias'),(2712,'2026-04-06 22:08:35','Cuentas bancarias','MODIFICAR',NULL,NULL,9,'media','El usuario modificó la cuenta bancaria: Mercantil (ID: 29)'),(2713,'2026-04-06 22:08:44','Cuentas bancarias','MODIFICAR',NULL,NULL,9,'media','El usuario modificó la cuenta bancaria: Mercantil (ID: 29)'),(2714,'2026-04-06 22:08:49','Cuentas bancarias','ELIMINAR',NULL,NULL,9,'media','El usuario eliminó la cuenta bancaria ID: 29'),(2715,'2026-04-06 22:09:20','Cuentas bancarias','INCLUIR',NULL,NULL,9,'media','El usuario incluyó una nueva cuenta bancaria: BNC'),(2716,'2026-04-06 22:09:43','Cuentas bancarias','MODIFICAR',NULL,NULL,9,'media','El usuario modificó la cuenta bancaria: BNC (ID: 37)'),(2717,'2026-04-06 22:10:06','Permisos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Permisos'),(2718,'2026-04-06 22:10:15','Permisos','MODIFICAR',NULL,NULL,9,'media','El usuario modificó los permisos de los roles del sistema'),(2719,'2026-04-06 22:10:16','Permisos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Permisos'),(2720,'2026-04-06 22:10:29','Roles','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Roles'),(2721,'2026-04-06 22:10:39','Roles','INCLUIR',NULL,NULL,9,'media','El usuario incluyó un nuevo rol: ejemplo'),(2722,'2026-04-06 22:10:48','Roles','MODIFICAR',NULL,NULL,9,'media','El usuario modificó el rol: ejemploq (Antes: ejemplo)'),(2723,'2026-04-06 22:10:51','Roles','ELIMINAR',NULL,NULL,9,'media','El usuario eliminó el rol: ejemploq'),(2724,'2026-04-06 22:13:13','Catalogo','ACCESAR',NULL,NULL,11,'media','El usuario accedió al módulo de Catálogo'),(2725,'2026-04-06 22:13:21','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2726,'2026-04-06 22:13:53','Carrito','ACCESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2727,'2026-04-06 22:14:02','Pedidos','ACCESAR',NULL,NULL,11,'media','El usuario accedió al módulo de Pedidos'),(2728,'2026-04-22 17:20:01','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2729,'2026-04-22 17:21:16','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2730,'2026-04-22 17:21:53','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2731,'2026-04-22 17:35:10','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2732,'2026-04-22 17:37:05','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2734,'2026-04-22 17:40:56','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2735,'2026-04-22 17:42:12','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2736,'2026-04-22 17:42:26','Usuario','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Usuarios'),(2737,'2026-04-22 17:42:35','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2738,'2026-04-22 17:43:19','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2739,'2026-04-22 17:44:58','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2740,'2026-04-22 17:45:05','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2741,'2026-04-22 17:46:20','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2743,'2026-04-22 17:49:57','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2744,'2026-04-22 17:54:51','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2745,'2026-04-22 17:54:58','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2746,'2026-04-22 17:54:59','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2747,'2026-04-22 17:55:04','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2748,'2026-04-22 17:55:04','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2749,'2026-04-22 17:55:14','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2750,'2026-04-22 17:55:15','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2751,'2026-04-22 17:55:17','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2752,'2026-04-22 17:55:20','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2753,'2026-04-22 17:55:24','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2754,'2026-04-22 17:55:31','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2755,'2026-04-22 17:55:34','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2756,'2026-04-22 17:55:37','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2757,'2026-04-22 17:55:38','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2758,'2026-04-22 17:55:41','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2759,'2026-04-22 17:55:42','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2760,'2026-04-22 17:55:44','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2761,'2026-04-22 17:55:47','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2762,'2026-04-22 17:55:50','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2763,'2026-04-22 17:55:52','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2764,'2026-04-22 17:55:54','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2765,'2026-04-22 17:55:59','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2766,'2026-04-22 17:56:04','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2767,'2026-04-22 17:56:05','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2768,'2026-04-22 17:56:15','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2769,'2026-04-22 17:56:17','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2770,'2026-04-22 17:56:18','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2771,'2026-04-22 17:56:19','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2772,'2026-04-22 17:56:20','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2773,'2026-04-22 17:56:24','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2774,'2026-04-22 17:56:34','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2775,'2026-04-22 17:56:40','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2776,'2026-04-22 17:56:45','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2777,'2026-04-22 17:56:47','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2778,'2026-04-22 17:56:49','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2779,'2026-04-22 17:56:50','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2780,'2026-04-22 17:56:51','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2781,'2026-04-22 17:56:54','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2782,'2026-04-22 17:56:59','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2783,'2026-04-22 17:57:02','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2784,'2026-04-22 17:57:04','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2785,'2026-04-22 17:57:15','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2786,'2026-04-22 17:57:32','Usuario','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Usuarios'),(2787,'2026-04-22 17:57:42','Usuario','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Usuarios'),(2788,'2026-04-22 17:57:54','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2789,'2026-04-22 17:59:07','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2790,'2026-04-22 17:59:19','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2791,'2026-04-22 18:00:53','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2792,'2026-04-22 18:01:52','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2793,'2026-04-22 18:04:02','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2794,'2026-04-22 18:04:05','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2795,'2026-04-22 18:05:26','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2796,'2026-04-22 18:05:28','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2797,'2026-04-22 18:05:32','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2798,'2026-04-22 18:06:43','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2799,'2026-04-22 18:09:14','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2800,'2026-04-22 18:09:22','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2801,'2026-04-22 18:10:12','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2802,'2026-04-22 18:11:11','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2803,'2026-04-22 18:16:07','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2804,'2026-04-22 18:18:04','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2805,'2026-04-22 18:21:48','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2806,'2026-04-22 18:43:33','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2807,'2026-04-22 18:43:38','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2808,'2026-04-22 18:45:06','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2809,'2026-04-22 18:48:21','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2810,'2026-04-22 18:49:30','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2811,'2026-04-22 18:51:00','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2812,'2026-04-22 18:52:28','Recepcion','INCLUIR',NULL,NULL,9,'media','El usuario incluyó una nueva recepción: 988709'),(2813,'2026-04-22 18:54:08','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2814,'2026-04-22 19:18:20','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2815,'2026-04-22 19:19:15','Recepcion','INCLUIR',NULL,NULL,9,'media','El usuario incluyó una nueva recepción: 573543'),(2816,'2026-04-22 19:19:24','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2817,'2026-04-22 19:22:13','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2818,'2026-04-22 19:40:25','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2819,'2026-04-22 19:42:43','Recepcion','INCLUIR',NULL,NULL,9,'media','El usuario incluyó una nueva recepción: 765676'),(2820,'2026-04-22 19:54:26','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2821,'2026-04-22 20:03:27','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2822,'2026-04-22 20:05:23','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2823,'2026-04-22 20:08:08','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2824,'2026-04-22 20:21:45','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2825,'2026-11-17 05:37:52','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2826,'2026-11-17 05:56:18','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2827,'2026-11-17 05:56:20','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2828,'2026-11-17 06:00:49','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2829,'2026-11-17 06:09:39','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2830,'2026-11-17 06:09:52','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2831,'2026-11-17 06:09:53','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2832,'2026-11-17 06:12:12','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2833,'2026-11-17 06:12:13','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2834,'2026-11-17 06:15:56','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2835,'2026-11-17 06:15:58','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2836,'2026-11-17 06:15:59','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2837,'2026-11-17 06:25:14','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2838,'2026-11-17 06:25:15','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2839,'2026-11-17 06:26:08','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2840,'2026-11-17 06:26:09','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2841,'2026-11-17 06:26:32','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2842,'2026-11-17 06:26:33','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2843,'2026-11-17 06:27:32','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2844,'2026-11-17 06:27:33','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2845,'2026-11-17 06:35:59','Recepcion','INCLUIR','{\"id_recepcion\": \"12\", \"correlativo\": \"852914\", \"subtotal\": \"4611.50\", \"porcentaje_iva\": \"16.00\", \"monto_iva\": \"737.84\", \"total_factura\": \"5349.34\"}',NULL,9,'media','Se registró la recepción 852914.'),(2846,'2026-11-17 06:44:58','Recepcion','INCLUIR','{\"id_recepcion\": \"13\", \"correlativo\": \"749281\", \"subtotal\": \"4072.50\", \"porcentaje_iva\": \"16.00\", \"monto_iva\": \"651.60\", \"total_factura\": \"4724.10\"}',NULL,9,'media','Se registró la recepción 749281.'),(2847,'2026-11-17 06:48:18','Recepcion','INCLUIR','{\"id_recepcion\": \"14\", \"correlativo\": \"841030\", \"subtotal\": \"2516.00\", \"porcentaje_iva\": \"16.00\", \"monto_iva\": \"402.56\", \"total_factura\": \"2918.56\"}',NULL,9,'media','Se registró la recepción 841030.'),(2848,'2026-11-17 06:51:32','Recepcion','INCLUIR','{\"id_recepcion\": \"15\", \"correlativo\": \"841029\", \"subtotal\": \"2461.00\", \"porcentaje_iva\": \"16.00\", \"monto_iva\": \"393.76\", \"total_factura\": \"2854.76\"}',NULL,9,'media','Se registró la recepción 841029.'),(2849,'2026-11-17 06:54:55','Recepcion','INCLUIR','{\"id_recepcion\": \"16\", \"correlativo\": \"938210\", \"subtotal\": \"1014.50\", \"porcentaje_iva\": \"16.00\", \"monto_iva\": \"162.32\", \"total_factura\": \"1176.82\"}',NULL,9,'media','Se registró la recepción 938210.'),(2850,'2026-11-17 06:58:46','Productos','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2851,'2026-11-17 07:00:01','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2852,'2026-11-17 07:01:36','Recepcion','INCLUIR','{\"id_recepcion\": \"17\", \"correlativo\": \"216573\", \"subtotal\": \"3750.00\", \"porcentaje_iva\": \"16.00\", \"monto_iva\": \"600.00\", \"total_factura\": \"4350.00\"}',NULL,9,'media','Se registró la recepción 216573.'),(2853,'2026-11-17 07:13:15','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2854,'2026-11-17 07:13:17','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2855,'2026-11-17 07:16:14','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2856,'2026-11-17 07:16:15','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2857,'2026-11-17 07:20:15','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2858,'2026-11-17 07:20:43','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2859,'2026-11-17 07:21:35','Recepcion','ACCESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion');
+INSERT INTO `tbl_bitacora` VALUES (2200,'2026-03-05 21:50:52','Catalogo','INGRESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Catálogo'),(2201,'2026-03-05 22:10:39','Usuario','INGRESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Usuarios'),(2202,'2026-03-05 22:10:45','Recepcion','INGRESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Recepcion'),(2203,'2026-03-05 22:11:13','Productos','INGRESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Productos'),(2204,'2026-03-05 22:11:15','Productos','INGRESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Productos'),(2205,'2026-03-05 22:11:35','Productos','INGRESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Productos'),(2206,'2026-03-05 22:11:37','Productos','INGRESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Productos'),(2207,'2026-03-05 22:38:44','Pagos','INGRESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Pagos'),(2208,'2026-03-05 22:38:57','Pagos','MODIFICAR',NULL,NULL,3,'media','El usuario cambió el estatus del pago de la referencia bancaria: 986598 a Pago Procesado'),(2209,'2026-03-05 22:39:03','Pagos','MODIFICAR',NULL,NULL,3,'media','El usuario cambió el estatus del pago de la referencia bancaria: 876585 a Pago Procesado'),(2210,'2026-03-05 22:39:16','Pedidos','INGRESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Pedidos'),(2211,'2026-03-05 22:39:31','Pagos','INGRESAR',NULL,NULL,3,'baja','El usuario accedió al módulo de pasarela de pagos'),(2212,'2026-03-05 22:40:08','Pagos','INGRESAR',NULL,NULL,3,'baja','El usuario accedió al módulo de pasarela de pagos'),(2213,'2026-03-05 22:47:37','Pagos','INGRESAR',NULL,NULL,3,'baja','El usuario accedió al módulo de pasarela de pagos'),(2214,'2026-03-05 22:47:40','Pedidos','INGRESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Pedidos'),(2215,'2026-03-05 22:47:49','Pagos','INGRESAR',NULL,NULL,3,'baja','El usuario accedió al módulo de pasarela de pagos'),(2216,'2026-03-05 22:48:13','Pagos','INGRESAR',NULL,NULL,3,'baja','El usuario accedió al módulo de pasarela de pagos'),(2217,'2026-03-05 22:48:33','Pagos','INGRESAR',NULL,NULL,3,'baja','El usuario accedió al módulo de pasarela de pagos'),(2218,'2026-03-05 22:48:36','Pedidos','INGRESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Pedidos'),(2219,'2026-03-05 22:48:42','Pagos','INGRESAR',NULL,NULL,3,'baja','El usuario accedió al módulo de pasarela de pagos'),(2220,'2026-03-05 22:49:03','Pagos','INGRESAR',NULL,NULL,3,'baja','El usuario accedió al módulo de pasarela de pagos'),(2221,'2026-03-05 22:49:54','Pagos','INGRESAR',NULL,NULL,3,'baja','El usuario accedió al módulo de pasarela de pagos'),(2222,'2026-03-05 22:49:56','Pedidos','INGRESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Pedidos'),(2223,'2026-03-05 22:50:01','Pagos','INGRESAR',NULL,NULL,3,'baja','El usuario accedió al módulo de pasarela de pagos'),(2224,'2026-03-05 22:50:22','Pagos','INGRESAR',NULL,NULL,3,'baja','El usuario accedió al módulo de pasarela de pagos'),(2225,'2026-03-05 22:54:14','Pagos','INGRESAR',NULL,NULL,3,'baja','El usuario accedió al módulo de pasarela de pagos'),(2226,'2026-03-05 22:54:16','Pedidos','INGRESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Pedidos'),(2227,'2026-03-05 22:54:22','Pagos','INGRESAR',NULL,NULL,3,'baja','El usuario accedió al módulo de pasarela de pagos'),(2228,'2026-03-05 22:55:01','Pagos','INGRESAR',NULL,NULL,3,'baja','El usuario accedió al módulo de pasarela de pagos'),(2229,'2026-03-05 22:56:17','Pagos','INGRESAR',NULL,NULL,3,'baja','El usuario accedió al módulo de pasarela de pagos'),(2230,'2026-03-05 22:56:23','Pedidos','INGRESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Pedidos'),(2231,'2026-03-05 22:56:28','Pagos','INGRESAR',NULL,NULL,3,'baja','El usuario accedió al módulo de pasarela de pagos'),(2232,'2026-03-05 22:56:48','Pagos','INGRESAR',NULL,NULL,3,'baja','El usuario accedió al módulo de pasarela de pagos'),(2233,'2026-03-05 22:56:49','Pagos','INGRESAR',NULL,NULL,3,'alta','Ingreso de pago con referencia 123321'),(2234,'2026-03-05 22:56:52','Pagos','INGRESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Pagos'),(2235,'2026-03-05 22:57:04','Pagos','MODIFICAR',NULL,NULL,3,'media','El usuario cambió el estatus del pago de la referencia bancaria: 123321 a Pago Procesado'),(2236,'2026-03-05 22:57:10','Ordenes de despacho','INGRESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Ordenes de Despacho'),(2237,'2026-03-05 22:57:32','3','INGRESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Despachos'),(2238,'2026-03-05 22:58:28','Ordenes de despacho','INGRESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Ordenes de Despacho'),(2239,'2026-03-05 23:12:08','Ordenes de despacho','INGRESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Ordenes de Despacho'),(2240,'2026-03-05 23:12:18','Pagos','INGRESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Pagos'),(2241,'2026-03-05 23:12:26','Pagos','MODIFICAR',NULL,NULL,3,'media','El usuario cambió el estatus del pago de la referencia bancaria: 8747857544 a Pago Procesado'),(2242,'2026-03-05 23:12:38','Pagos','MODIFICAR',NULL,NULL,3,'media','El usuario cambió el estatus del pago de la referencia bancaria: 8747857544 a Pago Procesado'),(2243,'2026-03-05 23:14:00','Pagos','INGRESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Pagos'),(2244,'2026-03-05 23:14:19','Pagos','MODIFICAR',NULL,NULL,3,'media','El usuario cambió el estatus del pago de la referencia bancaria: 884675465463 a Pago Procesado'),(2245,'2026-03-05 23:14:31','Pagos','MODIFICAR',NULL,NULL,3,'media','El usuario cambió el estatus del pago de la referencia bancaria: 884675465463 a Pago Procesado'),(2246,'2026-03-05 23:16:36','Pagos','INGRESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Pagos'),(2247,'2026-03-05 23:16:44','Pagos','INGRESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Pagos'),(2248,'2026-03-05 23:16:45','Pagos','INGRESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Pagos'),(2249,'2026-03-05 23:16:47','Pagos','INGRESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Pagos'),(2250,'2026-03-05 23:16:48','Pagos','INGRESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Pagos'),(2251,'2026-03-05 23:16:49','Pagos','INGRESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Pagos'),(2252,'2026-03-05 23:16:50','Pagos','INGRESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Pagos'),(2253,'2026-03-05 23:17:19','Pagos','MODIFICAR',NULL,NULL,3,'media','El usuario cambió el estatus del pago de la referencia bancaria: 123456 a Pago Procesado'),(2254,'2026-03-05 23:17:38','Ordenes de despacho','INGRESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Ordenes de Despacho'),(2255,'2026-03-05 23:17:53','Pedidos','INGRESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Pedidos'),(2256,'2026-03-05 23:18:09','Pagos','INGRESAR',NULL,NULL,3,'baja','El usuario accedió al módulo de pasarela de pagos'),(2257,'2026-03-05 23:18:42','Pagos','INGRESAR',NULL,NULL,3,'baja','El usuario accedió al módulo de pasarela de pagos'),(2258,'2026-03-05 23:18:43','Pagos','INGRESAR',NULL,NULL,3,'alta','Ingreso de pago con referencia 747474'),(2259,'2026-03-05 23:18:45','Pagos','INGRESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Pagos'),(2260,'2026-03-05 23:19:23','Pagos','MODIFICAR',NULL,NULL,3,'media','El usuario cambió el estatus del pago de la referencia bancaria: 747474 a Pago Procesado'),(2261,'2026-03-05 23:20:53','Ordenes de despacho','INGRESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Ordenes de Despacho'),(2262,'2026-03-05 23:21:05','Ordenes de despacho','MODIFICAR',NULL,NULL,3,'media','El usuario cambió el estado de la orden de despacho con ID: 8 a Entregada'),(2263,'2026-03-06 08:32:37','Ordenes de despacho','INGRESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Ordenes de Despacho'),(2264,'2026-03-06 08:43:09','Recepcion','INGRESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Recepcion'),(2265,'2026-03-06 08:43:39','Recepcion','INCLUIR',NULL,NULL,3,'media','El usuario incluyó una nueva recepción: 097448'),(2266,'2026-03-06 08:43:51','Recepcion','ANULAR',NULL,NULL,3,'media','El usuario anuló la recepción: 097448'),(2267,'2026-03-08 21:15:50','Categorias','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2268,'2026-03-08 21:18:09','Categorias','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2269,'2026-03-08 21:18:10','Categorias','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2270,'2026-03-08 21:18:11','Categorias','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2271,'2026-03-08 21:18:11','Categorias','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2272,'2026-03-08 21:18:12','Categorias','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2273,'2026-03-08 21:19:15','Categorias','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2274,'2026-03-08 21:19:16','Categorias','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2275,'2026-03-08 21:19:16','Categorias','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2276,'2026-03-08 21:22:24','Categorias','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2277,'2026-03-08 21:23:06','Categorias','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2278,'2026-03-08 21:25:36','Categorias','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2279,'2026-03-08 21:27:43','Categorias','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2280,'2026-03-08 21:28:12','Usuario','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Usuarios'),(2281,'2026-03-08 21:28:28','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2282,'2026-03-08 21:28:46','Marcas','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de marcas'),(2283,'2026-03-08 21:29:01','Modelos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Modelos'),(2284,'2026-03-08 21:29:19','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2285,'2026-03-08 21:29:31','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2286,'2026-03-08 21:29:41','Proveedores','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Proveedores'),(2287,'2026-03-08 21:29:59','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2288,'2026-03-08 21:30:39','Catalogo','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Catálogo'),(2289,'2026-03-08 22:00:50','Catalogo','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Catálogo'),(2290,'2026-03-08 22:01:08','Despacho','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Compra Física'),(2291,'2026-03-08 22:02:34','Despacho','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Compra Física'),(2292,'2026-03-08 22:02:37','Despacho','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Compra Física'),(2293,'2026-03-08 22:09:08','Categorias','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2294,'2026-03-08 22:19:28','Permisos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Permisos'),(2295,'2026-03-08 22:20:12','Permisos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Permisos'),(2296,'2026-03-08 22:20:54','Permisos','MODIFICAR',NULL,NULL,9,'media','El usuario modificó los permisos de los roles del sistema'),(2297,'2026-03-08 22:20:55','Permisos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Permisos'),(2298,'2026-03-08 22:34:25','Usuario','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Usuarios'),(2299,'2026-03-08 22:34:57','Pedidos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Pedidos'),(2300,'2026-03-08 22:35:02','Pagos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Pagos'),(2301,'2026-03-08 22:35:10','Ordenes de despacho','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Ordenes de Despacho'),(2302,'2026-03-08 22:35:18','3','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Despachos'),(2303,'2026-03-08 22:35:28','15','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Cuentas Bancarias'),(2304,'2026-03-08 22:35:40','Ingresos y Egresos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Ingresos y Egresos'),(2305,'2026-03-08 22:35:52','Roles','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Roles'),(2306,'2026-03-09 06:37:45','Marcas','INGRESAR',NULL,NULL,3,'media','El usuario accedió al módulo de marcas'),(2307,'2026-03-09 06:47:01','Despacho','INGRESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Compra Física'),(2308,'2026-03-09 06:50:33','Despacho','INGRESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Compra Física'),(2309,'2026-03-09 06:50:52','Despacho','INGRESAR',NULL,NULL,3,'media','El usuario accedió al módulo de Compra Física'),(2310,'2026-03-09 06:53:04','Despacho','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Compra Física'),(2311,'2026-03-11 21:04:47','Despacho','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Compra Física'),(2312,'2026-03-11 21:05:18','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2313,'2026-03-11 21:07:47','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2314,'2026-03-11 21:17:16','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2315,'2026-03-11 21:19:58','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2316,'2026-03-11 21:22:57','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2317,'2026-03-11 21:24:01','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2318,'2026-03-11 21:24:49','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2319,'2026-03-11 21:26:33','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2320,'2026-03-11 21:27:20','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2321,'2026-03-11 21:27:41','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2322,'2026-03-11 21:29:45','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2323,'2026-03-11 21:32:00','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2324,'2026-03-11 21:32:48','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2325,'2026-03-11 21:36:24','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2326,'2026-03-11 21:37:09','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2327,'2026-03-11 21:37:10','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2328,'2026-03-11 21:37:10','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2329,'2026-03-11 21:37:11','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2330,'2026-03-11 21:37:13','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2331,'2026-03-11 21:37:14','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2332,'2026-03-11 21:37:15','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2333,'2026-03-11 21:37:16','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2334,'2026-03-11 21:37:17','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2335,'2026-03-11 21:37:24','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2336,'2026-03-11 21:37:26','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2337,'2026-03-11 21:37:29','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2338,'2026-03-11 21:37:30','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2339,'2026-03-11 21:37:32','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2340,'2026-03-11 21:41:09','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2341,'2026-03-11 21:43:16','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2342,'2026-03-11 21:45:49','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2343,'2026-03-11 21:51:29','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2344,'2026-03-11 21:52:23','Clientes','ELIMINAR',NULL,NULL,9,'media','El usuario eliminó el cliente ID: 17'),(2345,'2026-03-11 21:52:35','Clientes','MODIFICAR',NULL,NULL,9,'media','El usuario modificó el cliente ID: 16'),(2346,'2026-03-11 21:52:52','Clientes','ELIMINAR',NULL,NULL,9,'media','El usuario eliminó el cliente ID: 16'),(2347,'2026-03-11 21:52:58','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2348,'2026-03-11 21:53:45','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2349,'2026-03-11 21:56:10','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2350,'2026-03-11 21:56:46','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2351,'2026-03-11 21:57:50','Clientes','ELIMINAR',NULL,NULL,9,'media','El usuario eliminó el cliente ID: 19'),(2352,'2026-03-11 22:00:36','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2353,'2026-03-11 22:00:37','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2354,'2026-03-11 22:00:38','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2355,'2026-03-11 22:05:58','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2356,'2026-03-11 22:05:59','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2357,'2026-03-11 22:06:00','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2358,'2026-03-11 22:06:02','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2359,'2026-03-11 22:06:03','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2360,'2026-03-11 22:06:05','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2361,'2026-03-11 22:06:06','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2362,'2026-03-11 22:06:08','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2363,'2026-03-11 22:06:09','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2364,'2026-03-11 22:08:23','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2365,'2026-03-11 22:09:20','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2366,'2026-03-11 22:14:09','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2367,'2026-03-11 22:16:29','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2368,'2026-03-11 22:16:33','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2369,'2026-03-11 22:16:34','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2370,'2026-03-11 22:16:38','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2371,'2026-03-11 22:16:39','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2372,'2026-03-11 22:16:42','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2373,'2026-03-11 22:16:45','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2374,'2026-03-11 22:17:51','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2375,'2026-03-11 22:19:42','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2376,'2026-03-11 22:20:07','Clientes','INCLUIR',NULL,NULL,9,'alta','El usuario incluyó al cliente: Simon Freitez'),(2377,'2026-03-11 22:20:21','Clientes','ELIMINAR',NULL,NULL,9,'media','El usuario eliminó el cliente ID: 18'),(2378,'2026-03-12 20:28:36','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2379,'2026-03-12 20:29:40','Usuario','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Usuarios'),(2380,'2026-03-12 20:31:06','Usuario','INCLUIR',NULL,NULL,9,'media','El usuario incluyó un nuevo usuario: Cualquiera0'),(2381,'2026-03-12 20:31:28','Usuario','MODIFICAR',NULL,NULL,9,'media','Actualización de usuario (ID: 26). Usuario: Diego Lopez (antes) -> Diego Lopezss (después)'),(2382,'2026-03-12 20:31:34','Usuario','ELIMINAR',NULL,NULL,9,'media','Eliminación del usuario: Array'),(2383,'2026-03-12 20:31:39','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2384,'2026-03-12 20:32:19','Recepcion','INCLUIR',NULL,NULL,9,'media','El usuario incluyó una nueva recepción: 131468'),(2385,'2026-03-12 20:32:26','Recepcion','ANULAR',NULL,NULL,9,'media','El usuario anuló la recepción: 131468'),(2386,'2026-03-12 20:32:49','Categorias','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2387,'2026-03-12 20:33:52','Categorias','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2388,'2026-03-12 20:43:05','Categorias','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2389,'2026-03-12 20:54:17','Categorias','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2390,'2026-03-12 20:55:41','Categorias','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2391,'2026-03-12 20:57:35','Categorias','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2392,'2026-03-12 22:04:47','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2393,'2026-03-12 22:05:00','Categorias','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2394,'2026-03-12 22:05:11','Categorias','MODIFICAR',NULL,NULL,9,'media','El usuario modificó la categoría ID: 17'),(2395,'2026-03-12 22:06:38','Categorias','INCLUIR',NULL,NULL,9,'media','El usuario incluyó la categoría: Herramientas123'),(2396,'2026-03-12 22:08:24','Categorias','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2397,'2026-03-12 22:08:32','Categorias','ELIMINAR',NULL,NULL,9,'media','El usuario eliminó la categoría ID: 17'),(2398,'2026-03-12 22:08:36','Categorias','ELIMINAR',NULL,NULL,9,'media','El usuario eliminó la categoría ID: 18'),(2399,'2026-03-20 20:00:31','Categorias','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2400,'2026-03-20 20:01:12','Usuario','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Usuarios'),(2401,'2026-03-20 20:02:33','Usuario','INCLUIR',NULL,NULL,9,'media','El usuario incluyó un nuevo usuario: PatoCuak'),(2402,'2026-03-20 20:02:55','Usuario','MODIFICAR',NULL,NULL,9,'media','Actualización de usuario (ID: 27). Usuario: Diego Lopez (antes) -> Diego Lopez (después)'),(2403,'2026-03-20 20:03:03','Usuario','ELIMINAR',NULL,NULL,9,'media','Eliminación del usuario: Array'),(2404,'2026-03-20 20:03:36','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2405,'2026-03-20 20:04:13','Recepcion','INCLUIR',NULL,NULL,9,'media','El usuario incluyó una nueva recepción: 998654'),(2406,'2026-03-20 20:04:50','Marcas','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de marcas'),(2407,'2026-03-20 20:05:08','Marcas','INCLUIR',NULL,NULL,9,'media','El usuario incluyó una nueva marca: DK'),(2408,'2026-03-20 20:05:17','Marcas','MODIFICAR',NULL,NULL,9,'alta','El usuario modifico  la marca DK a DK1'),(2409,'2026-03-20 20:05:21','Marcas','ELIMINAR',NULL,NULL,9,'alta','El usuario elimino de los registros la marca DK1'),(2410,'2026-03-20 20:05:40','Modelos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Modelos'),(2411,'2026-03-20 20:05:56','Modelos','INCLUIR',NULL,NULL,9,'media','El usuario incluyó un nuevo modelo: Pikachu'),(2412,'2026-03-20 20:06:08','Modelos','MODIFICAR',NULL,NULL,9,'media','El usuario modifico el modelo Raiachu'),(2413,'2026-03-20 20:06:11','Modelos','ELIMINAR',NULL,NULL,9,'media','El usuario eliminó el modelo ID: 80'),(2414,'2026-03-20 20:06:21','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2415,'2026-03-20 20:06:24','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2416,'2026-03-20 20:07:26','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2417,'2026-03-20 20:07:28','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2418,'2026-03-20 20:19:57','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2419,'2026-03-20 20:20:08','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2420,'2026-03-20 20:26:40','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2421,'2026-03-20 20:26:44','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2422,'2026-03-20 20:26:49','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2423,'2026-03-20 20:26:53','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2424,'2026-03-20 20:29:15','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2425,'2026-03-20 20:29:20','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2426,'2026-03-20 20:29:58','Productos','INCLUIR',NULL,NULL,9,'media','El usuario incluyó un nuevo producto: GigaVolt'),(2427,'2026-03-20 20:33:23','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2428,'2026-03-20 20:33:28','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2429,'2026-03-20 20:39:01','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2430,'2026-03-20 20:39:06','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2431,'2026-03-20 20:39:38','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2432,'2026-03-20 20:39:41','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2433,'2026-03-20 20:43:41','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2434,'2026-03-20 20:43:44','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2435,'2026-03-20 20:44:47','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2436,'2026-03-20 20:44:50','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2437,'2026-03-20 20:51:34','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2438,'2026-03-20 20:51:39','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2439,'2026-03-20 20:57:42','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2440,'2026-03-20 20:57:49','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2441,'2026-03-20 21:03:40','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2442,'2026-03-20 21:03:45','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2443,'2026-03-20 21:04:29','Productos','INCLUIR',NULL,NULL,9,'media','El usuario incluyó un nuevo producto: GigaVol'),(2444,'2026-03-20 21:06:00','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2445,'2026-03-20 21:06:05','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2446,'2026-03-20 21:07:15','Productos','INCLUIR',NULL,NULL,9,'media','El usuario incluyó un nuevo producto: Noexiste'),(2447,'2026-03-20 21:07:17','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2448,'2026-03-20 21:07:24','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2449,'2026-03-20 21:07:41','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2450,'2026-03-20 21:07:46','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2451,'2026-03-20 21:12:06','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2452,'2026-03-20 21:12:11','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2453,'2026-03-20 21:15:15','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2454,'2026-03-20 21:15:17','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2455,'2026-03-20 21:15:18','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2456,'2026-03-20 21:15:20','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2457,'2026-03-20 21:15:22','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2458,'2026-03-20 21:15:27','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2459,'2026-03-20 21:19:06','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2460,'2026-03-20 21:19:13','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2462,'2026-03-20 21:19:42','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2463,'2026-03-20 21:19:47','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2464,'2026-03-20 21:21:52','Proveedores','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Proveedores'),(2466,'2026-03-20 21:22:25','Despacho','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Compra Física'),(2467,'2026-03-20 21:29:07','Despacho','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Compra Física'),(2468,'2026-03-20 21:33:02','Despacho','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Compra Física'),(2469,'2026-03-20 21:40:39','Despacho','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Compra Física'),(2470,'2026-03-20 21:43:30','Despacho','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Compra Física'),(2471,'2026-03-20 21:44:07','Despacho','INCLUIR',NULL,NULL,9,'alta','El usuario CasaLai incluyó la compra física: 65'),(2472,'2026-03-20 21:51:25','Usuario','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Usuarios'),(2473,'2026-03-20 21:54:08','Usuario','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Usuarios'),(2474,'2026-03-20 21:54:20','Despacho','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Compra Física'),(2475,'2026-03-20 21:58:15','Despacho','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Compra Física'),(2476,'2026-03-20 21:59:42','Usuario','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Usuarios'),(2477,'2026-03-20 22:00:42','Usuario','INCLUIR',NULL,NULL,9,'media','El usuario incluyó un nuevo usuario: Clarividente'),(2478,'2026-03-20 22:02:22','Pedidos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Pedidos'),(2479,'2026-03-20 22:02:29','Pagos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Pagos'),(2480,'2026-03-20 22:02:37','Pagos','MODIFICAR',NULL,NULL,9,'media','El usuario cambió el estatus del pago de la referencia bancaria: 0000000000087 a Pago Procesado'),(2481,'2026-03-20 22:02:43','Ordenes de despacho','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Ordenes de Despacho'),(2482,'2026-03-20 22:02:47','Ordenes de despacho','MODIFICAR',NULL,NULL,9,'media','El usuario cambió el estado de la orden de despacho con ID: 9 a Entregada'),(2483,'2026-03-20 22:02:55','3','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Despachos'),(2484,'2026-03-20 22:02:59','Despacho','MODIFICAR',NULL,NULL,9,'media','El usuario cambió el estado del despacho con ID: 5 a Despachado'),(2485,'2026-03-20 22:02:59','Despacho','MODIFICAR',NULL,NULL,9,'media','El usuario cambió el estado del despacho con ID: 5 a Despachado'),(2486,'2026-03-20 22:03:25','15','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Cuentas Bancarias'),(2487,'2026-03-20 22:08:35','15','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Cuentas Bancarias'),(2488,'2026-03-20 22:13:18','15','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Cuentas Bancarias'),(2489,'2026-03-20 22:13:55','Cuentas bancarias','INCLUIR',NULL,NULL,9,'media','El usuario incluyó una nueva cuenta bancaria: Mercantil'),(2490,'2026-03-20 22:14:16','Cuentas bancarias','ELIMINAR',NULL,NULL,9,'media','El usuario eliminó la cuenta bancaria ID: 36'),(2491,'2026-03-21 08:49:25','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2492,'2026-03-21 08:49:51','Categorias','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2493,'2026-03-21 08:50:45','Categorias','INCLUIR',NULL,NULL,9,'media','El usuario incluyó la categoría: Imaginaria'),(2494,'2026-03-21 08:50:58','Categorias','MODIFICAR',NULL,NULL,9,'media','El usuario modificó la categoría ID: 19'),(2495,'2026-03-21 08:51:07','Categorias','ELIMINAR',NULL,NULL,9,'media','El usuario eliminó la categoría ID: 19'),(2496,'2026-03-21 08:51:21','Proveedores','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Proveedores'),(2497,'2026-03-21 08:51:42','Proveedores','INCLUIR',NULL,NULL,9,'media','El usuario incluyó un nuevo proveedor: Brayan Cable'),(2499,'2026-03-21 08:52:19','Proveedores','MODIFICAR',NULL,NULL,9,'media','El usuario cambió el estatus del proveedor ID 1003 a inhabilitado'),(2500,'2026-03-21 08:52:20','Proveedores','MODIFICAR',NULL,NULL,9,'media','El usuario cambió el estatus del proveedor ID 1003 a habilitado'),(2501,'2026-03-21 08:52:46','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2502,'2026-03-21 08:52:55','Clientes','ELIMINAR',NULL,NULL,9,'media','El usuario eliminó el cliente ID: 34'),(2503,'2026-03-21 08:52:59','Clientes','ELIMINAR',NULL,NULL,9,'media','El usuario eliminó el cliente ID: 33'),(2504,'2026-03-21 08:53:03','Clientes','ELIMINAR',NULL,NULL,9,'media','El usuario eliminó el cliente ID: 13'),(2505,'2026-03-21 08:53:28','Clientes','MODIFICAR',NULL,NULL,9,'media','El usuario modificó el cliente ID: 14'),(2506,'2026-03-21 08:54:21','Clientes','INCLUIR',NULL,NULL,9,'alta','El usuario incluyó al cliente: Paula Medina'),(2507,'2026-03-21 08:55:25','Ordenes de despacho','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Ordenes de Despacho'),(2508,'2026-03-21 08:56:09','3','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Despachos'),(2509,'2026-03-21 08:56:54','Roles','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Roles'),(2510,'2026-03-21 08:57:03','Roles','INCLUIR',NULL,NULL,9,'media','El usuario incluyó un nuevo rol: Imaginario'),(2511,'2026-03-21 08:57:11','Roles','MODIFICAR',NULL,NULL,9,'media','El usuario modificó el rol: Ima (Antes: Imaginario)'),(2512,'2026-03-21 08:57:15','Roles','ELIMINAR',NULL,NULL,9,'media','El usuario eliminó el rol: Ima'),(2513,'2026-03-21 09:12:25','Permisos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Permisos'),(2514,'2026-03-21 09:12:29','Permisos','MODIFICAR',NULL,NULL,9,'media','El usuario modificó los permisos de los roles del sistema'),(2515,'2026-03-21 09:12:30','Permisos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Permisos'),(2516,'2026-03-21 09:16:15','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2517,'2026-03-21 09:16:26','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2518,'2026-03-21 09:16:40','Despacho','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Compra Física'),(2519,'2026-03-21 09:16:59','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2520,'2026-03-21 09:17:01','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2521,'2026-03-21 09:17:05','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2522,'2026-03-21 09:17:06','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2523,'2026-03-21 09:17:18','Catalogo','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Catálogo'),(2524,'2026-03-21 09:18:10','Catalogo','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Catálogo'),(2525,'2026-03-21 09:18:16','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2526,'2026-03-21 09:19:28','Catalogo','INGRESAR',NULL,NULL,11,'media','El usuario accedió al módulo de Catálogo'),(2527,'2026-03-21 09:19:50','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2528,'2026-03-21 09:23:07','Catalogo','INGRESAR',NULL,NULL,11,'media','El usuario accedió al módulo de Catálogo'),(2529,'2026-03-21 09:24:59','Permisos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Permisos'),(2530,'2026-03-21 09:26:38','Permisos','MODIFICAR',NULL,NULL,9,'media','El usuario modificó los permisos de los roles del sistema'),(2531,'2026-03-21 09:26:38','Permisos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Permisos'),(2532,'2026-03-21 09:28:13','Catalogo','INGRESAR',NULL,NULL,11,'media','El usuario accedió al módulo de Catálogo'),(2533,'2026-03-21 09:28:23','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2534,'2026-03-21 09:28:30','Catalogo','INGRESAR',NULL,NULL,11,'media','El usuario accedió al módulo de Catálogo'),(2535,'2026-03-21 09:28:46','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2536,'2026-03-21 09:32:03','Catalogo','INGRESAR',NULL,NULL,11,'media','El usuario accedió al módulo de Catálogo'),(2537,'2026-03-21 09:32:08','Catalogo','INGRESAR',NULL,NULL,11,'media','El usuario accedió al módulo de Catálogo'),(2538,'2026-03-21 09:32:24','Catalogo','INGRESAR',NULL,NULL,11,'media','El usuario accedió al módulo de Catálogo'),(2539,'2026-03-21 09:38:19','Catalogo','INGRESAR',NULL,NULL,11,'media','El usuario accedió al módulo de Catálogo'),(2540,'2026-03-21 09:38:47','Catalogo','INCLUIR',NULL,NULL,11,'alta','El usuario agregó producto al carrito: Tinta HP Original GT (Cantidad: 1)'),(2541,'2026-03-21 09:38:49','Catalogo','INGRESAR',NULL,NULL,11,'baja','El usuario accedió a detalle de producto: Pendrive Kingston 64'),(2542,'2026-03-21 09:39:04','Catalogo','INCLUIR',NULL,NULL,11,'alta','El usuario agregó producto al carrito: Pendrive Kingston 64 (Cantidad: 1)'),(2543,'2026-03-21 09:39:18','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2544,'2026-03-21 09:39:34','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2545,'2026-03-21 09:47:09','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2546,'2026-03-21 09:47:12','Catalogo','INGRESAR',NULL,NULL,11,'baja','El usuario accedió a detalle de producto: Pendrive Kingston 64'),(2547,'2026-03-21 09:47:18','Catalogo','INCLUIR',NULL,NULL,11,'alta','El usuario agregó producto al carrito: Pendrive Kingston 64 (Cantidad: 1)'),(2548,'2026-03-21 09:47:24','Catalogo','INGRESAR',NULL,NULL,11,'baja','El usuario accedió a detalle de producto: Resma de papel HP ca'),(2549,'2026-03-21 09:47:30','Catalogo','INCLUIR',NULL,NULL,11,'alta','El usuario agregó producto al carrito: Resma de papel HP ca (Cantidad: 1)'),(2550,'2026-03-21 09:47:34','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2551,'2026-03-21 09:49:38','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2552,'2026-03-21 09:49:42','Catalogo','INGRESAR',NULL,NULL,11,'baja','El usuario accedió a detalle de producto: Resma de papel HP ca'),(2553,'2026-03-21 09:49:44','Catalogo','INGRESAR',NULL,NULL,11,'baja','El usuario accedió a detalle de producto: Pendrive Kingston 64'),(2554,'2026-03-21 09:49:50','Catalogo','INGRESAR',NULL,NULL,11,'media','El usuario accedió al módulo de Catálogo'),(2555,'2026-03-21 09:49:55','Catalogo','INCLUIR',NULL,NULL,11,'alta','El usuario agregó producto al carrito: Tinta HP Original GT (Cantidad: 1)'),(2556,'2026-03-21 09:49:57','Catalogo','INGRESAR',NULL,NULL,11,'baja','El usuario accedió a detalle de producto: Resma de papel HP ca'),(2557,'2026-03-21 09:49:59','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2558,'2026-03-21 09:53:12','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2559,'2026-03-21 09:53:28','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2560,'2026-03-21 09:53:29','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2561,'2026-03-21 09:53:30','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2562,'2026-03-21 09:53:31','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2563,'2026-03-21 09:53:33','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2564,'2026-03-21 09:53:36','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2565,'2026-03-21 09:53:37','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2566,'2026-03-21 09:53:38','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2567,'2026-03-21 09:53:40','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2568,'2026-03-21 09:53:41','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2569,'2026-03-21 09:53:43','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2570,'2026-03-21 09:53:44','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2571,'2026-03-21 09:53:46','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2572,'2026-03-21 09:53:48','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2573,'2026-03-21 09:53:55','Catalogo','INGRESAR',NULL,NULL,11,'media','El usuario accedió al módulo de Catálogo'),(2574,'2026-03-21 09:54:01','Catalogo','INCLUIR',NULL,NULL,11,'alta','El usuario agregó producto al carrito: Tinta HP Original GT (Cantidad: 1)'),(2575,'2026-03-21 09:54:04','Catalogo','INCLUIR',NULL,NULL,11,'alta','El usuario agregó producto al carrito: Tarjeta SD Kingston  (Cantidad: 1)'),(2576,'2026-03-21 09:54:08','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2577,'2026-03-21 09:54:46','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2578,'2026-03-21 09:56:04','Catalogo','INGRESAR',NULL,NULL,11,'media','El usuario accedió al módulo de Catálogo'),(2579,'2026-03-21 09:56:09','Catalogo','INCLUIR',NULL,NULL,11,'alta','El usuario agregó producto al carrito: Tinta HP Original GT (Cantidad: 1)'),(2580,'2026-03-21 09:56:12','Catalogo','INCLUIR',NULL,NULL,11,'alta','El usuario agregó producto al carrito: Tarjeta SD Kingston  (Cantidad: 1)'),(2581,'2026-03-21 09:56:15','Catalogo','INCLUIR',NULL,NULL,11,'alta','El usuario agregó producto al carrito: Pendrive Kingston 64 (Cantidad: 1)'),(2582,'2026-03-21 09:56:20','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2583,'2026-03-21 09:56:32','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2584,'2026-03-21 09:59:03','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2585,'2026-03-21 10:00:47','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2586,'2026-03-21 10:01:54','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2587,'2026-03-21 10:02:18','Pedidos','INGRESAR',NULL,NULL,11,'media','El usuario accedió al módulo de Pedidos'),(2588,'2026-03-21 10:02:38','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2589,'2026-03-21 10:02:49','Pedidos','INGRESAR',NULL,NULL,11,'media','El usuario accedió al módulo de Pedidos'),(2590,'2026-03-21 10:05:36','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2591,'2026-03-21 10:06:47','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2592,'2026-03-21 10:12:07','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2593,'2026-03-21 10:37:38','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2594,'2026-03-21 10:37:39','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2595,'2026-03-21 10:37:41','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2596,'2026-03-21 10:37:42','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2597,'2026-03-21 10:37:44','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2598,'2026-03-21 10:37:45','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2599,'2026-03-21 10:37:47','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2600,'2026-03-21 10:37:48','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2601,'2026-03-21 10:37:50','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2602,'2026-03-21 10:37:52','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2603,'2026-03-21 10:38:10','Pedidos','INGRESAR',NULL,NULL,11,'media','El usuario accedió al módulo de Pedidos'),(2604,'2026-03-21 10:38:36','Despacho','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Compra Física'),(2605,'2026-03-21 10:40:18','Despacho','INCLUIR',NULL,NULL,9,'alta','El usuario CasaLai incluyó la compra física: 67'),(2606,'2026-03-21 10:41:04','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2607,'2026-03-21 10:48:04','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2608,'2026-03-21 10:50:32','Pagos','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de pasarela de pagos'),(2609,'2026-03-21 10:51:04','Pagos','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de pasarela de pagos'),(2610,'2026-03-21 10:51:05','Pagos','INGRESAR',NULL,NULL,11,'alta','Ingreso de pago con referencia 8663552'),(2611,'2026-03-21 10:51:07','Pagos','INGRESAR',NULL,NULL,11,'media','El usuario accedió al módulo de Pagos'),(2612,'2026-03-21 11:42:12','Usuario','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Usuarios'),(2613,'2026-04-06 21:26:40','Usuario','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Usuarios'),(2614,'2026-04-06 21:26:50','1','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Reportes de Usuarios'),(2615,'2026-04-06 21:26:55','Usuario','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Usuarios'),(2616,'2026-04-06 21:28:07','Usuario','INCLUIR',NULL,NULL,9,'media','El usuario incluyó un nuevo usuario: Desp'),(2617,'2026-04-06 21:28:28','Usuario','MODIFICAR',NULL,NULL,9,'media','Actualización de usuario (ID: 29). Usuario: Diego Lopez (antes) -> Diego Lopez (después)'),(2618,'2026-04-06 21:28:44','Usuario','ELIMINAR',NULL,NULL,9,'media','Eliminación del usuario: Array'),(2619,'2026-04-06 21:28:51','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2620,'2026-04-06 21:29:21','Recepcion','INCLUIR',NULL,NULL,9,'media','El usuario incluyó una nueva recepción: 000226'),(2621,'2026-04-06 21:29:37','Recepcion','ANULAR',NULL,NULL,9,'media','El usuario anuló la recepción: 1235'),(2622,'2026-04-06 21:30:20','Marcas','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de marcas'),(2623,'2026-04-06 21:30:32','Marcas','MODIFICAR',NULL,NULL,9,'alta','El usuario modifico  la marca Digimon a Digimon Super'),(2624,'2026-04-06 21:30:36','Marcas','ELIMINAR',NULL,NULL,9,'alta','El usuario elimino de los registros la marca Digimon Super'),(2625,'2026-04-06 21:30:42','Marcas','INCLUIR',NULL,NULL,9,'media','El usuario incluyó una nueva marca: Digimon'),(2626,'2026-04-06 21:31:56','Modelos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Modelos'),(2627,'2026-04-06 21:32:21','Modelos','INCLUIR',NULL,NULL,9,'media','El usuario incluyó un nuevo modelo: Bakumon'),(2628,'2026-04-06 21:32:29','Modelos','MODIFICAR',NULL,NULL,9,'media','El usuario modifico el modelo Baku'),(2629,'2026-04-06 21:32:34','Modelos','ELIMINAR',NULL,NULL,9,'media','El usuario eliminó el modelo ID: 81'),(2630,'2026-04-06 21:32:52','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2631,'2026-04-06 21:32:55','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2632,'2026-04-06 21:34:03','Productos','INCLUIR',NULL,NULL,9,'media','El usuario incluyó un nuevo producto: Voltio'),(2633,'2026-04-06 21:34:05','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2634,'2026-04-06 21:34:11','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2636,'2026-04-06 21:34:28','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2637,'2026-04-06 21:34:31','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2638,'2026-04-06 21:35:27','Productos','INCLUIR',NULL,NULL,9,'media','El usuario incluyó un nuevo producto: Impresora '),(2639,'2026-04-06 21:35:29','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2640,'2026-04-06 21:35:33','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2642,'2026-04-06 21:35:43','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2643,'2026-04-06 21:35:46','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2644,'2026-04-06 21:36:38','Productos','INCLUIR',NULL,NULL,9,'media','El usuario incluyó un nuevo producto: Colorm'),(2645,'2026-04-06 21:36:43','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2646,'2026-04-06 21:36:47','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2647,'2026-04-06 21:36:53','Productos','ELIMINAR',NULL,NULL,9,'media','El usuario eliminó el producto ID: 49'),(2648,'2026-04-06 21:37:01','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2649,'2026-04-06 21:37:04','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2650,'2026-04-06 21:43:58','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2651,'2026-04-06 21:44:01','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2653,'2026-04-06 21:45:13','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2654,'2026-04-06 21:45:15','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2655,'2026-04-06 21:45:59','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2656,'2026-04-06 21:46:01','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2657,'2026-04-06 21:48:27','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2658,'2026-04-06 21:48:28','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2660,'2026-04-06 21:50:18','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2661,'2026-04-06 21:50:20','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2662,'2026-04-06 21:52:01','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2663,'2026-04-06 21:52:03','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2664,'2026-04-06 21:52:40','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2665,'2026-04-06 21:52:41','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2666,'2026-04-06 21:53:00','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2667,'2026-04-06 21:53:02','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2668,'2026-04-06 21:53:24','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2669,'2026-04-06 21:53:26','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2670,'2026-04-06 21:53:39','Categorias','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Categorias'),(2671,'2026-04-06 21:53:49','Categorias','MODIFICAR',NULL,NULL,9,'media','El usuario modificó la categoría ID: 16'),(2672,'2026-04-06 21:54:19','Categorias','INCLUIR',NULL,NULL,9,'media','El usuario incluyó la categoría: ejemplo'),(2673,'2026-04-06 21:54:24','Categorias','MODIFICAR',NULL,NULL,9,'media','El usuario modificó la categoría ID: 20'),(2674,'2026-04-06 21:54:31','Categorias','ELIMINAR',NULL,NULL,9,'media','El usuario eliminó la categoría ID: 20'),(2675,'2026-04-06 21:54:41','Proveedores','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Proveedores'),(2677,'2026-04-06 21:55:30','Proveedores','INCLUIR',NULL,NULL,9,'media','El usuario incluyó un nuevo proveedor: Thunder Net'),(2678,'2026-04-06 21:55:35','Proveedores','ELIMINAR',NULL,NULL,9,'alta','El usuario eliminó el proveedor Thunder Net'),(2679,'2026-04-06 21:55:57','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2680,'2026-04-06 22:00:28','Clientes','INCLUIR',NULL,NULL,9,'alta','El usuario incluyó al cliente: Diego'),(2681,'2026-04-06 22:00:42','Clientes','MODIFICAR',NULL,NULL,9,'media','El usuario modificó el cliente ID: 36'),(2682,'2026-04-06 22:00:47','Clientes','ELIMINAR',NULL,NULL,9,'media','El usuario eliminó el cliente ID: 36'),(2683,'2026-04-06 22:01:06','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2684,'2026-04-06 22:03:01','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2685,'2026-04-06 22:03:17','Clientes','MODIFICAR',NULL,NULL,9,'media','El usuario modificó el cliente ID: 15'),(2686,'2026-04-06 22:03:25','9','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Clientes'),(2687,'2026-04-06 22:03:39','Catalogo','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Catálogo'),(2688,'2026-04-06 22:03:44','Catalogo','INCLUIR',NULL,NULL,9,'alta','El usuario agregó producto al carrito: Tarjeta SD Kingston  (Cantidad: 1)'),(2689,'2026-04-06 22:04:02','Pedidos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Pedidos'),(2690,'2026-04-06 22:04:15','Pagos','INGRESAR',NULL,NULL,9,'baja','El usuario accedió al módulo de pasarela de pagos'),(2691,'2026-04-06 22:04:40','Pagos','INGRESAR',NULL,NULL,9,'baja','El usuario accedió al módulo de pasarela de pagos'),(2692,'2026-04-06 22:04:42','Pagos','INGRESAR',NULL,NULL,9,'alta','Ingreso de pago con referencia 8768968'),(2693,'2026-04-06 22:04:44','Pagos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Pagos'),(2694,'2026-04-06 22:04:54','Pagos','MODIFICAR',NULL,NULL,9,'media','El usuario cambió el estatus del pago de la referencia bancaria: 8768968 a Pago Incompleto'),(2695,'2026-04-06 22:05:00','Pagos','MODIFICAR',NULL,NULL,9,'media','El usuario cambió el estatus del pago de la referencia bancaria: 8768968 a Pago Procesado'),(2696,'2026-04-06 22:05:28','Pedidos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Pedidos'),(2697,'2026-04-06 22:05:33','Pedidos','CANCELAR',NULL,NULL,9,'media','El usuario canceló la factura con ID: 37'),(2698,'2026-04-06 22:05:35','Pedidos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Pedidos'),(2699,'2026-04-06 22:05:48','Pedidos','CANCELAR',NULL,NULL,9,'media','El usuario canceló la factura con ID: 51'),(2700,'2026-04-06 22:05:50','Pedidos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Pedidos'),(2701,'2026-04-06 22:06:04','Ordenes de despacho','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Ordenes de Despacho'),(2702,'2026-04-06 22:06:13','Ordenes de despacho','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Ordenes de Despacho'),(2703,'2026-04-06 22:06:23','Ordenes de despacho','MODIFICAR',NULL,NULL,9,'media','El usuario cambió el estado de la orden de despacho con ID: 10 a Entregada'),(2704,'2026-04-06 22:06:38','3','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Despachos'),(2705,'2026-04-06 22:06:45','Despacho','MODIFICAR',NULL,NULL,9,'media','El usuario cambió el estado del despacho con ID: 41 a Despachado'),(2706,'2026-04-06 22:06:45','Despacho','MODIFICAR',NULL,NULL,9,'media','El usuario cambió el estado del despacho con ID: 41 a Despachado'),(2707,'2026-04-06 22:06:50','Despacho','ANULAR',NULL,NULL,9,'media','El usuario anuló el despacho con ID: 11'),(2708,'2026-04-06 22:06:59','Despacho','ANULAR',NULL,NULL,9,'media','El usuario anuló el despacho con ID: 25'),(2709,'2026-04-06 22:07:12','Despacho','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Compra Física'),(2710,'2026-04-06 22:07:58','Despacho','INCLUIR',NULL,NULL,9,'alta','El usuario CasaLai incluyó la compra física: 66'),(2711,'2026-04-06 22:08:13','15','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Cuentas Bancarias'),(2712,'2026-04-06 22:08:35','Cuentas bancarias','MODIFICAR',NULL,NULL,9,'media','El usuario modificó la cuenta bancaria: Mercantil (ID: 29)'),(2713,'2026-04-06 22:08:44','Cuentas bancarias','MODIFICAR',NULL,NULL,9,'media','El usuario modificó la cuenta bancaria: Mercantil (ID: 29)'),(2714,'2026-04-06 22:08:49','Cuentas bancarias','ELIMINAR',NULL,NULL,9,'media','El usuario eliminó la cuenta bancaria ID: 29'),(2715,'2026-04-06 22:09:20','Cuentas bancarias','INCLUIR',NULL,NULL,9,'media','El usuario incluyó una nueva cuenta bancaria: BNC'),(2716,'2026-04-06 22:09:43','Cuentas bancarias','MODIFICAR',NULL,NULL,9,'media','El usuario modificó la cuenta bancaria: BNC (ID: 37)'),(2717,'2026-04-06 22:10:06','Permisos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Permisos'),(2718,'2026-04-06 22:10:15','Permisos','MODIFICAR',NULL,NULL,9,'media','El usuario modificó los permisos de los roles del sistema'),(2719,'2026-04-06 22:10:16','Permisos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Permisos'),(2720,'2026-04-06 22:10:29','Roles','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Roles'),(2721,'2026-04-06 22:10:39','Roles','INCLUIR',NULL,NULL,9,'media','El usuario incluyó un nuevo rol: ejemplo'),(2722,'2026-04-06 22:10:48','Roles','MODIFICAR',NULL,NULL,9,'media','El usuario modificó el rol: ejemploq (Antes: ejemplo)'),(2723,'2026-04-06 22:10:51','Roles','ELIMINAR',NULL,NULL,9,'media','El usuario eliminó el rol: ejemploq'),(2724,'2026-04-06 22:13:13','Catalogo','INGRESAR',NULL,NULL,11,'media','El usuario accedió al módulo de Catálogo'),(2725,'2026-04-06 22:13:21','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2726,'2026-04-06 22:13:53','Carrito','INGRESAR',NULL,NULL,11,'baja','El usuario accedió al módulo de Carrito'),(2727,'2026-04-06 22:14:02','Pedidos','INGRESAR',NULL,NULL,11,'media','El usuario accedió al módulo de Pedidos'),(2728,'2026-04-22 17:20:01','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2729,'2026-04-22 17:21:16','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2730,'2026-04-22 17:21:53','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2731,'2026-04-22 17:35:10','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2732,'2026-04-22 17:37:05','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2734,'2026-04-22 17:40:56','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2735,'2026-04-22 17:42:12','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2736,'2026-04-22 17:42:26','Usuario','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Usuarios'),(2737,'2026-04-22 17:42:35','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2738,'2026-04-22 17:43:19','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2739,'2026-04-22 17:44:58','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2740,'2026-04-22 17:45:05','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2741,'2026-04-22 17:46:20','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2743,'2026-04-22 17:49:57','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2744,'2026-04-22 17:54:51','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2745,'2026-04-22 17:54:58','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2746,'2026-04-22 17:54:59','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2747,'2026-04-22 17:55:04','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2748,'2026-04-22 17:55:04','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2749,'2026-04-22 17:55:14','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2750,'2026-04-22 17:55:15','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2751,'2026-04-22 17:55:17','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2752,'2026-04-22 17:55:20','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2753,'2026-04-22 17:55:24','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2754,'2026-04-22 17:55:31','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2755,'2026-04-22 17:55:34','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2756,'2026-04-22 17:55:37','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2757,'2026-04-22 17:55:38','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2758,'2026-04-22 17:55:41','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2759,'2026-04-22 17:55:42','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2760,'2026-04-22 17:55:44','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2761,'2026-04-22 17:55:47','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2762,'2026-04-22 17:55:50','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2763,'2026-04-22 17:55:52','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2764,'2026-04-22 17:55:54','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2765,'2026-04-22 17:55:59','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2766,'2026-04-22 17:56:04','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2767,'2026-04-22 17:56:05','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2768,'2026-04-22 17:56:15','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2769,'2026-04-22 17:56:17','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2770,'2026-04-22 17:56:18','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2771,'2026-04-22 17:56:19','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2772,'2026-04-22 17:56:20','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2773,'2026-04-22 17:56:24','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2774,'2026-04-22 17:56:34','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2775,'2026-04-22 17:56:40','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2776,'2026-04-22 17:56:45','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2777,'2026-04-22 17:56:47','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2778,'2026-04-22 17:56:49','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2779,'2026-04-22 17:56:50','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2780,'2026-04-22 17:56:51','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2781,'2026-04-22 17:56:54','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2782,'2026-04-22 17:56:59','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2783,'2026-04-22 17:57:02','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2784,'2026-04-22 17:57:04','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2785,'2026-04-22 17:57:15','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2786,'2026-04-22 17:57:32','Usuario','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Usuarios'),(2787,'2026-04-22 17:57:42','Usuario','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Usuarios'),(2788,'2026-04-22 17:57:54','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2789,'2026-04-22 17:59:07','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2790,'2026-04-22 17:59:19','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2791,'2026-04-22 18:00:53','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2792,'2026-04-22 18:01:52','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2793,'2026-04-22 18:04:02','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2794,'2026-04-22 18:04:05','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2795,'2026-04-22 18:05:26','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2796,'2026-04-22 18:05:28','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2797,'2026-04-22 18:05:32','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2798,'2026-04-22 18:06:43','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2799,'2026-04-22 18:09:14','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2800,'2026-04-22 18:09:22','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2801,'2026-04-22 18:10:12','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2802,'2026-04-22 18:11:11','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2803,'2026-04-22 18:16:07','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2804,'2026-04-22 18:18:04','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2805,'2026-04-22 18:21:48','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2806,'2026-04-22 18:43:33','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2807,'2026-04-22 18:43:38','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2808,'2026-04-22 18:45:06','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2809,'2026-04-22 18:48:21','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2810,'2026-04-22 18:49:30','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2811,'2026-04-22 18:51:00','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2812,'2026-04-22 18:52:28','Recepcion','INCLUIR',NULL,NULL,9,'media','El usuario incluyó una nueva recepción: 988709'),(2813,'2026-04-22 18:54:08','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2814,'2026-04-22 19:18:20','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2815,'2026-04-22 19:19:15','Recepcion','INCLUIR',NULL,NULL,9,'media','El usuario incluyó una nueva recepción: 573543'),(2816,'2026-04-22 19:19:24','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2817,'2026-04-22 19:22:13','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2818,'2026-04-22 19:40:25','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2819,'2026-04-22 19:42:43','Recepcion','INCLUIR',NULL,NULL,9,'media','El usuario incluyó una nueva recepción: 765676'),(2820,'2026-04-22 19:54:26','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2821,'2026-04-22 20:03:27','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2822,'2026-04-22 20:05:23','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2823,'2026-04-22 20:08:08','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2824,'2026-04-22 20:21:45','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2825,'2026-11-17 05:37:52','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2826,'2026-11-17 05:56:18','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2827,'2026-11-17 05:56:20','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2828,'2026-11-17 06:00:49','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2829,'2026-11-17 06:09:39','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2830,'2026-11-17 06:09:52','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2831,'2026-11-17 06:09:53','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2832,'2026-11-17 06:12:12','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2833,'2026-11-17 06:12:13','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2834,'2026-11-17 06:15:56','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2835,'2026-11-17 06:15:58','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2836,'2026-11-17 06:15:59','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2837,'2026-11-17 06:25:14','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2838,'2026-11-17 06:25:15','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2839,'2026-11-17 06:26:08','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2840,'2026-11-17 06:26:09','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2841,'2026-11-17 06:26:32','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2842,'2026-11-17 06:26:33','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2843,'2026-11-17 06:27:32','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2844,'2026-11-17 06:27:33','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2845,'2026-11-17 06:35:59','Recepcion','INCLUIR','{\"id_recepcion\": \"12\", \"correlativo\": \"852914\", \"subtotal\": \"4611.50\", \"porcentaje_iva\": \"16.00\", \"monto_iva\": \"737.84\", \"total_factura\": \"5349.34\"}',NULL,9,'media','Se registró la recepción 852914.'),(2846,'2026-11-17 06:44:58','Recepcion','INCLUIR','{\"id_recepcion\": \"13\", \"correlativo\": \"749281\", \"subtotal\": \"4072.50\", \"porcentaje_iva\": \"16.00\", \"monto_iva\": \"651.60\", \"total_factura\": \"4724.10\"}',NULL,9,'media','Se registró la recepción 749281.'),(2847,'2026-11-17 06:48:18','Recepcion','INCLUIR','{\"id_recepcion\": \"14\", \"correlativo\": \"841030\", \"subtotal\": \"2516.00\", \"porcentaje_iva\": \"16.00\", \"monto_iva\": \"402.56\", \"total_factura\": \"2918.56\"}',NULL,9,'media','Se registró la recepción 841030.'),(2848,'2026-11-17 06:51:32','Recepcion','INCLUIR','{\"id_recepcion\": \"15\", \"correlativo\": \"841029\", \"subtotal\": \"2461.00\", \"porcentaje_iva\": \"16.00\", \"monto_iva\": \"393.76\", \"total_factura\": \"2854.76\"}',NULL,9,'media','Se registró la recepción 841029.'),(2849,'2026-11-17 06:54:55','Recepcion','INCLUIR','{\"id_recepcion\": \"16\", \"correlativo\": \"938210\", \"subtotal\": \"1014.50\", \"porcentaje_iva\": \"16.00\", \"monto_iva\": \"162.32\", \"total_factura\": \"1176.82\"}',NULL,9,'media','Se registró la recepción 938210.'),(2850,'2026-11-17 06:58:46','Productos','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Productos'),(2851,'2026-11-17 07:00:01','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2852,'2026-11-17 07:01:36','Recepcion','INCLUIR','{\"id_recepcion\": \"17\", \"correlativo\": \"216573\", \"subtotal\": \"3750.00\", \"porcentaje_iva\": \"16.00\", \"monto_iva\": \"600.00\", \"total_factura\": \"4350.00\"}',NULL,9,'media','Se registró la recepción 216573.'),(2853,'2026-11-17 07:13:15','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2854,'2026-11-17 07:13:17','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2855,'2026-11-17 07:16:14','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2856,'2026-11-17 07:16:15','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2857,'2026-11-17 07:20:15','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2858,'2026-11-17 07:20:43','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion'),(2859,'2026-11-17 07:21:35','Recepcion','INGRESAR',NULL,NULL,9,'media','El usuario accedió al módulo de Recepcion');
 /*!40000 ALTER TABLE `tbl_bitacora` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -126,7 +126,7 @@ CREATE TABLE `tbl_modulos` (
 
 LOCK TABLES `tbl_modulos` WRITE;
 /*!40000 ALTER TABLE `tbl_modulos` DISABLE KEYS */;
-INSERT INTO `tbl_modulos` VALUES (1,'Usuario'),(2,'Recepcion'),(3,'Despacho'),(4,'Marcas'),(5,'Modelos'),(6,'Productos'),(7,'Categorias'),(8,'Proveedores'),(9,'Clientes'),(10,'Catalogo'),(11,'Carrito'),(12,'Pasarela'),(13,'Pedidos'),(14,'Ordenes de despacho'),(15,'Cuentas bancarias'),(16,'Finanzas'),(17,'Permisos'),(18,'Roles'),(19,'Bitacora'),(20,'Respaldo'),(21,'Compra Fisica'),(22,'Perfil de Usuario'),(23,'Notificaciones');
+INSERT INTO `tbl_modulos` VALUES (1,'Usuario'),(2,'Recepcion'),(3,'Despacho'),(4,'Marcas'),(5,'Modelos'),(6,'Productos'),(7,'Categorias'),(8,'Proveedores'),(9,'Clientes'),(10,'Catalogo'),(11,'Carrito'),(12,'Pagos'),(13,'Pedidos'),(14,'Ordenes de despacho'),(15,'Cuentas bancarias'),(16,'Ingresos y Egresos'),(17,'Permisos'),(18,'Roles'),(19,'Bitacora'),(20,'Respaldo'),(21,'Ventas Presenciales'),(22,'Perfil de Usuario'),(23,'Notificaciones');
 /*!40000 ALTER TABLE `tbl_modulos` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -320,46 +320,85 @@ SET character_set_client = @saved_cs_client;
 /*!50003 SET character_set_results = utf8mb4 */ ;
 /*!50003 SET collation_connection  = utf8mb4_unicode_ci */ ;
 DELIMITER ;;
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_cambiar_estatus_usuario`(
-    IN p_id_usuario INT,
-    IN p_nuevo_estatus ENUM('habilitado','inhabilitado'),
-    IN p_usuario_auditor INT
+CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_cambiar_estatus_usuario`(
+
+    IN p_id_usuario INT,
+
+    IN p_nuevo_estatus ENUM('habilitado','inhabilitado'),
+
+    IN p_usuario_auditor INT
+
 )
-BEGIN
-    DECLARE v_username VARCHAR(255);
-    DECLARE v_estatus ENUM('habilitado','inhabilitado');
-
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION
-    BEGIN
-        ROLLBACK;
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Error interno: No se pudo cambiar el estatus del usuario.';
-    END;
-
-    SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;
-    START TRANSACTION;
-
-    SELECT `username`, `estatus` INTO v_username, v_estatus
-    FROM `tbl_usuarios`
-    WHERE `id_usuario` = p_id_usuario
-    LIMIT 1 FOR UPDATE;
-
-    UPDATE `tbl_usuarios`
-    SET `estatus` = p_nuevo_estatus
-    WHERE `id_usuario` = p_id_usuario;
-
-    INSERT INTO `tbl_bitacora` (`fecha_hora`, `nombre_modulo`, `accion`, `datos_nuevos`, `datos_viejos`, `id_usuario`, `prioridad`, `descripcion`)
-    VALUES (
-        NOW(), 
-        'Usuario', 
-        'MODIFICAR', 
-        JSON_OBJECT('id_usuario', p_id_usuario, 'estatus', p_nuevo_estatus), 
-        JSON_OBJECT('id_usuario', p_id_usuario, 'estatus', v_estatus), 
-        p_usuario_auditor, 
-        'media',
-        CONCAT('Se cambió el estatus del usuario "', IFNULL(v_username, 'Desconocido'), '" de ', IFNULL(v_estatus, 'Desconocido'), ' a ', p_nuevo_estatus, '.')
-    );
-
-    COMMIT;
+BEGIN
+
+    DECLARE v_username VARCHAR(255);
+
+    DECLARE v_estatus ENUM('habilitado','inhabilitado');
+
+
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+
+    BEGIN
+
+        ROLLBACK;
+
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Error interno: No se pudo cambiar el estatus del usuario.';
+
+    END;
+
+
+
+    SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;
+
+    START TRANSACTION;
+
+
+
+    SELECT `username`, `estatus` INTO v_username, v_estatus
+
+    FROM `tbl_usuarios`
+
+    WHERE `id_usuario` = p_id_usuario
+
+    LIMIT 1 FOR UPDATE;
+
+
+
+    UPDATE `tbl_usuarios`
+
+    SET `estatus` = p_nuevo_estatus
+
+    WHERE `id_usuario` = p_id_usuario;
+
+
+
+    INSERT INTO `tbl_bitacora` (`fecha_hora`, `nombre_modulo`, `accion`, `datos_nuevos`, `datos_viejos`, `id_usuario`, `prioridad`, `descripcion`)
+
+    VALUES (
+
+        NOW(), 
+
+        'Usuario', 
+
+        'MODIFICAR', 
+
+        JSON_OBJECT('id_usuario', p_id_usuario, 'estatus', p_nuevo_estatus), 
+
+        JSON_OBJECT('id_usuario', p_id_usuario, 'estatus', v_estatus), 
+
+        p_usuario_auditor, 
+
+        'Media',
+
+        CONCAT('Se cambio el estatus del usuario "', IFNULL(v_username, 'Desconocido'), '" de ', IFNULL(v_estatus, 'Desconocido'), ' a ', p_nuevo_estatus, '.')
+
+    );
+
+
+
+    COMMIT;
+
 END ;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;
@@ -377,16 +416,26 @@ DELIMITER ;
 /*!50003 SET collation_connection  = utf8mb4_unicode_ci */ ;
 DELIMITER ;;
 CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_consultar_rol`()
-BEGIN
-    SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;
-    START TRANSACTION;
-
-    SELECT `id_rol`, `nombre_rol` 
-    FROM `tbl_rol` 
-    ORDER BY `id_rol`
-    FOR UPDATE;
-
-    COMMIT;
+BEGIN
+
+    SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;
+
+    START TRANSACTION;
+
+
+
+    SELECT `id_rol`, `nombre_rol` 
+
+    FROM `tbl_rol` 
+
+    ORDER BY `id_rol`
+
+    FOR UPDATE;
+
+
+
+    COMMIT;
+
 END ;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;
@@ -403,39 +452,71 @@ DELIMITER ;
 /*!50003 SET character_set_results = utf8mb4 */ ;
 /*!50003 SET collation_connection  = utf8mb4_unicode_ci */ ;
 DELIMITER ;;
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_consultar_usuario`(
-    IN p_estatus VARCHAR(50)
+CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_consultar_usuario`(
+
+    IN p_estatus VARCHAR(50)
+
 )
-BEGIN
-    -- Manejador general de excepciones
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION
-    BEGIN
-        ROLLBACK;
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Error interno: No se pudo realizar la consulta de los usuarios.';
-    END;
-
-    SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;
-    START TRANSACTION;
-
-    -- Consulta con INNER JOIN y filtro dinámico integrado
-    SELECT 
-        u.`id_usuario`, 
-        u.`username`, 
-        u.`cedula`, 
-        u.`id_rol`, 
-        r.`nombre_rol`,
-        u.`correo`, 
-        u.`nombres`, 
-        u.`apellidos`, 
-        u.`telefono`, 
-        u.`estatus` 
-    FROM `tbl_usuarios` AS u
-    INNER JOIN `tbl_rol` AS r ON u.`id_rol` = r.`id_rol`
-    WHERE (p_estatus = 'todos' OR u.`estatus` = p_estatus)
-    ORDER BY u.`id_usuario` DESC
-    FOR UPDATE;
-
-    COMMIT;
+BEGIN
+
+    -- Manejador general de excepciones
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+
+    BEGIN
+
+        ROLLBACK;
+
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Error interno: No se pudo realizar la consulta de los usuarios.';
+
+    END;
+
+
+
+    SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;
+
+    START TRANSACTION;
+
+
+
+    -- Consulta con INNER JOIN y filtro dinámico integrado
+
+    SELECT 
+
+        u.`id_usuario`, 
+
+        u.`username`, 
+
+        u.`cedula`, 
+
+        u.`id_rol`, 
+
+        r.`nombre_rol`,
+
+        u.`correo`, 
+
+        u.`nombres`, 
+
+        u.`apellidos`, 
+
+        u.`telefono`, 
+
+        u.`estatus` 
+
+    FROM `tbl_usuarios` AS u
+
+    INNER JOIN `tbl_rol` AS r ON u.`id_rol` = r.`id_rol`
+
+    WHERE (p_estatus = 'todos' OR u.`estatus` = p_estatus)
+
+    ORDER BY u.`id_usuario` DESC
+
+    FOR UPDATE;
+
+
+
+    COMMIT;
+
 END ;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;
@@ -452,75 +533,143 @@ DELIMITER ;
 /*!50003 SET character_set_results = utf8mb4 */ ;
 /*!50003 SET collation_connection  = utf8mb4_unicode_ci */ ;
 DELIMITER ;;
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_eliminar_rol`(
-    IN p_id_rol INT,
-    IN p_id_usuario_auditor INT
+CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_eliminar_rol`(
+
+    IN p_id_rol INT,
+
+    IN p_id_usuario_auditor INT
+
 )
-BEGIN
-    -- 1. TODAS las declaraciones de variables al inicio estricto
-    DECLARE v_nombre_rol_eliminado VARCHAR(15);
-    DECLARE v_cantidad_permisos INT;
-    DECLARE v_cantidad_usuarios INT;
-
-    -- 2. Declaraciones de manejadores de errores (Handlers)
-    -- MANEJADOR ESPECÍFICO PARA EL ESCENARIO #1 (Error 1451: Llave foránea restrictiva)
-    DECLARE EXIT HANDLER FOR 1451
-    BEGIN
-        ROLLBACK;
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Operación denegada: No se puede eliminar el rol porque tiene usuarios activos asignados.';
-    END;
-
-    -- Manejador general para cualquier otro tipo de error
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION
-    BEGIN
-        ROLLBACK;
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Error interno: No se pudo procesar la eliminación del rol.';
-    END;
-
-    -- 3. Inicio de la lógica operativa y transaccional
-    SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;
-    START TRANSACTION;
-
-    -- Bloqueo exclusivo del rol antes de destruirlo
-    SELECT `nombre_rol` INTO v_nombre_rol_eliminado 
-    FROM `tbl_rol` 
-    WHERE `id_rol` = p_id_rol 
-    FOR UPDATE;
-
-    -- Contamos las dependencias en cascada antes de que desaparezcan
-    SELECT COUNT(*) INTO v_cantidad_permisos 
-    FROM `tbl_permisos` 
-    WHERE `id_rol` = p_id_rol;
-
-    -- Contamos cuántos usuarios tienen este rol asignado
-    SELECT COUNT(*) INTO v_cantidad_usuarios 
-    FROM `tbl_usuarios` 
-    WHERE `id_rol` = p_id_rol;
-
-    -- Si hay usuarios asignados, disparamos una excepción manual
-    IF v_cantidad_usuarios > 0 THEN
-        SIGNAL SQLSTATE '45000' 
-        SET MESSAGE_TEXT = 'Error: No se puede eliminar el rol porque tiene usuarios activos asignados.';
-    END IF;
-
-    -- Operación DML de eliminación física (Dispara cascada en tbl_permisos)
-    DELETE FROM `tbl_rol` 
-    WHERE `id_rol` = p_id_rol;
-
-    -- Registro atómico en bitácora con prioridad ALTA
-    INSERT INTO `tbl_bitacora` (`fecha_hora`, `nombre_modulo`, `accion`, `datos_nuevos`, `datos_viejos`, `id_usuario`, `prioridad`, `descripcion`)
-    VALUES (
-        NOW(), 
-        'Roles', 
-        'ELIMINAR', 
-        NULL, 
-        JSON_OBJECT('id_rol', p_id_rol, 'nombre_rol', v_nombre_rol_eliminado, 'permisos_eliminados_en_cascada', v_cantidad_permisos), 
-        p_id_usuario_auditor, 
-        'alta', 
-        CONCAT('Se eliminó el rol "', v_nombre_rol_eliminado, '" (ID: ', p_id_rol, ').')
-    );
-
-    COMMIT;
+BEGIN
+
+    -- 1. TODAS las declaraciones de variables al inicio estricto
+
+    DECLARE v_nombre_rol_eliminado VARCHAR(15);
+
+    DECLARE v_cantidad_permisos INT;
+
+    DECLARE v_cantidad_usuarios INT;
+
+
+
+    -- 2. Declaraciones de manejadores de errores (Handlers)
+
+    -- MANEJADOR ESPECÍFICO PARA EL ESCENARIO #1 (Error 1451: Llave foránea restrictiva)
+
+    DECLARE EXIT HANDLER FOR 1451
+
+    BEGIN
+
+        ROLLBACK;
+
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Operación denegada: No se puede eliminar el rol porque tiene usuarios activos asignados.';
+
+    END;
+
+
+
+    -- Manejador general para cualquier otro tipo de error
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+
+    BEGIN
+
+        ROLLBACK;
+
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Error interno: No se pudo procesar la eliminación del rol.';
+
+    END;
+
+
+
+    -- 3. Inicio de la lógica operativa y transaccional
+
+    SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;
+
+    START TRANSACTION;
+
+
+
+    -- Bloqueo exclusivo del rol antes de destruirlo
+
+    SELECT `nombre_rol` INTO v_nombre_rol_eliminado 
+
+    FROM `tbl_rol` 
+
+    WHERE `id_rol` = p_id_rol 
+
+    FOR UPDATE;
+
+
+
+    -- Contamos las dependencias en cascada antes de que desaparezcan
+
+    SELECT COUNT(*) INTO v_cantidad_permisos 
+
+    FROM `tbl_permisos` 
+
+    WHERE `id_rol` = p_id_rol;
+
+
+
+    -- Contamos cuántos usuarios tienen este rol asignado
+
+    SELECT COUNT(*) INTO v_cantidad_usuarios 
+
+    FROM `tbl_usuarios` 
+
+    WHERE `id_rol` = p_id_rol;
+
+
+
+    -- Si hay usuarios asignados, disparamos una excepción manual
+
+    IF v_cantidad_usuarios > 0 THEN
+
+        SIGNAL SQLSTATE '45000' 
+
+        SET MESSAGE_TEXT = 'Error: No se puede eliminar el rol porque tiene usuarios activos asignados.';
+
+    END IF;
+
+
+
+    -- Operación DML de eliminación física (Dispara cascada en tbl_permisos)
+
+    DELETE FROM `tbl_rol` 
+
+    WHERE `id_rol` = p_id_rol;
+
+
+
+    -- Registro atómico en bitácora con prioridad ALTA
+
+    INSERT INTO `tbl_bitacora` (`fecha_hora`, `nombre_modulo`, `accion`, `datos_nuevos`, `datos_viejos`, `id_usuario`, `prioridad`, `descripcion`)
+
+    VALUES (
+
+        NOW(), 
+
+        'Roles', 
+
+        'ELIMINAR', 
+
+        NULL, 
+
+        JSON_OBJECT('id_rol', p_id_rol, 'nombre_rol', v_nombre_rol_eliminado, 'permisos_eliminados_en_cascada', v_cantidad_permisos), 
+
+        p_id_usuario_auditor, 
+
+        'Alta', 
+
+        CONCAT('Se elimino el rol "', v_nombre_rol_eliminado, '" (ID: ', p_id_rol, ').')
+
+    );
+
+
+
+    COMMIT;
+
 END ;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;
@@ -537,49 +686,91 @@ DELIMITER ;
 /*!50003 SET character_set_results = utf8mb4 */ ;
 /*!50003 SET collation_connection  = utf8mb4_unicode_ci */ ;
 DELIMITER ;;
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_eliminar_usuario`(
-    IN p_id_usuario INT,
-    IN p_usuario_auditor INT
+CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_eliminar_usuario`(
+
+    IN p_id_usuario INT,
+
+    IN p_usuario_auditor INT
+
 )
-BEGIN
-    DECLARE v_username VARCHAR(255);
-    DECLARE v_cedula VARCHAR(10);
-    DECLARE v_cant_notificaciones INT;
-    DECLARE v_cant_recuperaciones INT;
-
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION
-    BEGIN
-        ROLLBACK;
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Error interno: No se pudo eliminar el usuario.';
-    END;
-
-    SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;
-    START TRANSACTION;
-
-    SELECT `username`, `cedula` INTO v_username, v_cedula
-    FROM `tbl_usuarios`
-    WHERE `id_usuario` = p_id_usuario
-    LIMIT 1 FOR UPDATE;
-
-    SET v_cant_notificaciones = (SELECT COUNT(*) FROM `tbl_notificaciones` WHERE `id_usuario` = p_id_usuario);
-    SET v_cant_recuperaciones = (SELECT COUNT(*) FROM `tbl_recuperar` WHERE `id_usuario` = p_id_usuario);
-
-    DELETE FROM `tbl_usuarios`
-    WHERE `id_usuario` = p_id_usuario;
-
-    INSERT INTO `tbl_bitacora` (`fecha_hora`, `nombre_modulo`, `accion`, `datos_nuevos`, `datos_viejos`, `id_usuario`, `prioridad`, `descripcion`)
-    VALUES (
-        NOW(), 
-        'Usuario', 
-        'ELIMINAR', 
-        NULL, 
-        JSON_OBJECT('id_usuario', p_id_usuario, 'username', v_username, 'cedula', v_cedula), 
-        p_usuario_auditor, 
-        'alta', 
-        CONCAT('Se eliminó el usuario "', IFNULL(v_username, 'Desconocido'), '" (C.I: ', IFNULL(v_cedula, 'Desconocido'), ').')
-    );
-
-    COMMIT;
+BEGIN
+
+    DECLARE v_username VARCHAR(255);
+
+    DECLARE v_cedula VARCHAR(10);
+
+    DECLARE v_cant_notificaciones INT;
+
+    DECLARE v_cant_recuperaciones INT;
+
+
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+
+    BEGIN
+
+        ROLLBACK;
+
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Error interno: No se pudo eliminar el usuario.';
+
+    END;
+
+
+
+    SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;
+
+    START TRANSACTION;
+
+
+
+    SELECT `username`, `cedula` INTO v_username, v_cedula
+
+    FROM `tbl_usuarios`
+
+    WHERE `id_usuario` = p_id_usuario
+
+    LIMIT 1 FOR UPDATE;
+
+
+
+    SET v_cant_notificaciones = (SELECT COUNT(*) FROM `tbl_notificaciones` WHERE `id_usuario` = p_id_usuario);
+
+    SET v_cant_recuperaciones = (SELECT COUNT(*) FROM `tbl_recuperar` WHERE `id_usuario` = p_id_usuario);
+
+
+
+    DELETE FROM `tbl_usuarios`
+
+    WHERE `id_usuario` = p_id_usuario;
+
+
+
+    INSERT INTO `tbl_bitacora` (`fecha_hora`, `nombre_modulo`, `accion`, `datos_nuevos`, `datos_viejos`, `id_usuario`, `prioridad`, `descripcion`)
+
+    VALUES (
+
+        NOW(), 
+
+        'Usuario', 
+
+        'ELIMINAR', 
+
+        NULL, 
+
+        JSON_OBJECT('id_usuario', p_id_usuario, 'username', v_username, 'cedula', v_cedula), 
+
+        p_usuario_auditor, 
+
+        'Alta', 
+
+        CONCAT('Se elimino el usuario "', IFNULL(v_username, 'Desconocido'), '" (C.I: ', IFNULL(v_cedula, 'Desconocido'), ').')
+
+    );
+
+
+
+    COMMIT;
+
 END ;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;
@@ -596,89 +787,170 @@ DELIMITER ;
 /*!50003 SET character_set_results = utf8mb4 */ ;
 /*!50003 SET collation_connection  = utf8mb4_unicode_ci */ ;
 DELIMITER ;;
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_guardar_permisos`(
-    IN p_permisos_json JSON,
-    IN p_roles_json JSON,
-    IN p_modulos_json JSON,
-    IN p_acciones_json JSON
+CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_guardar_permisos`(
+
+    IN p_permisos_json JSON,
+
+    IN p_roles_json JSON,
+
+    IN p_modulos_json JSON,
+
+    IN p_acciones_json JSON
+
 )
-BEGIN
-    DECLARE v_id_rol INT;
-    DECLARE v_id_modulo INT;
-    DECLARE v_accion VARCHAR(50);
-    DECLARE v_estatus VARCHAR(20);
-    DECLARE v_i INT;
-    DECLARE v_j INT;
-    DECLARE v_k INT;
-    DECLARE v_roles_count INT;
-    DECLARE v_modulos_count INT;
-    DECLARE v_acciones_count INT;
-    DECLARE v_permiso_valor TEXT;
-
-    -- Manejador de excepciones
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION
-    BEGIN
-        -- No hacer ROLLBACK aquí, dejar que PHP lo maneje
-        RESIGNAL;
-    END;
-
-    -- Bloqueo exclusivo de la tabla de permisos para evitar modificaciones concurrentes
-    -- FOR UPDATE bloquea todas las filas para lectura y escritura
-    SELECT * FROM tbl_permisos LOCK IN SHARE MODE;
-
-    -- Eliminar permisos existentes de los roles especificados (excepto rol 6)
-    SET v_roles_count = JSON_LENGTH(p_roles_json);
-    SET v_i = 0;
-    
-    WHILE v_i < v_roles_count DO
-        SET v_id_rol = JSON_UNQUOTE(JSON_EXTRACT(p_roles_json, CONCAT('$[', v_i, '].id_rol')));
-        
-        IF v_id_rol != 6 THEN
-            DELETE FROM tbl_permisos WHERE id_rol = v_id_rol;
-        END IF;
-        
-        SET v_i = v_i + 1;
-    END WHILE;
-
-    -- Insertar nuevos permisos
-    SET v_roles_count = JSON_LENGTH(p_roles_json);
-    SET v_modulos_count = JSON_LENGTH(p_modulos_json);
-    SET v_acciones_count = JSON_LENGTH(p_acciones_json);
-    
-    SET v_i = 0;
-    WHILE v_i < v_roles_count DO
-        SET v_id_rol = JSON_UNQUOTE(JSON_EXTRACT(p_roles_json, CONCAT('$[', v_i, '].id_rol')));
-        
-        IF v_id_rol != 6 THEN
-            SET v_j = 0;
-            WHILE v_j < v_modulos_count DO
-                SET v_id_modulo = JSON_UNQUOTE(JSON_EXTRACT(p_modulos_json, CONCAT('$[', v_j, '].id_modulo')));
-                
-                SET v_k = 0;
-                WHILE v_k < v_acciones_count DO
-                    SET v_accion = JSON_UNQUOTE(JSON_EXTRACT(p_acciones_json, CONCAT('$[', v_k, ']')));
-                    
-                    -- Verificar si el permiso está marcado como 'on' en el JSON de permisos
+BEGIN
+
+    DECLARE v_id_rol INT;
+
+    DECLARE v_id_modulo INT;
+
+    DECLARE v_accion VARCHAR(50);
+
+    DECLARE v_estatus VARCHAR(20);
+
+    DECLARE v_i INT;
+
+    DECLARE v_j INT;
+
+    DECLARE v_k INT;
+
+    DECLARE v_roles_count INT;
+
+    DECLARE v_modulos_count INT;
+
+    DECLARE v_acciones_count INT;
+
+    DECLARE v_permiso_valor TEXT;
+
+
+
+    -- Manejador de excepciones
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+
+    BEGIN
+
+        -- No hacer ROLLBACK aquí, dejar que PHP lo maneje
+
+        RESIGNAL;
+
+    END;
+
+
+
+    -- Bloqueo exclusivo de la tabla de permisos para evitar modificaciones concurrentes
+
+    -- FOR UPDATE bloquea todas las filas para lectura y escritura
+
+    SELECT * FROM tbl_permisos LOCK IN SHARE MODE;
+
+
+
+    -- Eliminar permisos existentes de los roles especificados (excepto rol 6)
+
+    SET v_roles_count = JSON_LENGTH(p_roles_json);
+
+    SET v_i = 0;
+
+    
+
+    WHILE v_i < v_roles_count DO
+
+        SET v_id_rol = JSON_UNQUOTE(JSON_EXTRACT(p_roles_json, CONCAT('$[', v_i, '].id_rol')));
+
+        
+
+        IF v_id_rol != 6 THEN
+
+            DELETE FROM tbl_permisos WHERE id_rol = v_id_rol;
+
+        END IF;
+
+        
+
+        SET v_i = v_i + 1;
+
+    END WHILE;
+
+
+
+    -- Insertar nuevos permisos
+
+    SET v_roles_count = JSON_LENGTH(p_roles_json);
+
+    SET v_modulos_count = JSON_LENGTH(p_modulos_json);
+
+    SET v_acciones_count = JSON_LENGTH(p_acciones_json);
+
+    
+
+    SET v_i = 0;
+
+    WHILE v_i < v_roles_count DO
+
+        SET v_id_rol = JSON_UNQUOTE(JSON_EXTRACT(p_roles_json, CONCAT('$[', v_i, '].id_rol')));
+
+        
+
+        IF v_id_rol != 6 THEN
+
+            SET v_j = 0;
+
+            WHILE v_j < v_modulos_count DO
+
+                SET v_id_modulo = JSON_UNQUOTE(JSON_EXTRACT(p_modulos_json, CONCAT('$[', v_j, '].id_modulo')));
+
+                
+
+                SET v_k = 0;
+
+                WHILE v_k < v_acciones_count DO
+
+                    SET v_accion = JSON_UNQUOTE(JSON_EXTRACT(p_acciones_json, CONCAT('$[', v_k, ']')));
+
+                    
+
+                    -- Verificar si el permiso está marcado como 'on' en el JSON de permisos
+
                     SET v_permiso_valor = JSON_UNQUOTE(JSON_EXTRACT(p_permisos_json, CONCAT('$."', v_id_rol, '"."', v_id_modulo, '"."', v_accion, '"')));
-                    
-                    IF v_permiso_valor = 'on' THEN
-                        SET v_estatus = 'Permitido';
-                    ELSE
-                        SET v_estatus = 'No Permitido';
-                    END IF;
-                    
-                    INSERT INTO tbl_permisos (id_rol, id_modulo, accion, estatus)
-                    VALUES (v_id_rol, v_id_modulo, v_accion, v_estatus);
-                    
-                    SET v_k = v_k + 1;
-                END WHILE;
-                
-                SET v_j = v_j + 1;
-            END WHILE;
-        END IF;
-        
-        SET v_i = v_i + 1;
-    END WHILE;
+                    
+
+                    IF v_permiso_valor = 'on' THEN
+
+                        SET v_estatus = 'Permitido';
+
+                    ELSE
+
+                        SET v_estatus = 'No Permitido';
+
+                    END IF;
+
+                    
+
+                    INSERT INTO tbl_permisos (id_rol, id_modulo, accion, estatus)
+
+                    VALUES (v_id_rol, v_id_modulo, v_accion, v_estatus);
+
+                    
+
+                    SET v_k = v_k + 1;
+
+                END WHILE;
+
+                
+
+                SET v_j = v_j + 1;
+
+            END WHILE;
+
+        END IF;
+
+        
+
+        SET v_i = v_i + 1;
+
+    END WHILE;
+
 END ;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;
@@ -695,52 +967,97 @@ DELIMITER ;
 /*!50003 SET character_set_results = utf8mb4 */ ;
 /*!50003 SET collation_connection  = utf8mb4_unicode_ci */ ;
 DELIMITER ;;
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_incluir_usuario`(
-    IN p_username VARCHAR(255),
-    IN p_password VARCHAR(255),
-    IN p_cedula VARCHAR(10),
-    IN p_id_rol INT,
-    IN p_correo VARCHAR(2048),
-    IN p_nombres VARCHAR(2048),
-    IN p_apellidos VARCHAR(2048),
-    IN p_telefono VARCHAR(2048),
-    IN p_usuario_auditor INT
+CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_incluir_usuario`(
+
+    IN p_username VARCHAR(255),
+
+    IN p_password VARCHAR(255),
+
+    IN p_cedula VARCHAR(10),
+
+    IN p_id_rol INT,
+
+    IN p_correo VARCHAR(2048),
+
+    IN p_nombres VARCHAR(2048),
+
+    IN p_apellidos VARCHAR(2048),
+
+    IN p_telefono VARCHAR(2048),
+
+    IN p_usuario_auditor INT
+
 )
-BEGIN
-    DECLARE v_nuevo_id INT;
-    
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION
-    BEGIN
-        ROLLBACK;
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Error interno: No se pudo registrar el usuario.';
-    END;
-
-    SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;
-    START TRANSACTION;
-
-    -- Validación concurrente: Asegura que el rol no sea eliminado mientras registramos
-    SELECT `id_rol` FROM `tbl_rol` WHERE `id_rol` = p_id_rol LOCK IN SHARE MODE;
-
-    INSERT INTO `tbl_usuarios` 
-    (`username`, `password`, `cedula`, `id_rol`, `correo`, `nombres`, `apellidos`, `telefono`, `intentos_fallidos`, `estatus`, `foto_perfil`)
-    VALUES 
-    (p_username, p_password, p_cedula, p_id_rol, p_correo, p_nombres, p_apellidos, p_telefono, 0, 'habilitado', NULL);
-
-    SET v_nuevo_id = LAST_INSERT_ID();
-
-    INSERT INTO `tbl_bitacora` (`fecha_hora`, `nombre_modulo`, `accion`, `datos_nuevos`, `datos_viejos`, `id_usuario`, `prioridad`, `descripcion`)
-    VALUES (
-        NOW(), 
-        'Usuario', 
-        'INCLUIR', 
-        JSON_OBJECT('id_usuario', v_nuevo_id, 'username', p_username, 'cedula', p_cedula, 'id_rol', p_id_rol, 'correo', p_correo, 'estatus', 'habilitado'), 
-        NULL, 
-        p_usuario_auditor,
-        'media', 
-        CONCAT('Se incluyó un nuevo usuario en el sistema: ', p_username, ' (C.I: ', p_cedula, ')')
-    );
-
-    COMMIT;
+BEGIN
+
+    DECLARE v_nuevo_id INT;
+
+    
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+
+    BEGIN
+
+        ROLLBACK;
+
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Error interno: No se pudo registrar el usuario.';
+
+    END;
+
+
+
+    SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;
+
+    START TRANSACTION;
+
+
+
+    -- Validación concurrente: Asegura que el rol no sea eliminado mientras registramos
+
+    SELECT `id_rol` FROM `tbl_rol` WHERE `id_rol` = p_id_rol LOCK IN SHARE MODE;
+
+
+
+    INSERT INTO `tbl_usuarios` 
+
+    (`username`, `password`, `cedula`, `id_rol`, `correo`, `nombres`, `apellidos`, `telefono`, `intentos_fallidos`, `estatus`, `foto_perfil`)
+
+    VALUES 
+
+    (p_username, p_password, p_cedula, p_id_rol, p_correo, p_nombres, p_apellidos, p_telefono, 0, 'habilitado', NULL);
+
+
+
+    SET v_nuevo_id = LAST_INSERT_ID();
+
+
+
+    INSERT INTO `tbl_bitacora` (`fecha_hora`, `nombre_modulo`, `accion`, `datos_nuevos`, `datos_viejos`, `id_usuario`, `prioridad`, `descripcion`)
+
+    VALUES (
+
+        NOW(), 
+
+        'Usuario', 
+
+        'INCLUIR', 
+
+        JSON_OBJECT('id_usuario', v_nuevo_id, 'username', p_username, 'cedula', p_cedula, 'id_rol', p_id_rol, 'correo', p_correo, 'estatus', 'habilitado'), 
+
+        NULL, 
+
+        p_usuario_auditor,
+
+        'Media', 
+
+        CONCAT('Se incluyo un nuevo usuario: ', p_username, ' (C.I: ', p_cedula, ')')
+
+    );
+
+
+
+    COMMIT;
+
 END ;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;
@@ -757,49 +1074,91 @@ DELIMITER ;
 /*!50003 SET character_set_results = utf8mb4 */ ;
 /*!50003 SET collation_connection  = utf8mb4_unicode_ci */ ;
 DELIMITER ;;
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_modificar_rol`(
-    IN p_id_rol INT,
-    IN p_nuevo_nombre VARCHAR(15),
-    IN p_id_usuario_auditor INT
+CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_modificar_rol`(
+
+    IN p_id_rol INT,
+
+    IN p_nuevo_nombre VARCHAR(15),
+
+    IN p_id_usuario_auditor INT
+
 )
-BEGIN
-    DECLARE v_viejo_nombre VARCHAR(15);
-
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION
-    BEGIN
-        ROLLBACK;
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Error interno: No se pudo modificar el rol de forma atómica.';
-    END;
-
-    SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;
-    START TRANSACTION;
-
-    -- CONSULTA CON BLOQUEO EXCLUSIVO (FOR UPDATE)
-    -- Rescatamos el estado antiguo protegiendo la fila de modificaciones concurrentes
-    SELECT `nombre_rol` INTO v_viejo_nombre 
-    FROM `tbl_rol` 
-    WHERE `id_rol` = p_id_rol 
-    FOR UPDATE;
-
-    -- Operación DML de actualización
-    UPDATE `tbl_rol` 
-    SET `nombre_rol` = p_nuevo_nombre 
-    WHERE `id_rol` = p_id_rol;
-
-    -- Inserción en Bitácora guardando estados Viejo y Nuevo en JSON
-    INSERT INTO `tbl_bitacora` (`fecha_hora`, `nombre_modulo`, `accion`, `datos_nuevos`, `datos_viejos`, `id_usuario`, `prioridad`, `descripcion`)
-    VALUES (
-        NOW(), 
-        'Roles', 
-        'MODIFICAR', 
-        JSON_OBJECT('id_rol', p_id_rol, 'nombre_rol', p_nuevo_nombre), 
-        JSON_OBJECT('id_rol', p_id_rol, 'nombre_rol', v_viejo_nombre), 
-        p_id_usuario_auditor, 
-        'media', 
-        CONCAT('Se modificó el rol ID ', p_id_rol, ' de "', v_viejo_nombre, '" a "', p_nuevo_nombre, '".')
-    );
-
-    COMMIT;
+BEGIN
+
+    DECLARE v_viejo_nombre VARCHAR(15);
+
+
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+
+    BEGIN
+
+        ROLLBACK;
+
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Error interno: No se pudo modificar el rol de forma atómica.';
+
+    END;
+
+
+
+    SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;
+
+    START TRANSACTION;
+
+
+
+    -- CONSULTA CON BLOQUEO EXCLUSIVO (FOR UPDATE)
+
+    -- Rescatamos el estado antiguo protegiendo la fila de modificaciones concurrentes
+
+    SELECT `nombre_rol` INTO v_viejo_nombre 
+
+    FROM `tbl_rol` 
+
+    WHERE `id_rol` = p_id_rol 
+
+    FOR UPDATE;
+
+
+
+    -- Operación DML de actualización
+
+    UPDATE `tbl_rol` 
+
+    SET `nombre_rol` = p_nuevo_nombre 
+
+    WHERE `id_rol` = p_id_rol;
+
+
+
+    -- Inserción en Bitácora guardando estados Viejo y Nuevo en JSON
+
+    INSERT INTO `tbl_bitacora` (`fecha_hora`, `nombre_modulo`, `accion`, `datos_nuevos`, `datos_viejos`, `id_usuario`, `prioridad`, `descripcion`)
+
+    VALUES (
+
+        NOW(), 
+
+        'Roles', 
+
+        'MODIFICAR', 
+
+        JSON_OBJECT('id_rol', p_id_rol, 'nombre_rol', p_nuevo_nombre), 
+
+        JSON_OBJECT('id_rol', p_id_rol, 'nombre_rol', v_viejo_nombre), 
+
+        p_id_usuario_auditor, 
+
+        'Media', 
+
+        CONCAT('Se modifico el rol ID ', p_id_rol, ' de "', v_viejo_nombre, '" a "', p_nuevo_nombre, '".')
+
+    );
+
+
+
+    COMMIT;
+
 END ;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;
@@ -816,90 +1175,173 @@ DELIMITER ;
 /*!50003 SET character_set_results = utf8mb4 */ ;
 /*!50003 SET collation_connection  = utf8mb4_unicode_ci */ ;
 DELIMITER ;;
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_modificar_usuario`(
-    IN p_id_usuario INT,
-    IN p_username VARCHAR(255),
-    IN p_cedula VARCHAR(10),
-    IN p_id_rol INT,
-    IN p_correo VARCHAR(2048),
-    IN p_nombres VARCHAR(2048),
-    IN p_apellidos VARCHAR(2048),
-    IN p_telefono VARCHAR(2048),
-    IN p_id_usuario_auditor INT
+CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_modificar_usuario`(
+
+    IN p_id_usuario INT,
+
+    IN p_username VARCHAR(255),
+
+    IN p_cedula VARCHAR(10),
+
+    IN p_id_rol INT,
+
+    IN p_correo VARCHAR(2048),
+
+    IN p_nombres VARCHAR(2048),
+
+    IN p_apellidos VARCHAR(2048),
+
+    IN p_telefono VARCHAR(2048),
+
+    IN p_id_usuario_auditor INT
+
 )
-BEGIN
-    -- Variables para almacenar el respaldo histórico
-    DECLARE v_username VARCHAR(255);
-    DECLARE v_cedula VARCHAR(10);
-    DECLARE v_id_rol INT;
-    DECLARE v_correo VARCHAR(2048);
-    DECLARE v_nombres VARCHAR(2048);
-    DECLARE v_apellidos VARCHAR(2048);
-    DECLARE v_telefono VARCHAR(2048);
-
-    -- Manejador de excepciones
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION
-    BEGIN
-        ROLLBACK;
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Error interno: No se pudo modificar el usuario.';
-    END;
-
-    SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;
-    START TRANSACTION;
-
-    -- Validar que el nuevo rol exista antes de proceder
-    SELECT `id_rol` FROM `tbl_rol` WHERE `id_rol` = p_id_rol LOCK IN SHARE MODE;
-
-    -- Bloqueo pesimista y captura del estado anterior completo
-    SELECT `username`, `cedula`, `id_rol`, `correo`, `nombres`, `apellidos`, `telefono` 
-    INTO v_username, v_cedula, v_id_rol, v_correo, v_nombres, v_apellidos, v_telefono
-    FROM `tbl_usuarios`
-    WHERE `id_usuario` = p_id_usuario
-    LIMIT 1 FOR UPDATE;
-
-    -- Actualización física (Excluyendo explícitamente el campo de contraseña)
-    UPDATE `tbl_usuarios` 
-    SET `username`  = p_username, 
-        `cedula`    = p_cedula, 
-        `id_rol`    = p_id_rol, 
-        `correo`    = p_correo, 
-        `nombres`   = p_nombres, 
-        `apellidos` = p_apellidos, 
-        `telefono`  = p_telefono 
-    WHERE `id_usuario` = p_id_usuario;
-
-    -- Volcado a bitácora mapeando los estados en JSON
-    INSERT INTO `tbl_bitacora` (`fecha_hora`, `nombre_modulo`, `accion`, `datos_nuevos`, `datos_viejos`, `id_usuario`, `prioridad`, `descripcion`)
-    VALUES (
-        NOW(),
-        'Usuario',
-        'MODIFICAR',
-        JSON_OBJECT(
-            'id_usuario', p_id_usuario, 
-            'username', p_username, 
-            'cedula', p_cedula, 
-            'id_rol', p_id_rol, 
-            'correo', p_correo, 
-            'nombres', p_nombres,
-            'apellidos', p_apellidos,
-            'telefono', p_telefono
-        ),
-        JSON_OBJECT(
-            'id_usuario', p_id_usuario, 
-            'username', v_username, 
-            'cedula', v_cedula, 
-            'id_rol', v_id_rol, 
-            'correo', v_correo,
-            'nombres', v_nombres,
-            'apellidos', v_apellidos,
-            'telefono', v_telefono
-        ),
-        p_id_usuario_auditor, 
-        'media',
-        CONCAT('Se modificaron los datos de identidad y contacto del usuario con ID: ', p_id_usuario, '.')
-    );
-
-    COMMIT;
+BEGIN
+
+    -- Variables para almacenar el respaldo histórico
+
+    DECLARE v_username VARCHAR(255);
+
+    DECLARE v_cedula VARCHAR(10);
+
+    DECLARE v_id_rol INT;
+
+    DECLARE v_correo VARCHAR(2048);
+
+    DECLARE v_nombres VARCHAR(2048);
+
+    DECLARE v_apellidos VARCHAR(2048);
+
+    DECLARE v_telefono VARCHAR(2048);
+
+
+
+    -- Manejador de excepciones
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+
+    BEGIN
+
+        ROLLBACK;
+
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Error interno: No se pudo modificar el usuario.';
+
+    END;
+
+
+
+    SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;
+
+    START TRANSACTION;
+
+
+
+    -- Validar que el nuevo rol exista antes de proceder
+
+    SELECT `id_rol` FROM `tbl_rol` WHERE `id_rol` = p_id_rol LOCK IN SHARE MODE;
+
+
+
+    -- Bloqueo pesimista y captura del estado anterior completo
+
+    SELECT `username`, `cedula`, `id_rol`, `correo`, `nombres`, `apellidos`, `telefono` 
+
+    INTO v_username, v_cedula, v_id_rol, v_correo, v_nombres, v_apellidos, v_telefono
+
+    FROM `tbl_usuarios`
+
+    WHERE `id_usuario` = p_id_usuario
+
+    LIMIT 1 FOR UPDATE;
+
+
+
+    -- Actualización física (Excluyendo explícitamente el campo de contraseña)
+
+    UPDATE `tbl_usuarios` 
+
+    SET `username`  = p_username, 
+
+        `cedula`    = p_cedula, 
+
+        `id_rol`    = p_id_rol, 
+
+        `correo`    = p_correo, 
+
+        `nombres`   = p_nombres, 
+
+        `apellidos` = p_apellidos, 
+
+        `telefono`  = p_telefono 
+
+    WHERE `id_usuario` = p_id_usuario;
+
+
+
+    -- Volcado a bitácora mapeando los estados en JSON
+
+    INSERT INTO `tbl_bitacora` (`fecha_hora`, `nombre_modulo`, `accion`, `datos_nuevos`, `datos_viejos`, `id_usuario`, `prioridad`, `descripcion`)
+
+    VALUES (
+
+        NOW(),
+
+        'Usuario',
+
+        'MODIFICAR',
+
+        JSON_OBJECT(
+
+            'id_usuario', p_id_usuario, 
+
+            'username', p_username, 
+
+            'cedula', p_cedula, 
+
+            'id_rol', p_id_rol, 
+
+            'correo', p_correo, 
+
+            'nombres', p_nombres,
+
+            'apellidos', p_apellidos,
+
+            'telefono', p_telefono
+
+        ),
+
+        JSON_OBJECT(
+
+            'id_usuario', p_id_usuario, 
+
+            'username', v_username, 
+
+            'cedula', v_cedula, 
+
+            'id_rol', v_id_rol, 
+
+            'correo', v_correo,
+
+            'nombres', v_nombres,
+
+            'apellidos', v_apellidos,
+
+            'telefono', v_telefono
+
+        ),
+
+        p_id_usuario_auditor, 
+
+        'media',
+
+        CONCAT('Se modificaron los datos de identidad y contacto del usuario con ID: ', p_id_usuario, '.')
+
+    );
+
+
+
+    COMMIT;
+
 END ;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;
@@ -916,20 +1358,33 @@ DELIMITER ;
 /*!50003 SET character_set_results = utf8mb4 */ ;
 /*!50003 SET collation_connection  = utf8mb4_unicode_ci */ ;
 DELIMITER ;;
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_obtener_rol_por_id`(
-    IN p_id_rol INT
+CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_obtener_rol_por_id`(
+
+    IN p_id_rol INT
+
 )
-BEGIN
-    -- Manejador de fallas generales con mensaje personalizado
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION
-    BEGIN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Error interno: No se pudo obtener la información del rol.';
-    END;
-
-    SELECT * FROM `tbl_rol` 
-    WHERE `id_rol` = p_id_rol
-    LIMIT 1
-    FOR UPDATE;
+BEGIN
+
+    -- Manejador de fallas generales con mensaje personalizado
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+
+    BEGIN
+
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Error interno: No se pudo obtener la información del rol.';
+
+    END;
+
+
+
+    SELECT * FROM `tbl_rol` 
+
+    WHERE `id_rol` = p_id_rol
+
+    LIMIT 1
+
+    FOR UPDATE;
+
 END ;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;
@@ -946,33 +1401,59 @@ DELIMITER ;
 /*!50003 SET character_set_results = utf8mb4 */ ;
 /*!50003 SET collation_connection  = utf8mb4_unicode_ci */ ;
 DELIMITER ;;
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_obtener_usuario_por_id`(
-    IN p_id_usuario INT
+CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_obtener_usuario_por_id`(
+
+    IN p_id_usuario INT
+
 )
-BEGIN
-    -- Manejador de fallas generales con mensaje personalizado
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION
-    BEGIN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Error interno: No se pudo obtener la información del usuario.';
-    END;
-
-    SELECT
-        u.`id_usuario`,
-        u.`username`,
-        u.`cedula`,
-        u.`id_rol`,
-        r.`nombre_rol`,
-        u.`correo`,
-        u.`nombres`,
-        u.`apellidos`,
-        u.`telefono`,
-        u.`estatus`,
-        u.`foto_perfil`
-    FROM `tbl_usuarios` AS u
-    INNER JOIN `tbl_rol` AS r ON u.`id_rol` = r.`id_rol`
-    WHERE u.`id_usuario` = p_id_usuario
-    LIMIT 1
-    FOR UPDATE;
+BEGIN
+
+    -- Manejador de fallas generales con mensaje personalizado
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+
+    BEGIN
+
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Error interno: No se pudo obtener la información del usuario.';
+
+    END;
+
+
+
+    SELECT
+
+        u.`id_usuario`,
+
+        u.`username`,
+
+        u.`cedula`,
+
+        u.`id_rol`,
+
+        r.`nombre_rol`,
+
+        u.`correo`,
+
+        u.`nombres`,
+
+        u.`apellidos`,
+
+        u.`telefono`,
+
+        u.`estatus`,
+
+        u.`foto_perfil`
+
+    FROM `tbl_usuarios` AS u
+
+    INNER JOIN `tbl_rol` AS r ON u.`id_rol` = r.`id_rol`
+
+    WHERE u.`id_usuario` = p_id_usuario
+
+    LIMIT 1
+
+    FOR UPDATE;
+
 END ;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;
@@ -989,59 +1470,111 @@ DELIMITER ;
 /*!50003 SET character_set_results = utf8mb4 */ ;
 /*!50003 SET collation_connection  = utf8mb4_unicode_ci */ ;
 DELIMITER ;;
-CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_registrar_rol`(
-    IN p_nombre_rol VARCHAR(15),
-    IN p_id_usuario_auditor INT
+CREATE DEFINER=`root`@`localhost` PROCEDURE `sp_registrar_rol`(
+
+    IN p_nombre_rol VARCHAR(15),
+
+    IN p_id_usuario_auditor INT
+
 )
-BEGIN
-    DECLARE v_nuevo_id INT;
-
-    -- Manejador de excepciones unificado para garantizar la atomicidad total
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION
-    BEGIN
-        ROLLBACK;
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Error interno: No se pudo registrar el rol y sus permisos de forma atómica.';
-    END;
-
-    -- Nivel de aislamiento estricto
-    SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;
-    START TRANSACTION;
-
-    -- 1. Insertar el nuevo rol físico
-    INSERT INTO `tbl_rol` (`nombre_rol`) 
-    VALUES (p_nombre_rol);
-
-    -- Captura inmediata del ID autogenerado
-    SET v_nuevo_id = LAST_INSERT_ID();
-
-    -- 2. Inserción masiva de permisos (Reemplaza los bucles foreach de PHP)
-    -- Cruza dinámicamente cada id_modulo con las 6 acciones deseadas
-    INSERT INTO `tbl_permisos` (`accion`, `id_rol`, `id_modulo`, `estatus`)
-    SELECT a.accion, v_nuevo_id, m.id_modulo, 'No Permitido'
-    FROM `tbl_modulos` m
-    CROSS JOIN (
-        SELECT 'Ingresar' AS accion UNION ALL
-        SELECT 'Incluir'   UNION ALL
-        SELECT 'Consultar' UNION ALL
-        SELECT 'Modificar' UNION ALL
-        SELECT 'Eliminar'  UNION ALL
-        SELECT 'Reportar'
-    ) a;
-
-    -- 3. Inserción obligatoria en Bitácora (Permanece intacta)
-    INSERT INTO `tbl_bitacora` (`fecha_hora`, `nombre_modulo`, `accion`, `datos_nuevos`, `datos_viejos`, `id_usuario`, `prioridad`, `descripcion`)
-    VALUES (
-        NOW(), 
-        'Roles', 
-        'INCLUIR', 
-        JSON_OBJECT('id_rol', v_nuevo_id, 'nombre_rol', p_nombre_rol), 
-        NULL, 
-        p_id_usuario_auditor, 
-        'media', 
-        CONCAT('Se incluyó un nuevo rol en el sistema: ', p_nombre_rol)
-    );
-
-    COMMIT;
+BEGIN
+
+    DECLARE v_nuevo_id INT;
+
+
+
+    -- Manejador de excepciones unificado para garantizar la atomicidad total
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+
+    BEGIN
+
+        ROLLBACK;
+
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Error interno: No se pudo registrar el rol y sus permisos de forma atómica.';
+
+    END;
+
+
+
+    -- Nivel de aislamiento estricto
+
+    SET TRANSACTION ISOLATION LEVEL REPEATABLE READ;
+
+    START TRANSACTION;
+
+
+
+    -- 1. Insertar el nuevo rol físico
+
+    INSERT INTO `tbl_rol` (`nombre_rol`) 
+
+    VALUES (p_nombre_rol);
+
+
+
+    -- Captura inmediata del ID autogenerado
+
+    SET v_nuevo_id = LAST_INSERT_ID();
+
+
+
+    -- 2. Inserción masiva de permisos (Reemplaza los bucles foreach de PHP)
+
+    -- Cruza dinámicamente cada id_modulo con las 6 acciones deseadas
+
+    INSERT INTO `tbl_permisos` (`accion`, `id_rol`, `id_modulo`, `estatus`)
+
+    SELECT a.accion, v_nuevo_id, m.id_modulo, 'No Permitido'
+
+    FROM `tbl_modulos` m
+
+    CROSS JOIN (
+
+        SELECT 'Ingresar' AS accion UNION ALL
+
+        SELECT 'Incluir'   UNION ALL
+
+        SELECT 'Consultar' UNION ALL
+
+        SELECT 'Modificar' UNION ALL
+
+        SELECT 'Eliminar'  UNION ALL
+
+        SELECT 'Reportar'
+
+    ) a;
+
+
+
+    -- 3. Inserción obligatoria en Bitácora (Permanece intacta)
+
+    INSERT INTO `tbl_bitacora` (`fecha_hora`, `nombre_modulo`, `accion`, `datos_nuevos`, `datos_viejos`, `id_usuario`, `prioridad`, `descripcion`)
+
+    VALUES (
+
+        NOW(), 
+
+        'Roles', 
+
+        'INCLUIR', 
+
+        JSON_OBJECT('id_rol', v_nuevo_id, 'nombre_rol', p_nombre_rol), 
+
+        NULL, 
+
+        p_id_usuario_auditor, 
+
+        'Alta', 
+
+        CONCAT('Se incluyo un nuevo rol: ', p_nombre_rol)
+
+    );
+
+
+
+    COMMIT;
+
 END ;;
 DELIMITER ;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;

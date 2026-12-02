@@ -147,7 +147,7 @@ if (is_file("Vista/gestionarfactura.php")) {
                 if ($factura->facturaTransaccion('Cancelar')) {
                     echo json_encode(['status' => 'success', 'message' => 'Factura anulada correctamente.']);
                     $bitacoraModel = new Bitacora();
-        $bitacoraModel->registrarBitacora($_SESSION['id_usuario'], 'Pedidos', 'CANCELAR', 'El usuario canceló la factura con ID: ' . $id_factura, 'media');
+                    $bitacoraModel->registrarBitacora($_SESSION['id_usuario'], 'Pedidos', 'CANCELAR', 'El usuario cancelo el pedido con ID: ' . $id_factura, 'Media');
                 } else {
                     echo json_encode(['status' => 'error', 'message' => 'Error al anular la factura.']);
                 }
@@ -211,14 +211,14 @@ if (is_file("Vista/VistaNew/gestionarfactura.php")) {
     echo "Página en construcción";
 }
         if (isset($_SESSION['id_usuario'])) {
-$bitacoraModel = new Bitacora();
+        $bitacoraModel = new Bitacora();
         $bitacoraModel->registrarBitacora(
-    $_SESSION['id_usuario'],
-    'Pedidos',
-    'ACCESAR',
-    'El usuario accedió al módulo de Pedidos',
-    'media'
-);}
+            $_SESSION['id_usuario'],
+            'Pedidos',
+            'INGRESAR',
+            'Ingreso a Gestionar Pedidos',
+            'Media'
+        );}
 } else {
     echo "Página en construcción";
 }

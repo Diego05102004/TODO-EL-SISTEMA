@@ -1,550 +1,494 @@
-/* backup-module.js - Versión corregida y unificada */
-document.addEventListener('DOMContentLoaded', function () {
-    const DEBUG = true;
-    const dlog = (...args) => { if (DEBUG) console.log('[BACKUP]', ...args); };
-    const BACKUP_CONTROLLER = 'Modelo/Controlador/backup.php';
-    dlog('Inicializando módulo de respaldo...');
+(function () {
+    'use strict';
 
-    /* ---------------------------
-       Utilidades
-       --------------------------- */
-    function formatBytes(bytes, decimals = 2) {
-        if (bytes === 0 || bytes === undefined || bytes === null) return '0 Bytes';
-        const k = 1024;
-        const dm = Math.max(0, decimals);
-        const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
-        const i = Math.floor(Math.log(Math.abs(bytes)) / Math.log(k)) || 0;
-        return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
-    }
+    const BACKUP_ENDPOINT = '?pagina=backup&accion=';
+    const table = document.querySelector('.backups-table');
+    const tbody = table ? table.tBodies[0] : null;
+    const typeFilter = document.getElementById('filtro-respaldo');
+    const deleteModal = document.getElementById('deleteBackupModal');
+    const deleteName = document.getElementById('deleteBackupName');
+    const deleteButton = document.getElementById('confirmDeleteBackup');
+    let activeBackup = null;
+    let helpModalInstance = null;
+    let helpLoadPromise = null;
 
-    async function toast(titulo, mensaje, tipo = 'success', tiempo = 3000) {
-        await new Promise(resolve => setTimeout(resolve, 50));
- 
-        const Toast = Swal.mixin({
-            toast: true,
-            position: 'top-end',
-            showConfirmButton: false,
-            timer: tiempo,
-            timerProgressBar: true,
-            didOpen: (toastEl) => {
-                toastEl.addEventListener('mouseenter', Swal.stopTimer);
-                toastEl.addEventListener('mouseleave', Swal.resumeTimer);
-            }
-        });
-        Toast.fire({ icon: tipo, title: titulo, text: mensaje });
-    }
+    if (!table || !tbody) return;
 
-    async function mostrarDialogoResultado(resultado = {}, opciones = {}) {
-        const success = Boolean(resultado.success);
-        const titulo = success ? (opciones.tituloExito || 'Operación completada') : (opciones.tituloError || 'Error');
-        const mensaje = resultado.message || resultado.error || (success ? (opciones.mensajeExito || 'La acción se realizó correctamente') : (opciones.mensajeError || 'Ocurrió un error inesperado'));
-        const icono = success ? 'success' : 'error';
-        const botonClase = success ? 'btn btn-success' : 'btn btn-danger';
-        await new Promise(resolve => setTimeout(resolve, 50));
- 
-        return Swal.fire({
-            icon: icono,
-            title: titulo,
-            text: mensaje,
-            confirmButtonText: 'Aceptar',
-            customClass: { confirmButton: botonClase },
-            buttonsStyling: false
+    function escapeHtml(value) {
+        return String(value == null ? '' : value).replace(/[&<>"']/g, function (character) {
+            return {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[character];
         });
     }
 
-    /* ---------------------------
-       fetchJson robusto
-       --------------------------- */
-    async function fetchJson(url, options = {}) {
-        // Forzar encabezado X-Requested-With y credentials por defecto
-        const defaultOpts = {
+    function normalizeBackupType(value) {
+        const type = String(value || '').trim().toLowerCase();
+        if (type.includes('seguridad')) return 'Seguridad';
+        if (type.includes('principal')) return 'Principal';
+        return 'Desconocido';
+    }
+
+    function formatBytes(value) {
+        const bytes = Number(value);
+        if (!Number.isFinite(bytes) || bytes < 0) return 'N/A';
+        if (bytes === 0) return '0 Bytes';
+        const units = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+        const unit = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+        return parseFloat((bytes / Math.pow(1024, unit)).toFixed(2)) + ' ' + units[unit];
+    }
+
+    function formatDate(value) {
+        if (!value) return 'N/A';
+        const text = String(value);
+        const isoMatch = text.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/);
+        const localMatch = text.match(/^(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2}):(\d{2})$/);
+        const match = isoMatch
+            ? [isoMatch[0], isoMatch[1], isoMatch[2], isoMatch[3], isoMatch[4], isoMatch[5], isoMatch[6]]
+            : localMatch
+                ? [localMatch[0], localMatch[3], localMatch[2], localMatch[1], localMatch[4], localMatch[5], localMatch[6]]
+                : null;
+        if (match) {
+            const hour = Number(match[4]);
+            const meridiem = hour >= 12 ? 'PM' : 'AM';
+            const hour12 = String(hour % 12 || 12).padStart(2, '0');
+            return match[3] + '/' + match[2] + '/' + match[1] + ' ' +
+                hour12 + ':' + match[5] + ':' + match[6] + ' ' + meridiem;
+        }
+
+        return text;
+    }
+
+    function backupSize(backup) {
+        const value = backup.tamano;
+        if (typeof value === 'number' || (value != null && /^\d+(?:\.\d+)?$/.test(String(value)))) {
+            return formatBytes(value);
+        }
+        return value || backup.tamano_text || 'N/A';
+    }
+
+    function crearFilaBackupHtml(backup) {
+        const name = String(backup.nombre || '');
+        const type = normalizeBackupType(backup.tipo);
+        const typeClass = type === 'Seguridad' ? 'security' : 'primary';
+        const size = backupSize(backup);
+        const date = formatDate(backup.fecha_modificacion || backup.fecha || '');
+        const escapedName = escapeHtml(name);
+
+        return '<tr>' +
+            '<td><span class="campo-texto">' + escapedName + '</span></td>' +
+            '<td><span class="role-badge ' + typeClass + '">' + type + '</span></td>' +
+            '<td><span class="campo-texto">' + escapeHtml(size) + '</span></td>' +
+            '<td><span class="campo-texto">' + escapeHtml(date) + '</span></td>' +
+            '<td class="action-buttons">' +
+                '<button type="button" class="btn-action btn-more btn-restore" data-archivo="' + escapedName + '" title="Restaurar Respaldo"><img src="assets/img/rotate-ccw.svg" alt=""></button>' +
+                '<button type="button" class="btn-action btn-more btn-download" data-archivo="' + escapedName + '" title="Descargar Respaldo"><img src="assets/img/download.svg" alt=""></button>' +
+                '<button type="button" class="btn-action btn-eliminar btn-delete" data-archivo="' + escapedName + '" title="Eliminar Respaldo"><img src="assets/img/circle-x.svg" alt=""></button>' +
+            '</td>' +
+        '</tr>';
+    }
+
+    function getDataTable() {
+        const $ = window.jQuery;
+        if (!$ || !$.fn || !$.fn.DataTable || !$.fn.DataTable.isDataTable(table)) return null;
+        return $(table).DataTable();
+    }
+
+    function applyBackupFilter() {
+        const selectedType = typeFilter ? typeFilter.value : '';
+        const dataTable = getDataTable();
+        if (dataTable) {
+            const pattern = selectedType
+                ? '^' + (selectedType === 'seguridad' ? 'Seguridad' : 'Principal') + '$'
+                : '';
+            dataTable.column(1).search(pattern, true, false).draw();
+            return;
+        }
+
+        Array.from(tbody.querySelectorAll('tr')).forEach(function (row) {
+            const type = (row.cells[1] ? row.cells[1].textContent : '').trim().toLowerCase();
+            row.hidden = Boolean(selectedType) && type !== selectedType;
+        });
+    }
+
+    function renderBackups(backups) {
+        const dataTable = getDataTable();
+        if (!dataTable) {
+            tbody.innerHTML = backups.map(crearFilaBackupHtml).join('');
+            applyBackupFilter();
+            return;
+        }
+
+        dataTable.clear();
+        backups.forEach(function (backup) {
+            const template = document.createElement('template');
+            template.innerHTML = crearFilaBackupHtml(backup).trim();
+            const row = template.content.firstElementChild;
+            if (!row) throw new Error('No se pudo crear la fila del respaldo.');
+            dataTable.row.add(row);
+        });
+        dataTable.draw(false);
+        applyBackupFilter();
+    }
+
+    function updateCounters(backups) {
+        const total = document.getElementById('backup-count-total');
+        const principal = document.getElementById('backup-count-principal');
+        const security = document.getElementById('backup-count-seguridad');
+        if (total) total.textContent = String(backups.length);
+        if (principal) {
+            principal.textContent = String(backups.filter(function (backup) {
+                return normalizeBackupType(backup.tipo) === 'Principal';
+            }).length);
+        }
+        if (security) {
+            security.textContent = String(backups.filter(function (backup) {
+                return normalizeBackupType(backup.tipo) === 'Seguridad';
+            }).length);
+        }
+    }
+
+    async function fetchJson(url) {
+        const response = await fetch(url, {
+            method: 'GET',
             headers: { 'X-Requested-With': 'XMLHttpRequest' },
             credentials: 'same-origin'
-        };
-        const merged = Object.assign({}, defaultOpts, options);
-        // Si options.headers existe, mezclar
-        merged.headers = Object.assign({}, defaultOpts.headers, options.headers || {});
-
-        let response, text;
-        try {
-            response = await fetch(url, merged);
-            text = await response.text();
-        } catch (err) {
-            dlog('fetch error:', err);
-            throw new Error('No se pudo conectar con el servidor.');
-        }
-
-        // Si la respuesta contiene HTML o warnings, lanzar error descriptivo
-        const trimmed = text ? text.trim() : '';
-        if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) {
-            // Log completo para desarrollador
-            console.error('Respuesta no JSON del backend:', text);
-            // Guardar en localStorage si parece un error PHP (útil para detectar Class not found)
-            if (trimmed.toLowerCase().includes('class') && trimmed.toLowerCase().includes('not found')) {
-                localStorage.setItem('backupError', trimmed);
-            }
-            throw new Error('El servidor devolvió una salida no válida (HTML, warnings o errores PHP). Revisa el backend.');
-        }
-
+        });
+        const text = await response.text();
         let data;
         try {
-            data = JSON.parse(trimmed);
-        } catch (err) {
-            console.error('Error parseando JSON:', err, trimmed);
-            throw new Error('Respuesta JSON inválida del servidor.');
+            data = JSON.parse(text);
+        } catch (error) {
+            throw new Error('El servidor devolvió una respuesta inválida (HTTP ' + response.status + ').');
         }
-
-        if (!response.ok || data.success === false) {
-            const msg = data.error || data.message || 'Error desconocido retornado por el servidor';
-            const error = new Error(msg);
-            error.data = data;
-            throw error;
+        if (!response.ok || (data && data.success === false)) {
+            throw new Error((data && (data.error || data.message)) || 'No se pudo completar la operación.');
         }
-
         return data;
     }
 
-    /* ---------------------------
-       Verificar errores de clase no encontrada
-       (cuando backend deja warnings en pantalla)
-       --------------------------- */
-   async function verificarErroresClaseNoEncontrada() {
-        const urlParams = new URLSearchParams(window.location.search);
-        const errorUrl = urlParams.get('error');
-        const errorStorage = localStorage.getItem('backupError');
-
-        const mensajeError = errorUrl || errorStorage;
-        if (!mensajeError) return;
-
-        if (mensajeError.includes('Class "') && mensajeError.includes('" not found')) {
-            const nombreClase = mensajeError.split('Class \"')[1]?.split('\" not found')[0] || 'Clase desconocida';
-            Swal.fire({
-                title: 'Error de Configuración',
-                html: `No se pudo cargar la clase: <strong>${nombreClase}</strong><br><br>Verifica el autoloader de Composer.`,
-                icon: 'error',
-                confirmButtonText: 'Entendido',
-                allowOutsideClick: false
-            });
-            localStorage.removeItem('backupError');
-        } else {
-            // Si es otro tipo de HTML/warning, mostrar toast y log
-            console.warn('Warning/HTML detectado en respuesta del backend:', mensajeError);
-            toast('Advertencia', 'El servidor devolvió advertencias. Revisa la consola.', 'warning', 5000);
-            localStorage.removeItem('backupError');
-        }
+    function getBackupList(response) {
+        if (Array.isArray(response)) return response;
+        if (response && Array.isArray(response.data)) return response.data;
+        throw new Error('El servidor devolvió una lista de respaldos inválida.');
     }
 
-    verificarErroresClaseNoEncontrada();
-
-    /* ---------------------------
-       Render fila backup (HTML)
-       Formato alineado con la vista backup.php
-       --------------------------- */
-    function crearFilaBackupHtml(backup) {
-        const tamano = backup.tamano ? formatBytes(backup.tamano) : (backup.tamano_text || 'N/A');
-        const fecha = backup.fecha_modificacion || backup.fecha || '';
-        const nombre = backup.nombre || '';
-        const tipo = backup.tipo || 'Principal';
-
-        return `
-            <tr>
-                <td>
-                    <span class="campo-nombres">
-                        ${nombre}
-                    </span>
-                </td>
-                <td>
-                    <span class="campo-rango">
-                        ${tipo}
-                    </span>
-                </td>
-                <td>
-                    <span class="campo-numeros">
-                        ${tamano}
-                    </span>
-                </td>
-                <td>
-                    <span class="campo-numeros">
-                        ${fecha}
-                    </span>
-                </td>
-                <td>
-                    <ul>
-                        <button class="btn-restaurar"
-                            data-archivo="${nombre}"
-                            data-bs-toggle="tooltip"
-                            data-bs-placement="top"
-                            title="Restaurar">
-                            <img src="assets/img/rotate-ccw.svg" alt="Restaurar">
-                        </button>
-                        <button class="btn-descargar"
-                            data-archivo="${nombre}"
-                            data-bs-toggle="tooltip"
-                            data-bs-placement="top"
-                            title="Descargar">
-                            <img src="assets/img/download.svg" alt="Descargar">
-                        </button>
-                        <button class="btn-eliminar"
-                            data-archivo="${nombre}"
-                            data-bs-toggle="tooltip"
-                            data-bs-placement="top"
-                            title="Eliminar">
-                            <img src="assets/img/circle-x.svg" alt="Eliminar">
-                        </button>
-                    </ul>
-                </td>
-            </tr>
-        `;
-    }
-
-    /* ---------------------------
-       Actualizar tabla respaldos
-       - Admite dos formatos:
-         a) Array simple [ {nombre, tamano, fecha_modificacion, tipo}, ... ]
-         b) { success: true, data: [...] }
-       --------------------------- */
-    let updating = false;
-    async function actualizarTablaRespaldos() {
-        if (updating) {
-            dlog('Actualización ya en curso, se omite esta llamada');
-            return;
-        }
-        updating = true;
-        const tbody = document.querySelector('#tablaConsultas tbody') || document.querySelector('tablaConsultas tbody');
-
-        if (!tbody) {
-            dlog('No se encontró el tbody de la tabla de respaldos');
-            updating = false;
-            return;
-        }
-
-        tbody.innerHTML = `<tr><td colspan="5" class="text-center">Cargando respaldos...</td></tr>`;
-
+    async function loadBackups() {
         try {
-            const data = await fetchJson(`${BACKUP_CONTROLLER}?accion=listar`, { method: 'GET' });
-            // Data puede ser array o objeto {success:true, data: [...]}
-            let lista = Array.isArray(data) ? data : (Array.isArray(data.data) ? data.data : []);
-            if (!lista || lista.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" class="text-center">No hay archivos de respaldo disponibles</td></tr>`;
-            } else {
-                tbody.innerHTML = lista.map(backup => crearFilaBackupHtml(backup)).join('');
-            }
-
-            // Inicializar tooltips Bootstrap (si existe bootstrap)
-            if (window.bootstrap && typeof bootstrap.Tooltip === 'function') {
-                const triggers = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
-                triggers.forEach(el => {
-                    if (el._tooltipInstance) el._tooltipInstance.dispose();
-                    el._tooltipInstance = new bootstrap.Tooltip(el);
+            const response = await fetchJson(BACKUP_ENDPOINT + 'listar');
+            const backups = getBackupList(response);
+            renderBackups(backups);
+            updateCounters(backups);
+        } catch (error) {
+            console.error('Error al cargar los respaldos:', error);
+            if (window.Swal) {
+                await window.Swal.fire({
+                    icon: 'error',
+                    title: 'No se pudieron cargar los respaldos',
+                    text: error.message,
+                    confirmButtonText: 'Entendido'
                 });
             }
-
-            // Si usas DataTables, reinicializar
-            if (window.jQuery && $.fn && $.fn.DataTable && $.fn.DataTable.isDataTable && $.fn.DataTable.isDataTable('tablaConsultas')) {
-                $('#tablaConsultas').DataTable().destroy();
-                setTimeout(() => {
-                    $('#tablaConsultas').DataTable({
-                        order: [[0, 'desc']],
-                        responsive: true,
-                        scrollX: true,
-                        scrollCollapse: true,
-                        language: { "url": "assets/public/js/es-ES.json" },
-                        initComplete: function () {
-                            var api = this.api();
-                            api.columns.adjust();
-                        }
-                    });
-                }, 10);
-            }
-
-        } catch (err) {
-            console.error('Error al cargar los respaldos:', err);
-            toast('Error', err.message || 'No se pudieron cargar los respaldos', 'error', 5000);
-            // Si el backend devolvió advertencias guardadas, mostrarlas
-            verificarErroresClaseNoEncontrada();
-        } finally {
-            updating = false;
         }
     }
 
-    /* ---------------------------
-       Generar respaldo (tipo 'S' o 'P')
-       --------------------------- */
-    async function generarRespaldo(tipo) {
-        const tipoTexto = tipo === 'S' ? 'seguridad' : 'principal';
-        const confirm = await Swal.fire({
-            title: `Generar respaldo de ${tipoTexto}`,
-            text: `¿Está seguro de generar un respaldo ${tipoTexto}?`,
+    function showModal(modal) {
+        if (!modal) return;
+        modal.style.display = 'block';
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('modal-open');
+    }
+
+    function closeModal(id) {
+        const modal = document.getElementById(id);
+        if (modal) {
+            modal.style.display = 'none';
+            modal.setAttribute('aria-hidden', 'true');
+        }
+        const hasOpenModal = Array.from(document.querySelectorAll('.modal-container')).some(function (element) {
+            return element.style.display === 'block';
+        });
+        if (!hasOpenModal) document.body.classList.remove('modal-open');
+    }
+
+    function openDeleteModal(fileName) {
+        activeBackup = fileName;
+        if (deleteName) deleteName.textContent = fileName;
+        showModal(deleteModal);
+    }
+
+    async function confirmDeleteBackup() {
+        if (!activeBackup || !deleteButton) return;
+        deleteButton.disabled = true;
+        if (window.Swal) {
+            window.Swal.fire({
+                title: 'Eliminando respaldo...',
+                allowOutsideClick: false,
+                didOpen: function () { window.Swal.showLoading(); }
+            });
+        }
+        try {
+            const response = await fetchJson(
+                BACKUP_ENDPOINT + 'eliminar&archivo=' + encodeURIComponent(activeBackup)
+            );
+            if (!response || response.success !== true) {
+                throw new Error('El servidor no confirmó la eliminación del respaldo.');
+            }
+            closeModal('deleteBackupModal');
+            activeBackup = null;
+            await window.Swal.fire({
+                icon: 'success',
+                title: 'Respaldo eliminado',
+                text: response.message || 'El respaldo se eliminó correctamente.',
+                confirmButtonText: 'Entendido'
+            });
+            await loadBackups();
+        } catch (error) {
+            console.error('Error al eliminar el respaldo:', error);
+            if (window.Swal) {
+                await window.Swal.fire({
+                    icon: 'error',
+                    title: 'No se pudo eliminar el respaldo',
+                    text: error.message,
+                    confirmButtonText: 'Entendido'
+                });
+            }
+        } finally {
+            if (window.Swal) window.Swal.close();
+            deleteButton.disabled = false;
+        }
+    }
+
+    async function generateBackup(type) {
+        const isSecurity = type === 'seguridad';
+        const backendType = isSecurity ? 'S' : 'P';
+        const displayType = isSecurity ? 'de seguridad' : 'principal';
+        const confirmation = await window.Swal.fire({
+            title: 'Generar respaldo ' + displayType,
+            text: '¿Está seguro de generar un respaldo ' + displayType + '?',
             icon: 'question',
             showCancelButton: true,
-            confirmButtonText: 'Sí, generar'
+            confirmButtonText: 'Sí, generar',
+            cancelButtonText: 'Cancelar'
         });
-        if (!confirm.isConfirmed) return;
+        if (!confirmation.isConfirmed) return;
 
-        Swal.fire({ title: 'Generando respaldo', text: 'Por favor espere...', allowOutsideClick: false, didOpen: Swal.showLoading });
-
+        window.Swal.fire({
+            title: 'Generando respaldo...',
+            allowOutsideClick: false,
+            didOpen: function () { window.Swal.showLoading(); }
+        });
         try {
-            // Usar fetch con GET o POST según tu backend; aquí usamos GET similar al original
-            const data = await fetchJson(`${BACKUP_CONTROLLER}?accion=generar&tipo=${encodeURIComponent(tipo)}`, { method: 'GET' });
-            // Si el backend devuelve {archivo, fecha, tamano, tipo}
-            const info = {
-                nombre: data.archivo || data.data?.archivo || 'desconocido',
-                tipo: data.tipo || 'Principal',
-                tamano: data.tamano || null,
-                fecha_modificacion: data.fecha || data.fecha_modificacion || ''
-            };
-            // Agregar fila manualmente
-            const tbody = document.querySelector('#tablaConsultas tbody') || document.querySelector('tablaConsultas tbody');
-            if (tbody) {
-                // Inserta al inicio
-                tbody.insertAdjacentHTML('afterbegin', crearFilaBackupHtml(info));
-            }
-            await mostrarDialogoResultado({ success: true, message: data.message || 'Respaldo generado correctamente' }, { tituloExito: '¡Éxito!' });
-            actualizarTablaRespaldos();
-        } catch (err) {
-            console.error('Error al generar respaldo:', err);
-            await mostrarDialogoResultado({ success: false, error: err.message || 'Error al generar respaldo' }, { tituloError: 'Error' });
+            const response = await fetchJson(BACKUP_ENDPOINT + 'generar&tipo=' + backendType);
+            await window.Swal.fire({
+                icon: 'success',
+                title: 'Respaldo generado',
+                text: response.message || 'El respaldo se generó correctamente.',
+                confirmButtonText: 'Entendido'
+            });
+            await loadBackups();
+        } catch (error) {
+            console.error('Error al generar respaldo:', error);
+            await window.Swal.fire({
+                icon: 'error',
+                title: 'No se pudo generar el respaldo',
+                text: error.message,
+                confirmButtonText: 'Entendido'
+            });
         } finally {
-            Swal.close();
+            window.Swal.close();
         }
     }
 
-    /* ---------------------------
-       Delegación global para botones (descargar, restaurar, eliminar)
-       --------------------------- */
-    document.addEventListener('click', async function (e) {
-        // Descargar
-        const btnD = e.target.closest('.btn-descargar');
-        if (btnD) {
-            e.preventDefault();
-            const archivo = btnD.dataset.archivo;
-            if (!archivo) return toast('Error', 'Archivo inválido', 'error');
-            // Descarga directa
-            window.location.href = `${BACKUP_CONTROLLER}?accion=descargar&archivo=${encodeURIComponent(archivo)}`;
-            return;
-        }
+    async function restoreBackup(fileName) {
+        const confirmation = await window.Swal.fire({
+            title: '¿Restaurar respaldo?',
+            text: '¿Desea restaurar ' + fileName + '? Esta acción sobrescribirá los datos actuales.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Sí, restaurar',
+            cancelButtonText: 'Cancelar'
+        });
+        if (!confirmation.isConfirmed) return;
 
-        // Restaurar
-        const btnR = e.target.closest('.btn-restaurar');
-        if (btnR) {
-            e.preventDefault();
-            const archivo = btnR.dataset.archivo;
-            if (!archivo) return toast('Error', 'Archivo inválido', 'error');
-
-            const confirm = await Swal.fire({
-                title: '¿Estás seguro?',
-                text: `¿Deseas restaurar el respaldo ${archivo}? Esta acción sobrescribirá los datos actuales.`,
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonText: 'Sí, restaurar'
+        window.Swal.fire({
+            title: 'Restaurando respaldo...',
+            allowOutsideClick: false,
+            didOpen: function () { window.Swal.showLoading(); }
+        });
+        try {
+            const response = await fetchJson(
+                BACKUP_ENDPOINT + 'restaurar&archivo=' + encodeURIComponent(fileName)
+            );
+            await window.Swal.fire({
+                icon: 'success',
+                title: 'Respaldo restaurado',
+                text: response.message || 'La base de datos se restauró correctamente.',
+                confirmButtonText: 'Entendido'
             });
-            if (!confirm.isConfirmed) return;
-
-            Swal.fire({ title: 'Restaurando...', text: 'Por favor espere...', allowOutsideClick: false, didOpen: Swal.showLoading });
-
-            try {
-                const data = await fetchJson(`${BACKUP_CONTROLLER}?accion=restaurar&archivo=${encodeURIComponent(archivo)}`, { method: 'GET' });
-                await mostrarDialogoResultado(data, { tituloExito: 'Restauración completada' });
-                actualizarTablaRespaldos();
-            } catch (err) {
-                console.error('Error restaurar:', err);
-                await mostrarDialogoResultado({ success: false, error: err.message || 'Error al restaurar' }, { tituloError: 'Error al restaurar' });
-            } finally {
-                Swal.close();
-            }
-
-            return;
-        }
-
-        // Eliminar
-        const btnE = e.target.closest('.btn-eliminar');
-        if (btnE) {
-            e.preventDefault();
-            const archivo = btnE.dataset.archivo;
-            if (!archivo) return toast('Error', 'Archivo inválido', 'error');
-
-            const confirm = await Swal.fire({
-                title: '¿Estás seguro?',
-                text: `¿Deseas eliminar el respaldo ${archivo}? Esta acción no se puede deshacer.`,
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonText: 'Sí, eliminar',
-                confirmButtonColor: '#d33'
+            await loadBackups();
+        } catch (error) {
+            console.error('Error al restaurar el respaldo:', error);
+            await window.Swal.fire({
+                icon: 'error',
+                title: 'No se pudo restaurar el respaldo',
+                text: error.message,
+                confirmButtonText: 'Entendido'
             });
-            if (!confirm.isConfirmed) return;
-
-            Swal.fire({ title: 'Eliminando...', text: 'Por favor espere...', allowOutsideClick: false, didOpen: Swal.showLoading });
-
-            try {
-                const data = await fetchJson(`${BACKUP_CONTROLLER}?accion=eliminar&archivo=${encodeURIComponent(archivo)}`, { method: 'GET' });
-                await mostrarDialogoResultado(data, { tituloExito: 'Respaldo eliminado' });
-                actualizarTablaRespaldos();
-            } catch (err) {
-                console.error('Error eliminar:', err);
-                await mostrarDialogoResultado({ success: false, error: err.message || 'Error al eliminar' }, { tituloError: 'Error al eliminar' });
-            } finally {
-                Swal.close();
-            }
-
-            return;
+        } finally {
+            window.Swal.close();
         }
-    });
+    }
 
-    /* ---------------------------
-       Botones generar respaldo (estáticos en la página)
-       --------------------------- */
-    document.getElementById('btn-backup-seguridad')?.addEventListener('click', (e) => {
-        e.preventDefault();
-        generarRespaldo('S');
-    });
-    document.getElementById('btn-backup-principal')?.addEventListener('click', (e) => {
-        e.preventDefault();
-        generarRespaldo('P');
-    });
-
-    /* ---------------------------
-       Restaurar último respaldo
-       --------------------------- */
-    const btnRestaurarUltimo = document.getElementById('btn-restaurar-ultimo');
-    if (btnRestaurarUltimo) {
-        btnRestaurarUltimo.addEventListener('click', async function (e) {
-            e.preventDefault();
-
-            const confirm = await Swal.fire({
-                title: '¿Deseas restaurar el último respaldo disponible?',
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonText: 'Sí, restaurar'
-            });
-            if (!confirm.isConfirmed) return;
-
-            Swal.fire({ title: 'Consultando respaldos...', text: 'Por favor espere...', allowOutsideClick: false, didOpen: Swal.showLoading });
-
-            try {
-                const listaResp = await fetchJson(`${BACKUP_CONTROLLER}?accion=consultar`, { method: 'GET' });
-                const lista = Array.isArray(listaResp) ? listaResp : (Array.isArray(listaResp.data) ? listaResp.data : []);
-                if (!lista || lista.length === 0) throw new Error('No hay respaldos disponibles');
-                // Asumimos que los nombres contienen fecha o están en orden; usar sort descendente
-                const ultimo = lista.slice().sort().reverse()[0];
-                const archivo = typeof ultimo === 'string' ? ultimo : (ultimo.nombre || ultimo);
-                const restoreData = await fetchJson(`${BACKUP_CONTROLLER}?accion=restaurar&archivo=${encodeURIComponent(archivo)}`, { method: 'GET' });
-                await mostrarDialogoResultado(restoreData, { tituloExito: 'Restauración completada' });
-                actualizarTablaRespaldos();
-            } catch (err) {
-                console.error('Error restaurar último:', err);
-                await mostrarDialogoResultado({ success: false, error: err.message || 'No se pudo restaurar el respaldo' }, { tituloError: 'Error' });
-            } finally {
-                Swal.close();
-            }
+    function ensureHelpStyle() {
+        if (document.querySelector('link[href*="ayuda/css/modal.css"]')) return Promise.resolve();
+        return new Promise(function (resolve, reject) {
+            const link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = 'assets/public/ayuda/css/modal.css';
+            link.addEventListener('load', resolve, { once: true });
+            link.addEventListener('error', function () {
+                reject(new Error('No se pudieron cargar los estilos de ayuda.'));
+            }, { once: true });
+            document.head.appendChild(link);
         });
     }
 
-    let modalAyudaInstance = null;
+    function ensureHelpScript() {
+        if (typeof window.inicializarModalAyudaUsuario === 'function') return Promise.resolve();
+        const existingScript = document.querySelector('script[src*="ayuda/js/modal.js"]');
+        return new Promise(function (resolve, reject) {
+            const script = existingScript || document.createElement('script');
+            if (!existingScript) script.src = 'assets/public/ayuda/js/modal.js';
+            script.addEventListener('load', resolve, { once: true });
+            script.addEventListener('error', function () {
+                reject(new Error('No se pudo cargar el modal de ayuda.'));
+            }, { once: true });
+            if (!existingScript) document.body.appendChild(script);
+        });
+    }
 
-    // Función para cargar y mostrar el modal de ayuda con contexto específico
-    function cargarYMostrarModalAyuda(contexto = null) {
-        // Si ya existe una instancia, solo abrir y navegar
-        if (modalAyudaInstance) {
-            modalAyudaInstance.openModal();
+    function showHelp(context) {
+        helpModalInstance.openModal();
+        if (context) {
+            window.setTimeout(function () {
+                const slide = typeof helpModalInstance.getSlideIndex === 'function'
+                    ? helpModalInstance.getSlideIndex(context)
+                    : helpModalInstance.mapeoContextos[context];
+                if (slide > 0) helpModalInstance.goToSlide(slide);
+            }, 300);
+        }
+    }
 
-            if (contexto) {
-                setTimeout(() => {
-                    const slideIndex = modalAyudaInstance.mapeoContextos[contexto];
-                    if (slideIndex !== undefined) {
-                        modalAyudaInstance.goToSlide(slideIndex);
-                    }
-                }, 300);
-            }
+    async function openHelp(context) {
+        if (helpModalInstance) {
+            showHelp(context);
+            return;
+        }
+        if (!helpLoadPromise) {
+            helpLoadPromise = (async function () {
+                await ensureHelpStyle();
+                if (!document.getElementById('modalAyuda')) {
+                    const response = await fetch('assets/public/ayuda/backup.php', {
+                        credentials: 'same-origin'
+                    });
+                    if (!response.ok) throw new Error('No se pudo cargar el contenido de ayuda.');
+                    document.body.insertAdjacentHTML('beforeend', await response.text());
+                }
+                await ensureHelpScript();
+                if (typeof window.inicializarModalAyudaUsuario !== 'function') {
+                    throw new Error('No se pudo inicializar la ayuda de respaldos.');
+                }
+                helpModalInstance = window.inicializarModalAyudaUsuario();
+            })();
+        }
+        try {
+            await helpLoadPromise;
+            showHelp(context);
+        } catch (error) {
+            console.error('Error al abrir la ayuda de respaldos:', error);
+            await window.Swal.fire({
+                icon: 'error',
+                title: 'No se pudo abrir la ayuda',
+                text: error.message,
+                confirmButtonText: 'Entendido'
+            });
+        } finally {
+            helpLoadPromise = null;
+        }
+    }
 
+    document.addEventListener('click', function (event) {
+        if (!(event.target instanceof Element)) return;
+
+        const closeButton = event.target.closest('[data-close-modal]');
+        if (closeButton) {
+            closeModal(closeButton.dataset.closeModal);
             return;
         }
 
-        // Cargar CSS si no está cargado
-        if (!$('link[href*="ayuda/css/modal.css"]').length) {
-            $('<link>')
-                .attr({
-                    'rel': 'stylesheet',
-                    'type': 'text/css',
-                    'href': 'assets/public/ayuda/css/modal.css'
-                })
-                .appendTo('head');
+        const backupButton = event.target.closest('[data-backup-type]');
+        if (backupButton) {
+            generateBackup(backupButton.dataset.backupType);
+            return;
         }
 
-        // Cargar HTML del modal
-        $.get('assets/public/ayuda/backup.php')
-            .done(function(html) {
-                // Insertar el modal si no existe. Si existe, reutilizarlo para evitar pérdida de listeners.
-                if (!$('#modalAyuda').length) {
-                    $('body').append(html);
-                }
+        const helpButton = event.target.closest('.btn-ayuda, .btn-help');
+        if (helpButton) {
+            event.preventDefault();
+            openHelp(helpButton.dataset.contexto || '');
+            return;
+        }
 
-                // Cargar JS del modal si no está cargado
-                if (!$('script[src*="ayuda/js/modal.js"]').length) {
-                    $.getScript('assets/public/ayuda/js/modal.js')
-                        .done(function() {
-                            // Inicializar modal
-                            if (typeof inicializarModalAyudaUsuario === 'function') {
-                                modalAyudaInstance = inicializarModalAyudaUsuario();
-
-                                // Asegurar restauración del scroll (por si algún cierre previo falló)
-                                document.body.style.overflow = '';
-
-                                // Abrir modal con contexto si se proporciona
-                                if (contexto) {
-                                    setTimeout(() => {
-                                        const slideIndex = modalAyudaInstance.mapeoContextos[contexto];
-                                        if (slideIndex !== undefined) {
-                                            modalAyudaInstance.goToSlide(slideIndex);
-                                        }
-                                    }, 300);
-                                }
-
-                                // Abrir modal
-                                modalAyudaInstance.openModal();
-                            } else {
-                                console.error('La función inicializarModalAyudaUsuario no está disponible');
-                            }
-                        })
-                        .fail(function() {
-                            console.error('Error al cargar el JavaScript del modal de ayuda');
-                        });
-                } else {
-                    // Si el JS ya está cargado, solo abrir el modal existente
-                    if (typeof inicializarModalAyudaUsuario === 'function') {
-                        modalAyudaInstance = inicializarModalAyudaUsuario();
-
-                        // Asegurar restauración del scroll (por si algún cierre previo falló)
-                        document.body.style.overflow = '';
-
-                        // Abrir modal con contexto si se proporciona
-                        if (contexto) {
-                            setTimeout(() => {
-                                const slideIndex = modalAyudaInstance.mapeoContextos[contexto];
-                                if (slideIndex !== undefined) {
-                                    modalAyudaInstance.goToSlide(slideIndex);
-                                }
-                            }, 300);
-                        }
-
-                        // Abrir modal
-                        modalAyudaInstance.openModal();
-                    }
-                }
-            })
-            .fail(function() {
-                console.error('Error al cargar el HTML del modal');
-                Swal.fire({
+        const restoreButton = event.target.closest('.btn-restore');
+        const downloadButton = event.target.closest('.btn-download');
+        const deleteRowButton = event.target.closest('.btn-delete');
+        const rowAction = restoreButton || downloadButton || deleteRowButton;
+        if (rowAction) {
+            const fileName = rowAction.dataset.archivo;
+            if (!fileName) {
+                window.Swal.fire({
                     icon: 'error',
-                    title: 'Error',
-                    text: 'No se pudo cargar el contenido de ayuda'
+                    title: 'Respaldo inválido',
+                    text: 'No se encontró el nombre del archivo.'
                 });
-            });
+                return;
+            }
+            if (restoreButton) restoreBackup(fileName);
+            else if (downloadButton) {
+                window.location.href = BACKUP_ENDPOINT + 'descargar&archivo=' + encodeURIComponent(fileName);
+            } else openDeleteModal(fileName);
+            return;
+        }
+
+        if (event.target === deleteModal) closeModal('deleteBackupModal');
+    });
+
+    if (typeFilter) typeFilter.addEventListener('change', applyBackupFilter);
+    if (deleteButton) deleteButton.addEventListener('click', confirmDeleteBackup);
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') closeModal('deleteBackupModal');
+    });
+
+    function waitForDataTable() {
+        if (getDataTable()) {
+            applyBackupFilter();
+            return;
+        }
+        const start = Date.now();
+        const timer = window.setInterval(function () {
+            if (getDataTable() || Date.now() - start > 20000) {
+                window.clearInterval(timer);
+                applyBackupFilter();
+            }
+        }, 250);
     }
 
-    // Botón de ayuda principal
-    $('.btn-ayuda').off('click.ayuda-modal').on('click.ayuda-modal', function(e) {
-        e.preventDefault();
-        console.log('Clic en botón de ayuda detectado');
-        cargarYMostrarModalAyuda(); // Sin contexto específico
-    });
-});
+    loadBackups();
+    waitForDataTable();
+})();

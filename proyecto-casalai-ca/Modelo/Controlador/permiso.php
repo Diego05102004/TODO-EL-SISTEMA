@@ -158,8 +158,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['guardarPermisos'])) {
             $_SESSION['id_usuario'],
             MODULO_PERMISOS,
             'MODIFICAR',
-            'El usuario modificó los permisos de los roles del sistema',
-            'media'
+            'Se modificaron los permisos de los roles del sistema',
+            'Alta'
         );
     }
 
@@ -180,9 +180,9 @@ if (is_file("Vista/VistaNew/" . $pagina . ".php")) {
         $bitacoraModel->registrarBitacora(
             $_SESSION['id_usuario'],
             MODULO_PERMISOS,
-            'ACCESAR',
-            'El usuario accedió al módulo de Permisos',
-            'media'
+            'INGRESAR',
+            'Ingreso a Gestionar Permisos',
+            'Alta'
         );
     }
 } elseif (is_file("Vista/" . $pagina . ".php")) {
@@ -192,9 +192,9 @@ if (is_file("Vista/VistaNew/" . $pagina . ".php")) {
         $bitacoraModel->registrarBitacora(
             $_SESSION['id_usuario'],
             MODULO_PERMISOS,
-            'ACCESAR',
-            'El usuario accedió al módulo de Permisos',
-            'media'
+            'INGRESAR',
+            'Ingreso a Gestionar Permisos',
+            'Alta'
         );
     }
 } else {

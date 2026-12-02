@@ -200,9 +200,9 @@ if (is_file("Vista/VistaNew/" . $pagina . ".php")) {
         $bitacoraModel->registrarBitacora(
             $_SESSION['id_usuario'],
             MODULO_ROLES,
-            'ACCESAR',
-            'El usuario accedió al módulo de Roles',
-            'media'
+            'INGRESAR',
+            'Ingreso a Gestionar Roles',
+            'Alta'
         );
     }
     $roles = consultarRoles();
@@ -213,9 +213,9 @@ if (is_file("Vista/VistaNew/" . $pagina . ".php")) {
         $bitacoraModel->registrarBitacora(
             $_SESSION['id_usuario'],
             MODULO_ROLES,
-            'ACCESAR',
-            'El usuario accedió al módulo de Roles',
-            'media'
+            'INGRESAR',
+            'Ingreso a Gestionar Roles',
+            'Alta'
         );
     }
     $roles = consultarRoles();

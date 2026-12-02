@@ -316,10 +316,10 @@ if (is_file("Vista/" . $pagina . ".php")) {
         $bitacoraModel = new Bitacora();
         $bitacoraModel->registrarBitacora(
             $_SESSION['id_usuario'],
-            MODULO_DESPACHO,
-            'ACCESAR',
-            'El usuario accedió al módulo de Compra Física',
-            'media'
+            'Ventas Presenciales',
+            'INGRESAR',
+            'Ingreso a Gestionar Ventas Presenciales',
+            'Media'
         );
     }
 } else {

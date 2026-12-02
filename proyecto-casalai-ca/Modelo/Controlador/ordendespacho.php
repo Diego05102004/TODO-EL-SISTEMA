@@ -154,7 +154,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 if (!defined('SKIP_SIDE_EFFECTS')) {
                     try {
                         $bitacoraModel = new Bitacora();
-                        $bitacoraModel->registrarBitacora($_SESSION['id_usuario'], MODULO_ORDEN_DESPACHO, 'CAMBIAR ESTATUS', 'El usuario cambió el estatus de la orden de despacho ID ' . $id . ' a ' . $nuevoEstatus, 'media');
+                        $bitacoraModel->registrarBitacora($_SESSION['id_usuario'], MODULO_ORDEN_DESPACHO, 'MODIFICAR', 'Se cambió el estatus de la orden de despacho ID ' . $id . ' a ' . $nuevoEstatus, 'Media');
                     } catch (Exception $e) {
                         error_log("Error registrando bitácora: " . $e->getMessage());
                     }
@@ -332,7 +332,7 @@ if (is_file($vistaNueva) || is_file($vistaLegacy)) {
     if (!defined('SKIP_SIDE_EFFECTS')) {
         try {
             $bitacoraModel = new Bitacora();
-            $bitacoraModel->registrarBitacora($_SESSION['id_usuario'], MODULO_ORDEN_DESPACHO, 'ACCESAR', 'El usuario accedió al módulo de Ordenes de Despacho', 'media');
+            $bitacoraModel->registrarBitacora($_SESSION['id_usuario'], MODULO_ORDEN_DESPACHO, 'INGRESAR', 'Ingreso a Gestionar Ordenes de Despacho', 'Media');
         } catch (Exception $e) {
             error_log("Error registrando bitácora: " . $e->getMessage());
         }
