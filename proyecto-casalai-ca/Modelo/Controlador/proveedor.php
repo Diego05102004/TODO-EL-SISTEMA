@@ -89,6 +89,9 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             
             if ($proveedor->registrarProveedor($id_usuario_sesion)) {
                 $proveedorRegistrado = $proveedor->obtenerUltimoProveedor();
+                if ($proveedorRegistrado && isset($proveedorRegistrado['id_proveedor'])) {
+                    $proveedorRegistrado = $proveedor->obtenerProveedorPorId($proveedorRegistrado['id_proveedor']);
+                }
                 
                 echo json_encode([
                     'status' => 'success',
