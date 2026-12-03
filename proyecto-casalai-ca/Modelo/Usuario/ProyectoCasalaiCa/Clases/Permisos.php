@@ -16,6 +16,31 @@ class Permisos extends BD {
     const MIN_NOMBRE = 1;
     const ACCIONES_VALIDAS = ['ingresar', 'consultar', 'incluir', 'modificar', 'eliminar', 'generar reporte'];
     const PERMISOS_VALORES = ['on', 'off'];
+    private const ACCIONES_POR_MODULO = [
+        'usuario' => self::ACCIONES_VALIDAS,
+        'recepcion' => ['ingresar', 'consultar', 'incluir', 'modificar', 'generar reporte'],
+        'despacho' => ['ingresar', 'consultar', 'modificar', 'generar reporte'],
+        'marcas' => ['ingresar', 'consultar', 'incluir', 'modificar', 'eliminar'],
+        'modelos' => ['ingresar', 'consultar', 'incluir', 'modificar', 'eliminar'],
+        'productos' => self::ACCIONES_VALIDAS,
+        'categorias' => ['ingresar', 'consultar', 'incluir', 'modificar', 'eliminar'],
+        'proveedores' => self::ACCIONES_VALIDAS,
+        'clientes' => self::ACCIONES_VALIDAS,
+        'catalogo' => ['ingresar', 'consultar', 'incluir', 'modificar', 'eliminar'],
+        'carrito' => ['ingresar', 'consultar', 'incluir', 'modificar', 'eliminar'],
+        'pasarela' => ['ingresar', 'consultar', 'incluir', 'modificar', 'eliminar'],
+        'pedidos' => ['ingresar', 'consultar', 'incluir', 'modificar'],
+        'ordenes de despacho' => ['ingresar', 'consultar', 'incluir', 'modificar', 'generar reporte'],
+        'cuentas bancarias' => self::ACCIONES_VALIDAS,
+        'finanzas' => ['ingresar', 'consultar'],
+        'permisos' => ['ingresar', 'consultar', 'modificar'],
+        'roles' => ['ingresar', 'consultar', 'incluir', 'modificar', 'eliminar'],
+        'bitacora' => ['ingresar', 'consultar'],
+        'respaldo' => self::ACCIONES_VALIDAS,
+        'compra fisica' => ['ingresar', 'consultar', 'incluir'],
+        'perfil de usuario' => ['ingresar', 'consultar', 'modificar'],
+        'notificaciones' => ['ingresar', 'consultar', 'incluir', 'modificar']
+    ];
     
     public function __construct($tipo = 'S') {
     }
@@ -289,6 +314,16 @@ class Permisos extends BD {
     public function getModulos() {
         return $this->o_modulos();
     }
+
+    public function getAccionesSoportadasPorModulo($nombreModulo) {
+        $nombreModulo = strtolower(trim((string)$nombreModulo));
+        if (!isset(self::ACCIONES_POR_MODULO[$nombreModulo])) {
+            throw new RuntimeException('No se definieron acciones para el módulo "' . $nombreModulo . '".');
+        }
+
+        return self::ACCIONES_POR_MODULO[$nombreModulo];
+    }
+
     private function o_modulos() {
         return $this->ejecutarConConexionSegura(function($pdo) {
             $stmt = $pdo->query("SELECT id_modulo, nombre_modulo FROM tbl_modulos");

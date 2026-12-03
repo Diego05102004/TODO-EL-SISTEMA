@@ -37,4 +37,22 @@ class PermisosReadTest extends TestCase {
         $this->assertArrayHasKey('modificar', $res);
         $this->assertArrayHasKey('eliminar', $res);
     }
+
+    public function test_acciones_no_aplicables_no_forman_parte_del_modulo(): void {
+        $accionesPerfil = $this->perm->getAccionesSoportadasPorModulo('Perfil de Usuario');
+        $accionesPedido = $this->perm->getAccionesSoportadasPorModulo('Pedidos');
+        $accionesNotificaciones = $this->perm->getAccionesSoportadasPorModulo('Notificaciones');
+
+        $this->assertContains('modificar', $accionesPerfil);
+        $this->assertNotContains('eliminar', $accionesPerfil);
+        $this->assertNotContains('generar reporte', $accionesPerfil);
+        $this->assertNotContains('eliminar', $accionesPedido);
+        $this->assertNotContains('generar reporte', $accionesPedido);
+        $this->assertContains('incluir', $accionesNotificaciones);
+    }
+
+    public function test_falla_si_un_modulo_no_tiene_catalogo_de_acciones(): void {
+        $this->expectException(\RuntimeException::class);
+        $this->perm->getAccionesSoportadasPorModulo('Modulo inexistente');
+    }
 }
