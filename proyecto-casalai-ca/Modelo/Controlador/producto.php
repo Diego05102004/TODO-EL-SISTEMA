@@ -26,6 +26,35 @@ $accionPermiso = [
     'analitica_entrenar' => 'modificar'
 ];
 
+$validarSelectoresProducto = static function (Productos $producto, $idModelo, $categoria, $tablaCategoria) {
+    $errores = [];
+    $modelos = $producto->obtenerModelos();
+    $categorias = $producto->obtenerCategoriasDinamicas();
+
+    $modelosPermitidos = array_map(static function ($modelo) {
+        return (string)$modelo['id_modelo'];
+    }, is_array($modelos) ? $modelos : []);
+    $categoriasPermitidas = array_map(static function ($item) {
+        return (string)$item['tabla'];
+    }, is_array($categorias) ? $categorias : []);
+
+    if (!is_scalar($idModelo) || !preg_match('/^[1-9][0-9]*$/D', (string)$idModelo) ||
+        !in_array((string)$idModelo, $modelosPermitidos, true)) {
+        $errores['modelo'] = 'El modelo seleccionado no existe o no es válido.';
+    }
+
+    if (!is_string($categoria) || !in_array($categoria, $categoriasPermitidas, true)) {
+        $errores['Categoria'] = 'La categoría seleccionada no existe o no es válida.';
+    }
+
+    if (!is_string($tablaCategoria) || !in_array($tablaCategoria, $categoriasPermitidas, true) ||
+        $tablaCategoria !== $categoria) {
+        $errores['tabla_categoria'] = 'La tabla de categoría seleccionada no es válida.';
+    }
+
+    return $errores;
+};
+
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' && empty($permisosUsuario['ingresar'])) {
     header('Location: ?pagina=acceso-denegado');
     exit;
@@ -75,6 +104,22 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $Seriales = $_POST['Seriales'] ?? '';
             $Categoria = $_POST['Categoria'] ?? '';
             $Precio = $_POST['Precio'] ?? 0;
+            $erroresSelectores = $validarSelectoresProducto(
+                $Producto,
+                $modelo,
+                $Categoria,
+                $_POST['tabla_categoria'] ?? null
+            );
+            if (!empty($erroresSelectores)) {
+                header('Content-Type: application/json; charset=utf-8');
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'El modelo o la categoría seleccionados no son válidos.',
+                    'errors' => $erroresSelectores
+                ], JSON_UNESCAPED_UNICODE);
+                exit;
+            }
+
             $Producto->setNombreP($nombre_producto);
             $Producto->setDescripcionP($descripcion_producto);
             $Producto->setIdModelo($modelo);
@@ -166,26 +211,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             }
             error_log("✅ Validación de datos exitosa");
 
-            // Validar que el modelo exista antes de registrar
-            if ($_POST['modelo'] ?? null) {
-                $modeloValido = false;
-                // Aquí deberías tener una función para verificar si el modelo existe
-                // Por ahora, asumimos que si hay un ID, es válido
-                $idModelo = (int)$_POST['modelo'];
-                if ($idModelo > 0) {
-                    $modeloValido = true;
-                }
-                
-                if (!$modeloValido) {
-                    header('Content-Type: application/json; charset=utf-8');
-                    echo json_encode([
-                        'status' => 'error',
-                        'message' => 'El modelo seleccionado no es válido'
-                    ]);
-                    exit;
-                }
-            }
-
             if (!$Producto->validarNombreProducto()) {
                 header('Content-Type: application/json; charset=utf-8');
                 echo json_encode(['status' => 'error', 'message' => 'Este Producto ya existe'], JSON_UNESCAPED_UNICODE);
@@ -250,6 +275,21 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             }
 
             $Producto = new Productos();
+            $erroresSelectores = $validarSelectoresProducto(
+                $Producto,
+                $_POST['modelo'] ?? null,
+                $_POST['Categoria'] ?? null,
+                $_POST['tabla_categoria'] ?? null
+            );
+            if (!empty($erroresSelectores)) {
+                header('Content-Type: application/json; charset=utf-8');
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'El modelo o la categoría seleccionados no son válidos.',
+                    'errors' => $erroresSelectores
+                ], JSON_UNESCAPED_UNICODE);
+                exit;
+            }
             
             // Preparar datos para validación
             $datos_validacion = [
@@ -262,6 +302,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 'stock_minimo' => $_POST['Stock_Minimo'] ?? 0,
                 'clausula_garantia' => $_POST['Clausula_garantia'] ?? '',
                 'serial' => $_POST['Seriales'] ?? '',
+                'categoria' => $_POST['Categoria'] ?? '',
                 'precio' => $_POST['Precio'] ?? 0
             ];
 
@@ -291,24 +332,6 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     'message' => 'El producto que intenta modificar no existe'
                 ]);
                 exit;
-            }
-
-            // Validar que el modelo exista antes de modificar
-            if ($_POST['modelo'] ?? null) {
-                $modeloValido = false;
-                $idModelo = (int)$_POST['modelo'];
-                if ($idModelo > 0) {
-                    $modeloValido = true;
-                }
-                
-                if (!$modeloValido) {
-                    header('Content-Type: application/json; charset=utf-8');
-                    echo json_encode([
-                        'status' => 'error',
-                        'message' => 'El modelo seleccionado no es válido'
-                    ]);
-                    exit;
-                }
             }
 
             $productoViejo = $Producto->obtenerProductoPorId($id);

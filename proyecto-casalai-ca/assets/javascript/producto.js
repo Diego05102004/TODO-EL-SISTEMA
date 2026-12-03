@@ -1,53 +1,107 @@
-function protegerSelects(selectIds, interval = 1000) {
-    const originales = {};
+function crearProtectorSelectsProducto() {
+    const estados = new WeakMap();
 
-    // Guardar opciones originales de cada select
-    selectIds.forEach(id => {
-        const select = document.getElementById(id);
-        if (!select) return;
+    function capturar(select, valorPreferido) {
+        const opciones = Array.from(select.options).map(option => option.cloneNode(true));
+        const valores = new Set(opciones.map(option => option.value));
+        const valor = valores.has(valorPreferido) ? valorPreferido : select.value;
+        return {
+            opciones: opciones,
+            valores: valores,
+            ultimoValorValido: valores.has(valor) ? valor : (opciones[0] ? opciones[0].value : '')
+        };
+    }
 
-        originales[id] = Array.from(select.options).map(opt => ({
-            value: opt.value,
-            text: opt.textContent
-        }));
-    });
+    function normalizarOpcion(option) {
+        const clon = option.cloneNode(true);
+        clon.removeAttribute('disabled');
+        clon.removeAttribute('hidden');
+        return clon;
+    }
 
-    // Monitorear periódicamente cambios en las opciones
-    setInterval(() => {
-        selectIds.forEach(id => {
-            const select = document.getElementById(id);
-            if (!select) return;
+    function proteger(selectores) {
+        Array.from(selectores || []).forEach(select => {
+            if (!(select instanceof HTMLSelectElement) || estados.has(select)) return;
 
-            const opsActuales = Array.from(select.options);
-            const opsOriginales = originales[id];
-            if (!opsOriginales) return;
+            const estado = capturar(select, select.value);
+            let restaurando = false;
 
-            const alterado =
-                opsActuales.length !== opsOriginales.length ||
-                opsActuales.some((o, i) =>
-                    !opsOriginales[i] ||
-                    o.value !== opsOriginales[i].value ||
-                    o.textContent !== opsOriginales[i].text
-                );
-
-            if (alterado) {
-                const valorSeleccionado = select.value;
-                select.innerHTML = "";
-                opsOriginales.forEach(optData => {
-                    const opt = document.createElement("option");
-                    opt.value = optData.value;
-                    opt.textContent = optData.text;
-                    select.appendChild(opt);
-                });
-                if (opsOriginales.some(optData => optData.value === valorSeleccionado)) {
-                    select.value = valorSeleccionado;
-                }
-
-                console.warn(`⚠ Opciones del <select id="${id}"> fueron alteradas. Restauradas automáticamente.`);
+            function opcionesIntactas() {
+                const actuales = Array.from(select.options);
+                return actuales.length === estado.opciones.length &&
+                    actuales.every((option, index) => normalizarOpcion(option).isEqualNode(
+                        normalizarOpcion(estado.opciones[index])
+                    ));
             }
+
+            function restaurarOpciones() {
+                if (restaurando) return;
+                restaurando = true;
+                select.replaceChildren(...estado.opciones.map(option => option.cloneNode(true)));
+                select.value = estado.ultimoValorValido;
+                restaurando = false;
+            }
+
+            function validarSeleccion() {
+                if (!opcionesIntactas()) {
+                    restaurarOpciones();
+                    return false;
+                }
+                if (!estado.valores.has(select.value)) {
+                    select.value = estado.ultimoValorValido;
+                    return false;
+                }
+                estado.ultimoValorValido = select.value;
+                return true;
+            }
+
+            const observer = new MutationObserver(() => {
+                if (opcionesIntactas()) return;
+                restaurarOpciones();
+                console.warn('Se restauraron las opciones alteradas del selector #' + select.id + '.');
+            });
+            observer.observe(select, {
+                attributes: true,
+                childList: true,
+                characterData: true,
+                subtree: true
+            });
+            select.addEventListener('change', event => {
+                if (validarSeleccion()) return;
+                event.stopImmediatePropagation();
+                console.warn('Se rechazó un valor no permitido en el selector #' + select.id + '.');
+            }, true);
+
+            estados.set(select, {
+                validar: validarSeleccion,
+                actualizarOpciones: valorPreferido => {
+                    const nuevoEstado = capturar(select, valorPreferido);
+                    estado.opciones = nuevoEstado.opciones;
+                    estado.valores = nuevoEstado.valores;
+                    estado.ultimoValorValido = nuevoEstado.ultimoValorValido;
+                }
+            });
         });
-    }, interval);
+    }
+
+    return {
+        proteger: proteger,
+        isValid: select => {
+            const estado = estados.get(select);
+            return Boolean(estado && estado.validar());
+        },
+        refresh: (select, valorPreferido) => {
+            const estado = estados.get(select);
+            if (!estado) {
+                proteger([select]);
+                return;
+            }
+            estado.actualizarOpciones(valorPreferido);
+        }
+    };
 }
+
+const proteccionSelectsProducto = crearProtectorSelectsProducto();
 
 // Helper functions for validation
 function validarkeypress(er, e) {
@@ -1615,6 +1669,14 @@ function eliminarFilaProducto(id_producto) {
         let temporaryProductImageUrl = null;
         const allowedModelValues = new Set(Array.from(productForm.querySelector('#modelo').options, option => option.value));
         const allowedCategoryValues = new Set(categoriasDinamicasProducto.map(category => category.tabla));
+        proteccionSelectsProducto.proteger([
+            productForm.querySelector('#modelo'),
+            productCategory,
+            document.getElementById('analyticsProduct'),
+            document.getElementById('analyticsCategory'),
+            document.getElementById('analyticsFrequency'),
+            document.getElementById('analyticsHorizon')
+        ]);
         const productFormConfig = {
             tipo: 'registrar',
             formSelector: '#productForm',
@@ -1636,22 +1698,23 @@ function eliminarFilaProducto(id_producto) {
             tablaCategoriaHidden: '#productCategoryTable'
         };
 
-        protegerSelects(['modelo', 'productCategory']);
-
         function validateProductForm() {
             const result = validarFormularioProducto(productFormConfig);
             let valido = result.valido;
-            const modelValue = productForm.querySelector('#modelo').value;
+            const modelSelect = productForm.querySelector('#modelo');
+            const modelValue = modelSelect.value;
             const categoryValue = productCategory.value;
 
-            if (modelValue && !allowedModelValues.has(modelValue)) {
+            if (!proteccionSelectsProducto.isValid(modelSelect) ||
+                (modelValue && !allowedModelValues.has(modelValue))) {
                 const { $campo, $span } = obtenerCampoConfig(productFormConfig.campos.modelo);
                 marcarCampoInvalido($campo, $span, '*Seleccione un modelo válido*');
                 result.errores.push('Seleccione un modelo válido');
                 valido = false;
             }
 
-            if (categoryValue && !allowedCategoryValues.has(categoryValue)) {
+            if (!proteccionSelectsProducto.isValid(productCategory) ||
+                (categoryValue && !allowedCategoryValues.has(categoryValue))) {
                 const { $campo, $span } = obtenerCampoConfig(productFormConfig.campos.categoria);
                 marcarCampoInvalido($campo, $span, '*Seleccione una categoría válida*');
                 result.errores.push('Seleccione una categoría válida');
@@ -2062,6 +2125,7 @@ function eliminarFilaProducto(id_producto) {
                 analyticsProduct.add(new Option(product.nombre_producto || 'Producto', String(product.id_producto)));
             });
             analyticsProduct.value = productosDisponibles.some(product => String(product.id_producto) === selectedValue) ? selectedValue : '';
+            proteccionSelectsProducto.refresh(analyticsProduct, analyticsProduct.value);
         }
 
         function updateStockSummary() {
@@ -2326,6 +2390,8 @@ function eliminarFilaProducto(id_producto) {
 
         const analyticsProduct = document.getElementById('analyticsProduct');
         const analyticsCategory = document.getElementById('analyticsCategory');
+        const analyticsFrequency = document.getElementById('analyticsFrequency');
+        const analyticsHorizon = document.getElementById('analyticsHorizon');
         const analyticsStatus = document.getElementById('analyticsStatus');
         const analyticsResults = document.getElementById('analyticsResults');
         const analyticsKpis = document.getElementById('analyticsKpis');
@@ -2443,6 +2509,7 @@ function eliminarFilaProducto(id_producto) {
                 option.textContent = label;
                 reasonSelect.appendChild(option);
             });
+            proteccionSelectsProducto.proteger([reasonSelect]);
 
             const detailLabel = document.createElement('label');
             detailLabel.textContent = 'Detalle opcional';
@@ -3262,6 +3329,16 @@ function eliminarFilaProducto(id_producto) {
 
             const productId = analyticsProduct.value;
             const categoryId = analyticsCategory.value;
+            const selectoresAnalitica = [
+                analyticsProduct,
+                analyticsCategory,
+                analyticsFrequency,
+                analyticsHorizon
+            ];
+            if (!selectoresAnalitica.every(select => proteccionSelectsProducto.isValid(select))) {
+                setAnalyticsStatus('Se detectó una selección no válida. Revisa los filtros e inténtalo de nuevo.', 'error');
+                return false;
+            }
 
             if (productId && categoryId) {
                 setAnalyticsStatus('Selecciona un producto o una categoría, pero no ambos.', 'error');
@@ -3276,8 +3353,8 @@ function eliminarFilaProducto(id_producto) {
                 const result = await postAnalytics('analitica_dashboard', {
                     producto_id: productId || '',
                     categoria_id: categoryId || '',
-                    frecuencia: document.getElementById('analyticsFrequency').value,
-                    horizonte: document.getElementById('analyticsHorizon').value,
+                    frecuencia: analyticsFrequency.value,
+                    horizonte: analyticsHorizon.value,
                 });
                 analyticsResults.hidden = false;
                 const filteredAnalysis = Boolean(productId || categoryId);
