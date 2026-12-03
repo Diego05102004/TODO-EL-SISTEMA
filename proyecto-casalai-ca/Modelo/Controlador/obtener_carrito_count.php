@@ -25,8 +25,7 @@ try {
     
     $count = 0;
     if ($carritoCliente) {
-        $productosCarrito = $carritoObj->obtenerProductosDelCarrito($carritoCliente['id_carrito']);
-        $count = count($productosCarrito);
+        $count = $carritoObj->obtenerUnidadesTotalesCarrito($carritoCliente['id_carrito']);
     }
 
     echo json_encode(['success' => true, 'count' => $count]);

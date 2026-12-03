@@ -518,7 +518,7 @@ $(document).ready(function () {
 
     function sincronizarCarritoNavbar() {
         $.ajax({
-            url: '/proyecto-casalai-ca/Modelo/Controlador/obtener_carrito_count.php',
+            url: '?pagina=long_poll_notificaciones&action=cart_count',
             method: 'GET',
             dataType: 'json',
             success: function (data) {

@@ -91,29 +91,12 @@ try {
     }
 
     if ($action === 'cart_count') {
-        [$database, $pdo] = $createDatabase('P');
         try {
-            $cartStatement = $pdo->prepare(
-                'SELECT id_carrito
-                 FROM tbl_carrito
-                 WHERE id_cliente = :usuario
-                 ORDER BY fecha_creacion DESC
-                 LIMIT 1'
-            );
-            $cartStatement->bindValue(':usuario', $usuarioId, PDO::PARAM_INT);
-            $cartStatement->execute();
-            $cartId = $cartStatement->fetchColumn();
-
+            $carritoObj = new \Usuario\ProyectoCasalaiCa\Modelo\Clases\Carrito();
+            $carritoCliente = $carritoObj->obtenerCarritoPorCliente($usuarioId);
             $count = 0;
-            if ($cartId !== false) {
-                $countStatement = $pdo->prepare(
-                    "SELECT COUNT(*)
-                     FROM tbl_carritodetalle
-                     WHERE id_carrito = :carrito AND estatus = 'pendiente'"
-                );
-                $countStatement->bindValue(':carrito', (int)$cartId, PDO::PARAM_INT);
-                $countStatement->execute();
-                $count = (int)$countStatement->fetchColumn();
+            if ($carritoCliente) {
+                $count = $carritoObj->obtenerUnidadesTotalesCarrito((int)$carritoCliente['id_carrito']);
             }
 
             $responseBody = [
@@ -121,9 +104,9 @@ try {
                 'tipo' => 'actualizar_carrito_count',
                 'count' => $count,
             ];
-        } finally {
-            $pdo = null;
-            $database->cerrar();
+        } catch (\Throwable $e) {
+            error_log('Error al consultar el conteo del carrito: ' . $e->getMessage());
+            $respond(['success' => false, 'error' => 'No se pudo consultar el carrito.'], 500);
         }
         $respond($responseBody);
     }

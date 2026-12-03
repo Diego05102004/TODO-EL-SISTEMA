@@ -7,7 +7,7 @@
 
     function parsearMonto(valor) {
         const normalizado = String(valor || '').trim();
-        if (!/^\d{1,9}(?:,\d{1,2})?$/.test(normalizado)) return NaN;
+        if (!/^\d{1,9}(?:[.,]\d{1,2})?$/.test(normalizado)) return NaN;
         return Number(normalizado.replace(',', '.'));
     }
 
@@ -23,6 +23,7 @@
         const botonRegistrar = document.getElementById('btn-registrar');
         const montoTotal = Number(form.dataset.montoTotal);
         const tasaDolar = Number(form.dataset.tasaDolar);
+        const toleranciaPagoCentimos = Math.max(1, Math.round(montoTotal * 100 * 0.01));
         let cuentas;
 
         try {
@@ -228,18 +229,20 @@
             document.getElementById('total-registrado').textContent = formatearMonto(total) + ' Bs';
             const restanteElemento = document.getElementById('restante-pagar');
             restanteElemento.textContent = formatearMonto(restante) + ' Bs';
-            restanteElemento.classList.toggle('success', diferenciaCentimos <= 1);
-            restanteElemento.classList.toggle('danger', diferenciaCentimos > 1);
+            const montoRequeridoCentimos = Math.round(montoTotal * 100) - toleranciaPagoCentimos;
+            const pagoCompleto = totalCentimos >= montoRequeridoCentimos;
+            restanteElemento.classList.toggle('success', pagoCompleto);
+            restanteElemento.classList.toggle('danger', !pagoCompleto);
             resumen.style.display = pagosContainer.children.length ? 'block' : 'none';
-            botonRegistrar.disabled = Math.abs(diferenciaCentimos) > 1 || totalCentimos <= 0;
+            botonRegistrar.disabled = !pagoCompleto || totalCentimos <= 0;
 
             if (mensajeValidacion && !mensajeValidacion.dataset.submitError) {
-                mensajeValidacion.classList.toggle('payment-success', diferenciaCentimos <= 1);
-                mensajeValidacion.textContent = Math.abs(diferenciaCentimos) <= 1
-                    ? 'Los montos coinciden con el total a pagar.'
-                    : diferenciaCentimos > 1
-                        ? 'Faltan ' + formatearMonto(restante) + ' Bs por registrar.'
-                        : 'Hay ' + formatearMonto(-diferenciaCentimos / 100) + ' Bs de más.';
+                mensajeValidacion.classList.toggle('payment-success', pagoCompleto);
+                mensajeValidacion.textContent = !pagoCompleto
+                    ? 'Faltan ' + formatearMonto(restante) + ' Bs por registrar.'
+                    : diferenciaCentimos < -toleranciaPagoCentimos
+                        ? 'El pago supera el total en ' + formatearMonto(-diferenciaCentimos / 100) + ' Bs.'
+                        : 'Los montos coinciden con el total a pagar.';
             }
         }
 
@@ -567,8 +570,8 @@
                 const valor = parsearMonto(bloque.querySelector('.monto-bs').value);
                 return suma + (Number.isFinite(valor) ? Math.round(valor * 100) : 0);
             }, 0);
-            if (Math.abs(totalCentimos - Math.round(montoTotal * 100)) > 1) {
-                errores.push('La suma de los pagos debe coincidir con el total a pagar.');
+            if (totalCentimos < Math.round(montoTotal * 100) - toleranciaPagoCentimos) {
+                errores.push('La suma de los pagos es inferior al total a pagar.');
             }
             if (bloques.some(function (bloque) {
                 return bloque.querySelector('.metodo-pago').value === 'Zelle';

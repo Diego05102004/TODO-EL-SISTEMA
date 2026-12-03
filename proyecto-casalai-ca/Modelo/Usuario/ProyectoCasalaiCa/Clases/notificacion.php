@@ -6,7 +6,7 @@ use Usuario\ProyectoCasalaiCa\Config\BD;
 
 class NotificacionModel extends BD {
     
-    const TIPOS_NOTIFICACION = ['pago', 'despacho', 'sistema', 'general', 'alerta'];
+    const TIPOS_NOTIFICACION = ['pago', 'factura', 'despacho', 'sistema', 'general', 'alerta'];
     const PRIORIDADES = ['baja', 'media', 'alta', 'urgente'];
     const ESTADOS_PAGO = ['procesado', 'pendiente', 'rechazado'];
     const ESTADOS_DESPACHO = ['enviado', 'preparado', 'cancelado'];
@@ -108,6 +108,236 @@ class NotificacionModel extends BD {
 
             return $stmt->execute();
         });
+    }
+
+    // Keep cross-schema notification writes inside the business transaction.
+    public function notificarPedidoCreadoEnConexion(PDO $pdo, $idFactura) {
+        $idFactura = filter_var($idFactura, FILTER_VALIDATE_INT);
+        if ($idFactura === false || $idFactura < 1) {
+            throw new \InvalidArgumentException('El ID del pedido no es válido.');
+        }
+
+        $stmt = $pdo->prepare("
+            SELECT
+                f.id_factura,
+                c.id_clientes,
+                c.nombre,
+                c.cedula,
+                ROUND(
+                    SUM(
+                        CASE
+                            WHEN df.precio_unitario IS NULL OR (df.id_combo IS NULL AND df.precio_unitario = 0)
+                                THEN p.precio
+                            ELSE df.precio_unitario
+                        END * df.cantidad
+                    )
+                    * (1 - (GREATEST(0, LEAST(100, COALESCE(f.descuento, 0))) / 100))
+                    * 1.16
+                    * COALESCE((
+                        SELECT CASE
+                            WHEN TIMESTAMPDIFF(SECOND, dc.fecha, NOW()) < 86400 THEN dc.precio
+                            ELSE 1
+                        END
+                        FROM dolar_cache dc
+                        ORDER BY dc.fecha DESC
+                        LIMIT 1
+                    ), 1),
+                    2
+                ) AS monto
+            FROM tbl_facturas f
+            INNER JOIN tbl_clientes c ON c.id_clientes = f.cliente
+            INNER JOIN tbl_factura_detalle df ON df.factura_id = f.id_factura
+            INNER JOIN tbl_productos p ON p.id_producto = df.id_producto
+            WHERE f.id_factura = :id_factura
+            GROUP BY f.id_factura, c.id_clientes, c.nombre, c.cedula, f.descuento
+        ");
+        $stmt->execute([':id_factura' => $idFactura]);
+        $pedido = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$pedido || trim((string)$pedido['nombre']) === '') {
+            throw new \RuntimeException('No se pudo determinar el cliente propietario del pedido.');
+        }
+        if (!is_numeric($pedido['monto'])) {
+            throw new \RuntimeException('No se pudo obtener el monto del pedido para la notificación.');
+        }
+
+        $idUsuarioCliente = $this->obtenerIdUsuarioClientePorCedula($pdo, $pedido['cedula']);
+        $nombreCliente = mb_substr(trim((string)$pedido['nombre']), 0, 80, 'UTF-8');
+        $montoFormato = number_format((float)$pedido['monto'], 2, '.', ',');
+        $mensaje = "Pedido #{$idFactura} creado por {$nombreCliente} (usuario #{$idUsuarioCliente}); monto {$montoFormato} Bs.; estado Borrador.";
+        $this->crearParaRol($pdo, 'Administrador', 'factura', 'Nuevo pedido creado', $mensaje, 'alta', $idFactura);
+        return true;
+    }
+
+    public function notificarPagoAsociadoEnConexion(PDO $pdo, $idFactura, $idPago) {
+        $idFactura = filter_var($idFactura, FILTER_VALIDATE_INT);
+        $idPago = filter_var($idPago, FILTER_VALIDATE_INT);
+        if ($idFactura === false || $idFactura < 1 || $idPago === false || $idPago < 1) {
+            throw new \InvalidArgumentException('La referencia del pedido o del pago no es válida.');
+        }
+
+        $stmt = $pdo->prepare("
+            SELECT dp.id_factura, dp.monto, dp.estatus, c.nombre, c.cedula
+            FROM tbl_detalles_pago dp
+            INNER JOIN tbl_facturas f ON f.id_factura = dp.id_factura
+            INNER JOIN tbl_clientes c ON c.id_clientes = f.cliente
+            WHERE dp.id_detalles = :id_pago
+            LIMIT 1
+        ");
+        $stmt->execute([':id_pago' => $idPago]);
+        $pago = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$pago || (int)$pago['id_factura'] !== $idFactura) {
+            throw new \RuntimeException('El pago no existe o no pertenece al pedido indicado.');
+        }
+        if (trim((string)$pago['nombre']) === '' ||
+            trim((string)$pago['estatus']) === '' ||
+            !is_numeric($pago['monto'])) {
+            throw new \RuntimeException('Faltan datos del pago para generar la notificación.');
+        }
+
+        $idUsuarioCliente = $this->obtenerIdUsuarioClientePorCedula($pdo, $pago['cedula']);
+        $nombreCliente = mb_substr(trim((string)$pago['nombre']), 0, 80, 'UTF-8');
+        $montoFormato = number_format((float)$pago['monto'], 2, '.', ',');
+        $estadoPago = trim((string)$pago['estatus']);
+        $mensaje = "Pago #{$idPago} asociado al pedido #{$idFactura} por {$nombreCliente} (usuario #{$idUsuarioCliente}); monto {$montoFormato} Bs.; estado {$estadoPago}.";
+        $this->crearParaRol($pdo, 'Administrador', 'pago', 'Pago pendiente de validación', $mensaje, 'alta', $idPago);
+        return true;
+    }
+
+    public function notificarResultadoPagoEnConexion(PDO $pdo, $idPago, $estadoAnterior) {
+        $idPago = filter_var($idPago, FILTER_VALIDATE_INT);
+        if ($idPago === false || $idPago < 1) {
+            throw new \InvalidArgumentException('El ID del pago no es válido.');
+        }
+
+        $stmt = $pdo->prepare("
+            SELECT dp.id_factura, dp.monto, dp.estatus, c.cedula
+            FROM tbl_detalles_pago dp
+            INNER JOIN tbl_facturas f ON f.id_factura = dp.id_factura
+            INNER JOIN tbl_clientes c ON c.id_clientes = f.cliente
+            WHERE dp.id_detalles = :id_pago
+            LIMIT 1
+        ");
+        $stmt->execute([':id_pago' => $idPago]);
+        $pago = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$pago || (int)$pago['id_factura'] < 1) {
+            throw new \RuntimeException('No se encontró el pedido asociado al pago.');
+        }
+
+        $idFactura = (int)$pago['id_factura'];
+        $estadoPago = trim((string)$pago['estatus']);
+        if ($estadoPago === '' || !is_numeric($pago['monto'])) {
+            throw new \RuntimeException('Faltan datos del resultado del pago para notificar al cliente.');
+        }
+        if ($estadoAnterior === $estadoPago) {
+            return true;
+        }
+
+        $montoFormato = number_format((float)$pago['monto'], 2, '.', ',');
+        $titulo = $estadoPago === 'Pago Procesado' ? 'Pago aprobado' : 'Resultado del pago actualizado';
+        $fechaCambio = (new \DateTimeImmutable())->format('Y-m-d H:i:s.u');
+        $estadoAnterior = $estadoAnterior === '' ? 'sin estado previo' : $estadoAnterior;
+        $mensaje = "Pago #{$idPago} del pedido #{$idFactura}; monto {$montoFormato} Bs.; estado de {$estadoAnterior} a {$estadoPago} ({$fechaCambio}).";
+        $idUsuarioCliente = $this->obtenerIdUsuarioClientePorCedula($pdo, $pago['cedula']);
+        $this->crearParaDestinatario($pdo, $idUsuarioCliente, 'pago', $titulo, $mensaje, 'alta', $idPago);
+        return true;
+    }
+
+    private function obtenerIdUsuarioClientePorCedula(PDO $pdo, $cedula) {
+        $cedulaNormalizada = preg_replace('/\D+/', '', (string)$cedula);
+        if ($cedulaNormalizada === '') {
+            throw new \RuntimeException('La cédula del propietario del pedido no es válida.');
+        }
+
+        $stmt = $pdo->query("
+            SELECT u.id_usuario, u.cedula
+            FROM casalai_seguridad.tbl_usuarios u
+            INNER JOIN casalai_seguridad.tbl_rol r ON r.id_rol = u.id_rol
+            WHERE LOWER(TRIM(r.nombre_rol)) = 'cliente'
+                AND u.estatus = 'habilitado'
+        ");
+        $coincidencias = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $usuario) {
+            $cedulaUsuario = preg_replace('/\D+/', '', (string)$usuario['cedula']);
+            if ($cedulaUsuario !== '' && hash_equals($cedulaNormalizada, $cedulaUsuario)) {
+                $coincidencias[] = (int)$usuario['id_usuario'];
+            }
+        }
+
+        if (count($coincidencias) !== 1) {
+            throw new \RuntimeException(
+                count($coincidencias) === 0
+                    ? 'No se encontró una cuenta Cliente habilitada para el propietario del pedido.'
+                    : 'La cédula del propietario está asociada a más de una cuenta Cliente.'
+            );
+        }
+
+        return $coincidencias[0];
+    }
+
+    private function crearParaRol(PDO $pdo, $nombreRol, $tipo, $titulo, $mensaje, $prioridad, $idReferencia) {
+        $stmt = $pdo->prepare("
+            SELECT DISTINCT u.id_usuario
+            FROM casalai_seguridad.tbl_usuarios u
+            INNER JOIN casalai_seguridad.tbl_rol r ON r.id_rol = u.id_rol
+            WHERE LOWER(TRIM(r.nombre_rol)) = LOWER(TRIM(:nombre_rol))
+                AND u.estatus = 'habilitado'
+        ");
+        $stmt->execute([':nombre_rol' => $nombreRol]);
+        $usuarios = $stmt->fetchAll(PDO::FETCH_COLUMN);
+        if (!$usuarios) {
+            throw new \RuntimeException("No hay usuarios habilitados con el rol {$nombreRol}.");
+        }
+
+        foreach ($usuarios as $idUsuario) {
+            $this->crearParaDestinatario(
+                $pdo,
+                (int)$idUsuario,
+                $tipo,
+                $titulo,
+                $mensaje,
+                $prioridad,
+                $idReferencia
+            );
+        }
+    }
+
+    private function crearParaDestinatario(PDO $pdo, $idUsuario, $tipo, $titulo, $mensaje, $prioridad, $idReferencia) {
+        if (!in_array($tipo, self::TIPOS_NOTIFICACION, true) ||
+            !in_array($prioridad, self::PRIORIDADES, true) ||
+            mb_strlen($titulo, 'UTF-8') > 100 ||
+            mb_strlen($mensaje, 'UTF-8') > 255) {
+            throw new \RuntimeException('Los datos de la notificación no cumplen el esquema de la base de datos.');
+        }
+
+        $stmt = $pdo->prepare("
+            INSERT INTO casalai_seguridad.tbl_notificaciones
+                (id_usuario, tipo, titulo, mensaje, id_referencia, prioridad)
+            SELECT
+                :id_usuario_insert, :tipo_insert, :titulo_insert, :mensaje_insert,
+                :id_referencia_insert, :prioridad_insert
+            WHERE NOT EXISTS (
+                SELECT 1
+                FROM casalai_seguridad.tbl_notificaciones n
+                WHERE n.id_usuario = :id_usuario_existing
+                    AND n.tipo = :tipo_existing
+                    AND n.titulo = :titulo_existing
+                    AND n.mensaje = :mensaje_existing
+                    AND n.id_referencia <=> :id_referencia_existing
+            )
+        ");
+        $stmt->execute([
+            ':id_usuario_insert' => $idUsuario,
+            ':tipo_insert' => $tipo,
+            ':titulo_insert' => $titulo,
+            ':mensaje_insert' => $mensaje,
+            ':id_referencia_insert' => $idReferencia,
+            ':prioridad_insert' => $prioridad,
+            ':id_usuario_existing' => $idUsuario,
+            ':tipo_existing' => $tipo,
+            ':titulo_existing' => $titulo,
+            ':mensaje_existing' => $mensaje,
+            ':id_referencia_existing' => $idReferencia
+        ]);
     }
 
     public function notificarPago($id_usuario, $id_pago, $estado) {

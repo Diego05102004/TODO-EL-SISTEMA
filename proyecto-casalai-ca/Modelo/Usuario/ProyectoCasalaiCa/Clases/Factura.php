@@ -373,6 +373,7 @@ class Factura extends BD
             if ($idFactura <= 0) {
                 throw new PDOException('No se pudo crear la factura.');
             }
+            $this->id = $idFactura;
 
             $stmtUpdateComboPrice = $pdo->prepare("UPDATE tbl_combo_detalle
                 SET precio_unitario = :precio_unitario
@@ -415,6 +416,8 @@ class Factura extends BD
 
             $stmtEmptyCart = $pdo->prepare("DELETE FROM tbl_carritodetalle WHERE id_carrito = ?");
             $stmtEmptyCart->execute([$idCarrito]);
+
+            (new NotificacionModel())->notificarPedidoCreadoEnConexion($pdo, $idFactura);
 
             return true;
         });

@@ -120,13 +120,19 @@ ob_start();
                                 <tr>
                                     <td><?= htmlspecialchars($modulo['nombre_modulo'] ?? '') ?></td>
                                     <?php foreach ($acciones as $accion): ?>
+                                        <?php
+                                        $accionesSoportadas = $accionesSoportadasPorModulo[(int)($modulo['id_modulo'] ?? 0)] ?? [];
+                                        $accionSoportada = in_array($accion, $accionesSoportadas, true);
+                                        ?>
                                         <td>
                                             <input type="checkbox" 
                                                     class="permiso-checkbox"
                                                     data-rol="<?= $rol['id_rol'] ?>"
                                                     data-modulo="<?= $modulo['id_modulo'] ?? '' ?>"
                                                     data-accion="<?= $accion ?>"
-                                                    <?= $puedeModificarPermisos ? '' : 'disabled' ?>
+                                                    data-soportado="<?= $accionSoportada ? '1' : '0' ?>"
+                                                    title="<?= $accionSoportada ? '' : 'Esta acción no aplica a este módulo' ?>"
+                                                    <?= $puedeModificarPermisos && $accionSoportada ? '' : 'disabled' ?>
                                                     <?= isset($permisosUsuario[$rol['id_rol']][$modulo['id_modulo'] ?? []][$accion]) && $permisosUsuario[$rol['id_rol']][$modulo['id_modulo'] ?? []][$accion] ? 'checked' : '' ?>>
                                         </td>
                                     <?php endforeach; ?>
@@ -311,10 +317,11 @@ ob_start();
 
     function checksConfigurables(fila) {
         const chkIngresar = checkIngresar(fila);
+        const soportados = checksOtros(fila).filter(cb => cb.dataset.soportado === '1');
         if (chkIngresar && !chkIngresar.checked) {
-            return checksOtros(fila).filter(cb => cb.dataset.accion === 'generar reporte');
+            return soportados.filter(cb => cb.dataset.accion === 'generar reporte');
         }
-        return checksOtros(fila);
+        return soportados;
     }
 
     function checkTodos(fila) {
@@ -336,7 +343,12 @@ ob_start();
 
         const habilitado = chkIngresar.checked;
         checksOtros(fila).forEach(cb => {
+            const esSoportado = cb.dataset.soportado === '1';
             const esPermisoReporte = cb.dataset.accion === 'generar reporte';
+            if (!esSoportado) {
+                cb.disabled = true;
+                return;
+            }
             if (!habilitado && !esPermisoReporte) cb.checked = false;
             cb.disabled = !puedeModificarActual || (!habilitado && !esPermisoReporte);
         });
@@ -520,16 +532,12 @@ ob_start();
         const params = new URLSearchParams();
         params.append('guardarPermisos', '1');
 
-        let total = 0;
         document.querySelectorAll('.permiso-checkbox').forEach(cb => {
-            // Solo se envían los marcados y habilitados (sin "ingresar" el resto va deshabilitado)
-            if (cb.checked && !cb.disabled) {
-                params.append(
-                    'permisos[' + cb.dataset.rol + '][' + cb.dataset.modulo + '][' + cb.dataset.accion + ']',
-                    'on'
-                );
-                total++;
-            }
+            if (cb.dataset.soportado !== '1') return;
+            params.append(
+                'permisos[' + cb.dataset.rol + '][' + cb.dataset.modulo + '][' + cb.dataset.accion + ']',
+                cb.checked ? 'on' : 'off'
+            );
         });
 
         const confirm = await Swal.fire({

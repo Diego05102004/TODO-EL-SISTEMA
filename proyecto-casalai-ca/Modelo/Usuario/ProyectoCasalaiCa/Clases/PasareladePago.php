@@ -37,7 +37,14 @@ class PasareladePago extends Factura {
     const MIN_MONTO = 0.01;
     const TIPOS_VALIDOS = ['Transferencia', 'Deposito', 'Efectivo', 'Tarjeta', 'Cheque', 'Otro'];
     const ESTADOS_VALIDOS = ['Pendiente', 'En Proceso', 'Pago Procesado', 'Anulado'];
-    const ESTADOS_VALIDOS_CAMBIO = ['Pendiente', 'En Proceso', 'Pago Procesado', 'Anulado'];
+    const ESTADOS_VALIDOS_CAMBIO = [
+        'Pendiente',
+        'En Proceso',
+        'Pago Procesado',
+        'Pago Incompleto',
+        'Pago No Encontrado',
+        'Anulado'
+    ];
     const EXTENSIONES_COMPROBANTE = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf'];
 
     private $encryption;
@@ -506,8 +513,11 @@ class PasareladePago extends Factura {
                 ]);
 
                 if (!$resultado) {
-                    error_log("Error en INSERT: " . json_encode($stmt->errorInfo()));
-                    return false;
+                    throw new RuntimeException('No se pudo registrar el pago.');
+                }
+                $this->id_detalles = (int)$pdo->lastInsertId();
+                if ($this->id_detalles <= 0) {
+                    throw new RuntimeException('No se pudo obtener el identificador del pago registrado.');
                 }
 
                 error_log("INSERT exitoso, actualizando factura");
@@ -520,14 +530,20 @@ class PasareladePago extends Factura {
                 $updateResultado = $updateStmt->execute([$this->factura]);
 
                 if (!$updateResultado) {
-                    error_log("Error en UPDATE factura: " . json_encode($updateStmt->errorInfo()));
+                    throw new RuntimeException('No se pudo actualizar el estado del pedido asociado al pago.');
                 }
+
+                (new NotificacionModel())->notificarPagoAsociadoEnConexion(
+                    $pdo,
+                    (int)$this->factura,
+                    $this->id_detalles
+                );
 
                 return true;
             } catch (PDOException $e) {
                 error_log("Error en pagoIngresar: " . $e->getMessage());
                 error_log("Código SQLSTATE: " . $e->getCode());
-                return false;
+                throw $e;
             } 
         });
     }
@@ -712,7 +728,27 @@ class PasareladePago extends Factura {
     }
 
     private function pagoProcesar() {
-        return $this->ejecutarConConexionSegura(function($pdo) {
+        $resultado = $this->ejecutarConConexionSegura(function($pdo) {
+            $pagoStmt = $pdo->prepare("
+                SELECT id_factura, estatus
+                FROM tbl_detalles_pago
+                WHERE id_detalles = :id_detalles
+                LIMIT 1
+                FOR UPDATE
+            ");
+            $pagoStmt->execute([':id_detalles' => $this->id_detalles]);
+            $pago = $pagoStmt->fetch(PDO::FETCH_ASSOC);
+            if (!$pago) {
+                throw new RuntimeException('No se encontró el pago que se intenta procesar.');
+            }
+
+            $idFacturaReal = (int)$pago['id_factura'];
+            if ($this->factura !== null && (int)$this->factura !== $idFacturaReal) {
+                throw new RuntimeException('El pago no pertenece al pedido indicado.');
+            }
+            $this->factura = $idFacturaReal;
+            $estadoAnterior = trim((string)($pago['estatus'] ?? ''));
+
             $sql = "UPDATE `tbl_detalles_pago` 
                     SET `estatus` = :estatus
                     WHERE id_detalles = :id_detalles";
@@ -724,28 +760,42 @@ class PasareladePago extends Factura {
             error_log("pagoProcesar - Actualizando estatus pago {$this->id_detalles} a '{$this->estatus}': " . ($resultado ? 'EXITO' : 'FALLO'));
 
             if ($resultado) {
-                error_log("pagoProcesar - Llamando a facturaProcesar para factura {$this->factura}");
-                $this->facturaProcesar($this->factura, $this->estatus);
-                
-                error_log("pagoProcesar - Verificando si estatus es 'Pago Procesado': actual='{$this->estatus}'");
-                if ($this->estatus === 'Pago Procesado') {
-                    try {
-                        error_log("pagoProcesar - Creando orden de despacho para factura {$this->factura}");
-                        $ordenDespacho = new OrdenDespacho();
-                        $resultadoOrden = $ordenDespacho->crearPorFactura($this->factura);
-                        error_log("pagoProcesar - Resultado crearPorFactura: " . json_encode($resultadoOrden));
-                    } catch (Exception $e) {
-                        error_log('Error creando orden de despacho: ' . $e->getMessage());
-                        error_log('Stack trace: ' . $e->getTraceAsString());
-                    }
-                } else {
-                    error_log("pagoProcesar - Estatus no es 'Pago Procesado', no se crea orden de despacho");
+                $facturaStmt = $pdo->prepare("
+                    UPDATE tbl_facturas
+                    SET estatus = :estatus
+                    WHERE id_factura = :id_factura
+                ");
+                if (!$facturaStmt->execute([
+                    ':estatus' => $this->estatus,
+                    ':id_factura' => $this->factura
+                ])) {
+                    throw new RuntimeException('No se pudo sincronizar el estado del pedido con el pago.');
                 }
+
+                (new NotificacionModel())->notificarResultadoPagoEnConexion(
+                    $pdo,
+                    $this->id_detalles,
+                    $estadoAnterior
+                );
             } else {
                 error_log("pagoProcesar - No se actualizó el estatus del pago, no se continúa el proceso");
             }
             return $resultado;
         });
+
+        if ($resultado && $this->estatus === 'Pago Procesado') {
+            try {
+                error_log("pagoProcesar - Creando orden de despacho para factura {$this->factura}");
+                $ordenDespacho = new OrdenDespacho();
+                $resultadoOrden = $ordenDespacho->crearPorFactura($this->factura);
+                error_log("pagoProcesar - Resultado crearPorFactura: " . json_encode($resultadoOrden));
+            } catch (Exception $e) {
+                error_log('Error creando orden de despacho: ' . $e->getMessage());
+                error_log('Stack trace: ' . $e->getTraceAsString());
+            }
+        }
+
+        return $resultado;
     }
 
     public function cambiarEstatus($nuevoEstatus) {
@@ -780,7 +830,8 @@ class PasareladePago extends Factura {
                     dp.comprobante,
                     dp.referencia,
                     dp.fecha,
-                    dp.estatus
+                    dp.estatus,
+                    dp.monto
                 FROM tbl_detalles_pago dp
                 INNER JOIN tbl_cuentas c ON dp.id_cuenta = c.id_cuenta
                 WHERE dp.id_detalles = :id";

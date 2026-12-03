@@ -140,6 +140,18 @@ class Carrito extends BD{
         });
     }
 
+    public function obtenerUnidadesTotalesCarrito($id_carrito) {
+        return $this->ejecutarConConexionSegura(function($pdo) use ($id_carrito) {
+            $sql = "SELECT COALESCE(SUM(cantidad), 0)
+                    FROM tbl_carritodetalle
+                    WHERE id_carrito = :id_carrito";
+            $stmt = $pdo->prepare($sql);
+            $stmt->bindParam(':id_carrito', $id_carrito);
+            $stmt->execute();
+            return (int)$stmt->fetchColumn();
+        });
+    }
+
     public function obtenerProductosDelCarrito($id_carrito) {
         return $this->o_productosCarrito($id_carrito);
     }

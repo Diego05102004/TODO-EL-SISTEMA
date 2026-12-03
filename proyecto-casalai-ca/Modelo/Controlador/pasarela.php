@@ -5,9 +5,7 @@ use Usuario\ProyectoCasalaiCa\Modelo\Clases\Cuentabanco;
 use Usuario\ProyectoCasalaiCa\Modelo\Clases\Bitacora;
 use Usuario\ProyectoCasalaiCa\Modelo\Clases\Permisos;
 use Usuario\ProyectoCasalaiCa\Modelo\Clases\DolarService;
-use Usuario\ProyectoCasalaiCa\Modelo\Clases\NotificacionModel;
 use Usuario\ProyectoCasalaiCa\Modelo\Clases\OrdenDespacho;
-use Usuario\ProyectoCasalaiCa\Config\BD;
 
 define('MODULO_PASARELA_PAGOS', "Pagos"); // Define el ID
 $bitacoraModel = new Bitacora();
@@ -100,20 +98,51 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             }
             break;
         case 'modificar_estado':
-            $id = $_POST['id_detalles'];
-            $nuevoEstatus = $_POST['estatus'];
-            $factura = $_POST['id_factura'];
+            $id = $_POST['id_detalles'] ?? null;
+            $nuevoEstatus = $_POST['estatus'] ?? null;
+            $erroresEstatus = $pasarela->validarCambiarEstatus([
+                'id_detalles' => $id,
+                'estatus' => $nuevoEstatus
+            ]);
+            if ($erroresEstatus) {
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'Datos inválidos para cambiar el estado del pago.',
+                    'errors' => $erroresEstatus
+                ]);
+                exit;
+            }
+
             $pasarela->setIdDetalles($id);
             $pasarela->setEstatus($nuevoEstatus);
-            $pasarela->setFactura($factura);
-            if ($pasarela->pasarelaTransaccion('Procesar')) {
+            try {
+                $resultadoEstatus = $pasarela->pasarelaTransaccion('Procesar');
+            } catch (RuntimeException $exception) {
+                error_log('No se pudo procesar el pago #' . $id . ': ' . $exception->getMessage());
+                http_response_code(500);
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'No fue posible actualizar el pago, el pedido y su notificación.'
+                ]);
+                exit;
+            }
+
+            if ($resultadoEstatus) {
                 $pagoActualizado = $pasarela->obtenerPagoPorId($id);
-                $bitacoraModel->registrarBitacora($_SESSION['id_usuario'], MODULO_PASARELA_PAGOS, 'MODIFICAR', 'Se cambio el estatus del pago de la referencia bancaria: ' . $pagoActualizado['referencia'] . ' a ' . $nuevoEstatus, 'Alta');
-                echo json_encode(['status' => 'success', 'pago' => $pagoActualizado]);
-                $bd_seguridad = new BD('S');
-                $pdo_seguridad = $bd_seguridad->getConexion();
-                $notificacionesModel = new NotificacionModel($pdo_seguridad);
-                $notificacionesModel->crear($_SESSION['id_usuario'], 'pago', 'Estatus de pago actualizado', "El estatus del pago con referencia " . $pagoActualizado['referencia'] . " ha sido cambiado a " . $nuevoEstatus . " por el usuario " . $_SESSION['name'], null, 'media', MODULO_PASARELA_PAGOS, 'modificar_estado');
+                $referenciaPago = $pagoActualizado['referencia'] ?? ('ID ' . $id);
+                $bitacoraModel->registrarBitacora(
+                    $_SESSION['id_usuario'],
+                    MODULO_PASARELA_PAGOS,
+                    'MODIFICAR',
+                    'Se cambió el estado del pago de la referencia bancaria: ' . $referenciaPago . ' a ' . $nuevoEstatus,
+                    'Alta'
+                );
+
+                echo json_encode([
+                    'status' => 'success',
+                    'message' => 'El estado del pago se actualizó correctamente.',
+                    'pago' => $pagoActualizado
+                ]);
             } else {
                 echo json_encode(['status' => 'error', 'message' => 'Error al cambiar el estatus']);
             }

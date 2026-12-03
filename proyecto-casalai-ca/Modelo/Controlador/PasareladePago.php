@@ -1,10 +1,8 @@
 <?php 
 ob_start();
-use Usuario\ProyectoCasalaiCa\Config\BD;
 use Usuario\ProyectoCasalaiCa\Modelo\Clases\PasareladePago;
 use Usuario\ProyectoCasalaiCa\Modelo\Clases\Bitacora;
 use Usuario\ProyectoCasalaiCa\Modelo\Clases\DolarService;
-use Usuario\ProyectoCasalaiCa\Modelo\Clases\NotificacionModel;
 use Usuario\ProyectoCasalaiCa\Modelo\Clases\Factura;
 use Usuario\ProyectoCasalaiCa\Modelo\Clases\Cuentabanco;
 
@@ -130,6 +128,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['accion'])) {
             }
 
             foreach ($pagos as $index => $pagoData) {
+                $comprobanteRuta = null;
                 try {
                     $pasarela = new PasareladePago();
                     $pasarela->setCuenta($pagoData['cuenta']);
@@ -194,13 +193,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['accion'])) {
                             $errores[] = "Error al subir el comprobante para la referencia {$pagoData['referencia']}";
                             continue;
                         }
+                        $comprobanteRuta = $destino;
 
                         $pasarela->setComprobante($comprobanteNombre);
                     }
-
-
                     // Guardar pago
                     if ($pasarela->pasarelaTransaccion('Ingresar')) {
+                        $comprobanteRuta = null;
                         if (!defined('SKIP_SIDE_EFFECTS')) {
                             $bitacoraModel = new Bitacora();
                             $bitacoraModel->registrarBitacora(
@@ -211,26 +210,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['accion'])) {
                                 'Alta'
                             );
                         }
-                        // Crear notificación
-                        $bd_seguridad = new BD('S');
-                        $pdo_seguridad = $bd_seguridad->getConexion();
-                        $notificacionModel = new NotificacionModel($pdo_seguridad);
-                        $notificacionModel->crear(
-                            $_SESSION['id_usuario'],
-                            'pago',
-                            'Nuevo pago incluido',
-                            "Se ha incluido un nuevo pago con referencia " . $pagoData['referencia'] . " por el usuario " . $_SESSION['name'],
-                            null,
-                            'alta',
-                            MODULO_PASARELA_PAGOS,
-                            'ingresar'
-                        );
                         $resultados[] = [
                             'status' => 'success',
+                            'id_pago' => (int)$pasarela->getIdDetalles(),
+                            'id_factura' => (int)$id_factura,
                             'referencia' => $pagoData['referencia'],
                             'comprobante' => $comprobanteNombre
                         ];
                     } else {
+                        if ($comprobanteRuta !== null && is_file($comprobanteRuta) && !unlink($comprobanteRuta)) {
+                            error_log('No se pudo eliminar el comprobante sin pago asociado: ' . $comprobanteRuta);
+                        }
                         $errores[] = "Error al ingresar el pago con referencia {$pagoData['referencia']}: fallo en pasarelaTransaccion('Ingresar')";
                         error_log("Error detallado pagoIngresar - Referencia: {$pagoData['referencia']}, Datos: " . json_encode([
                             'cuenta' => $pagoData['cuenta'],
@@ -241,6 +231,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['accion'])) {
                         ]));
                     }
                 } catch (Exception $e) {
+                    if ($comprobanteRuta !== null && is_file($comprobanteRuta) && !unlink($comprobanteRuta)) {
+                        error_log('No se pudo eliminar el comprobante sin pago asociado: ' . $comprobanteRuta);
+                    }
                     $errores[] = "Error procesando pago {$index}: " . $e->getMessage();
                 }
             }
@@ -296,19 +289,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['accion'])) {
             }
 
             $pasarela->setIdDetalles($id_detalles);
-            
-            if ($pasarela->cambiarEstatus($nuevo_estatus)) {
+            $pasarela->setEstatus($nuevo_estatus);
+
+            try {
+                $resultadoEstatus = $pasarela->pasarelaTransaccion('Procesar');
+            } catch (RuntimeException $exception) {
+                error_log('No se pudo procesar el pago #' . $id_detalles . ': ' . $exception->getMessage());
+                http_response_code(500);
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'No fue posible actualizar el pago, el pedido y su notificación.'
+                ]);
+                exit;
+            }
+
+            if ($resultadoEstatus) {
+                $pagoActualizado = $pasarela->obtenerPagoPorId($id_detalles);
                 if (!defined('SKIP_SIDE_EFFECTS')) {
                     $bitacoraModel = new Bitacora();
+                    $referenciaPago = $pagoActualizado['referencia'] ?? ('ID ' . $id_detalles);
                     $bitacoraModel->registrarBitacora(
                         $_SESSION['id_usuario'],
                         MODULO_PASARELA_PAGOS,
                         'MODIFICAR',
-                        'Se cambio el estatus del pago ' . $id_detalles . ' a ' . $nuevo_estatus,
+                        'Se cambió el estatus del pago ' . $referenciaPago . ' a ' . $nuevo_estatus,
                         'Alta'
                     );
                 }
-                echo json_encode(['status' => 'success', 'message' => 'Estatus cambiado correctamente']);
+                echo json_encode([
+                    'status' => 'success',
+                    'message' => 'Estatus cambiado correctamente.',
+                    'pago' => $pagoActualizado
+                ]);
             } else {
                 echo json_encode(['status' => 'error', 'message' => 'Error al cambiar el estatus']);
             }

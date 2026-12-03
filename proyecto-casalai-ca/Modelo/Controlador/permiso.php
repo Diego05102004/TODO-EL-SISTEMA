@@ -69,6 +69,11 @@ $permisosUsuario = !$esGuardarPermisos && $puedeConsultarPermisos
     : [];
 
 $acciones = ['ingresar','consultar', 'incluir', 'modificar', 'eliminar', 'generar reporte'];
+$accionesSoportadasPorModulo = [];
+foreach ($modulosParaGuardar as $modulo) {
+    $accionesSoportadasPorModulo[(int)$modulo['id_modulo']] =
+        $permisos->getAccionesSoportadasPorModulo($modulo['nombre_modulo'] ?? '');
+}
 
 // Roles que no pueden editarse desde esta vista (protección anti-tamper).
 // Sus permisos nunca se envían ni se modifican: el SP solo borra/reinserta
@@ -80,6 +85,14 @@ $rolesEditables = array_values(array_filter($roles, function ($rol) use ($rolesE
 $idsRolesEditables = array_map(function ($rol) { return (int)$rol['id_rol']; }, $rolesEditables);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['guardarPermisos'])) {
+    if (!$puedeModificarPermisos) {
+        if ($esAjax) {
+            permiso_responder(['success' => false, 'error' => 'No tienes permiso para modificar la matriz de permisos.'], 403, true);
+        }
+        header('Location: ?pagina=acceso-denegado', true, 302);
+        exit;
+    }
+
     // Descartar cualquier permiso enviado para roles no editables
     $permisosForm = $_POST['permisos'] ?? [];
     if (is_array($permisosForm)) {
@@ -119,12 +132,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['guardarPermisos'])) {
                 $permisosForm[$idRol] = [];
             }
 
-            unset($permisosForm[$idRol][$moduloRespaldoId]);
-            foreach ($acciones as $accion) {
-                $permisosForm[$idRol][$moduloRespaldoId][$accion] =
-                    (($permisosActuales[$idRol][$moduloRespaldoId][$accion] ?? false) === true)
-                    ? 'on'
-                    : 'off';
+            foreach ($modulosParaGuardar as $modulo) {
+                $idModulo = (int)($modulo['id_modulo'] ?? 0);
+                $esRespaldo = $idModulo === $moduloRespaldoId;
+                $accionesSoportadas = $accionesSoportadasPorModulo[$idModulo] ?? [];
+                foreach ($acciones as $accion) {
+                    if ($esRespaldo || !in_array($accion, $accionesSoportadas, true)) {
+                        $permisosForm[$idRol][$idModulo][$accion] =
+                            (($permisosActuales[$idRol][$idModulo][$accion] ?? false) === true)
+                            ? 'on'
+                            : 'off';
+                        continue;
+                    }
+
+                    $permisosForm[$idRol][$idModulo][$accion] =
+                        (($permisosForm[$idRol][$idModulo][$accion] ?? null) === 'on')
+                        ? 'on'
+                        : 'off';
+                }
             }
         }
 

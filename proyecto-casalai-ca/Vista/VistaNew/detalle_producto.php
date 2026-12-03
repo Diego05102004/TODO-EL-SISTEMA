@@ -7,9 +7,13 @@ $usaLayoutDashboard = isset($_SESSION['nombre_rol']) && !empty($_SESSION['nombre
 if ($usaLayoutDashboard) {
     $pagina_actual = 'catalogo';
     $titulo_pagina = 'Detalle de Producto';
-    $carrito_count = count($resumenCarrito['productos'] ?? []);
+    $carrito_count = 0;
+    foreach (($resumenCarrito['productos'] ?? []) as $itemCarrito) {
+        $carrito_count += (int)($itemCarrito['cantidad'] ?? 0);
+    }
     foreach (($resumenCarrito['combos'] ?? []) as $comboCarrito) {
-        $carrito_count += count($comboCarrito['componentes'] ?? []);
+        $carrito_count += (int)($comboCarrito['cantidad'] ?? 0)
+            * array_sum(array_map('intval', $comboCarrito['componentes'] ?? []));
     }
     ob_start();
 }
@@ -176,8 +180,8 @@ if ($usaLayoutDashboard) {
 <script src="assets/public/bootstrap/js/bootstrap.bundle.min.js"></script>
 <?php endif; ?>
 <script>window.usuarioNoLogueado = <?= json_encode(!isset($_SESSION['id_usuario'])) ?>;</script>
-<script src="assets/javascript/catalogo.js"></script>
-<script src="assets/javascript/storefront.js"></script>
+<script src="assets/javascript/catalogo.js?v=<?php echo filemtime(__DIR__ . '/../../assets/javascript/catalogo.js'); ?>"></script>
+<script src="assets/javascript/storefront.js?v=<?php echo filemtime(__DIR__ . '/../../assets/javascript/storefront.js'); ?>"></script>
 <?php if (!$usaLayoutDashboard): ?>
 <?php include __DIR__ . '/../footer.php'; ?>
 
