@@ -1179,7 +1179,7 @@ class Productos extends BD{
             $placeholders = str_repeat('?,', count($comboIds) - 1) . '?';
             
             $sqlDetalles = "SELECT cd.id_combo, cd.id_producto, cd.cantidad,
-                                   p.nombre_producto, p.precio, p.stock, p.imagen,
+                                   p.nombre_producto, p.precio, p.stock, p.imagen, p.estado AS estado_producto,
                                    m.nombre_marca as marca, p.descripcion_producto as descripcion,
                                    c.descuento
                             FROM tbl_combo_detalle cd
@@ -1187,7 +1187,7 @@ class Productos extends BD{
                             INNER JOIN tbl_productos p ON cd.id_producto = p.id_producto
                             INNER JOIN tbl_modelos mo ON p.id_modelo = mo.id_modelo
                             INNER JOIN tbl_marcas m ON mo.id_marca = m.id_marca
-                            WHERE cd.id_combo IN ($placeholders) AND p.estado = 'habilitado'";
+                            WHERE cd.id_combo IN ($placeholders)";
             $stmtDetalles = $pdo->prepare($sqlDetalles);
             $stmtDetalles->execute($comboIds);
             $detalles = $stmtDetalles->fetchAll(PDO::FETCH_ASSOC);
@@ -1421,15 +1421,20 @@ class Productos extends BD{
         });
     }
 
-    public function agregarComboAlCarrito($id_cliente, $id_combo) {
-        return $this->a_agregarComboAlCarrito($id_cliente, $id_combo);
+    public function agregarComboAlCarrito($id_cliente, $id_combo, $cantidadCombos = 1) {
+        $cantidadCombos = filter_var($cantidadCombos, FILTER_VALIDATE_INT);
+        if ($cantidadCombos === false || $cantidadCombos < 1 || $cantidadCombos > 999) {
+            throw new \InvalidArgumentException('La cantidad del combo debe estar entre 1 y 999.');
+        }
+
+        return $this->a_agregarComboAlCarrito($id_cliente, $id_combo, $cantidadCombos);
     }
-    private function a_agregarComboAlCarrito($id_cliente, $id_combo) {
-        return $this->ejecutarConConexionSegura(function($pdo) use ($id_cliente, $id_combo) {
+    private function a_agregarComboAlCarrito($id_cliente, $id_combo, $cantidadCombos) {
+        return $this->ejecutarConConexionSegura(function($pdo) use ($id_cliente, $id_combo, $cantidadCombos) {
             $pdo->beginTransaction();
             try {
                 $stmtCombo = $pdo->prepare("SELECT descuento FROM tbl_combo
-                    WHERE id_combo = :id_combo AND activo = 1");
+                    WHERE id_combo = :id_combo AND activo = 1 FOR UPDATE");
                 $stmtCombo->execute([':id_combo' => (int)$id_combo]);
                 $combo = $stmtCombo->fetch(PDO::FETCH_ASSOC);
                 if (!$combo) {
@@ -1437,18 +1442,31 @@ class Productos extends BD{
                 }
 
                 $stmtItems = $pdo->prepare("SELECT cd.id_producto, cd.cantidad, p.precio, p.stock,
-                        p.nombre_producto
+                        p.nombre_producto, p.estado AS estado_producto
                     FROM tbl_combo_detalle cd
                     INNER JOIN tbl_productos p ON p.id_producto = cd.id_producto
-                    WHERE cd.id_combo = :id_combo AND p.estado = 'habilitado'");
+                    WHERE cd.id_combo = :id_combo
+                    ORDER BY cd.id_producto FOR UPDATE");
                 $stmtItems->execute([':id_combo' => (int)$id_combo]);
                 $items = $stmtItems->fetchAll(PDO::FETCH_ASSOC);
                 if (!$items) {
                     throw new PDOException('El combo no contiene productos válidos');
                 }
+                $itemsPorProducto = [];
+                foreach ($items as $item) {
+                    $idProducto = (int)$item['id_producto'];
+                    $cantidadComponente = (int)$item['cantidad'];
+                    if ($idProducto <= 0 || $cantidadComponente <= 0 || isset($itemsPorProducto[$idProducto])) {
+                        throw new PDOException('La composición del combo no es válida');
+                    }
+                    if ($item['estado_producto'] !== 'habilitado') {
+                        throw new PDOException("El producto {$item['nombre_producto']} del combo no está disponible");
+                    }
+                    $itemsPorProducto[$idProducto] = $item;
+                }
 
                 $stmtCart = $pdo->prepare("SELECT id_carrito FROM tbl_carrito
-                    WHERE id_cliente = :id_cliente ORDER BY fecha_creacion DESC LIMIT 1");
+                    WHERE id_cliente = :id_cliente ORDER BY fecha_creacion DESC LIMIT 1 FOR UPDATE");
                 $stmtCart->execute([':id_cliente' => (int)$id_cliente]);
                 $cart = $stmtCart->fetch(PDO::FETCH_ASSOC);
                 if ($cart) {
@@ -1459,12 +1477,41 @@ class Productos extends BD{
                     $idCarrito = (int)$pdo->lastInsertId();
                 }
 
+                $stmtExistingCombo = $pdo->prepare("SELECT id_carrito_detalle, id_producto, cantidad
+                    FROM tbl_carritodetalle
+                    WHERE id_carrito = :id_carrito AND id_combo = :id_combo
+                    ORDER BY id_producto FOR UPDATE");
+                $stmtExistingCombo->execute([
+                    ':id_carrito' => $idCarrito,
+                    ':id_combo' => (int)$id_combo
+                ]);
+                $existingRows = $stmtExistingCombo->fetchAll(PDO::FETCH_ASSOC);
+                $existingByProduct = [];
+                $unidadesActuales = null;
+                foreach ($existingRows as $existingRow) {
+                    $idProducto = (int)$existingRow['id_producto'];
+                    if (!isset($itemsPorProducto[$idProducto]) || isset($existingByProduct[$idProducto])) {
+                        throw new PDOException('La composición del combo en el carrito no coincide con la actual');
+                    }
+                    $cantidadComponente = (int)$itemsPorProducto[$idProducto]['cantidad'];
+                    $cantidadExistente = (int)$existingRow['cantidad'];
+                    if ($cantidadExistente <= 0 || $cantidadExistente % $cantidadComponente !== 0) {
+                        throw new PDOException('La cantidad guardada del combo no corresponde a unidades completas');
+                    }
+                    $unidadesProducto = intdiv($cantidadExistente, $cantidadComponente);
+                    if ($unidadesActuales !== null && $unidadesActuales !== $unidadesProducto) {
+                        throw new PDOException('Las cantidades de los componentes del combo no están sincronizadas');
+                    }
+                    $unidadesActuales = $unidadesProducto;
+                    $existingByProduct[$idProducto] = $existingRow;
+                }
+                if ($existingRows && count($existingByProduct) !== count($itemsPorProducto)) {
+                    throw new PDOException('El combo guardado está incompleto; elimínelo y agréguelo nuevamente');
+                }
+
                 $stmtCurrentQuantity = $pdo->prepare("SELECT COALESCE(SUM(cantidad), 0)
                     FROM tbl_carritodetalle
                     WHERE id_carrito = :id_carrito AND id_producto = :id_producto");
-                $stmtExisting = $pdo->prepare("SELECT id_carrito_detalle, cantidad
-                    FROM tbl_carritodetalle
-                    WHERE id_carrito = :id_carrito AND id_producto = :id_producto AND id_combo = :id_combo");
                 $stmtInsert = $pdo->prepare("INSERT INTO tbl_carritodetalle
                     (id_carrito, id_producto, cantidad, precio_unitario, id_combo, estatus)
                     VALUES (:id_carrito, :id_producto, :cantidad, :precio_unitario, :id_combo, 'pendiente')");
@@ -1474,26 +1521,24 @@ class Productos extends BD{
 
                 foreach ($items as $item) {
                     $idProducto = (int)$item['id_producto'];
-                    $quantity = (int)$item['cantidad'];
+                    $cantidadAdicional = (int)$item['cantidad'] * $cantidadCombos;
+                    if ($cantidadAdicional > 999) {
+                        throw new PDOException('La cantidad solicitada supera el límite permitido para un producto');
+                    }
                     $stmtCurrentQuantity->execute([
                         ':id_carrito' => $idCarrito,
                         ':id_producto' => $idProducto
                     ]);
                     $alreadyInCart = (int)$stmtCurrentQuantity->fetchColumn();
-                    if ((int)$item['stock'] < $alreadyInCart + $quantity) {
+                    if ((int)$item['stock'] < $alreadyInCart + $cantidadAdicional) {
                         throw new PDOException("El producto {$item['nombre_producto']} no tiene suficiente stock");
                     }
 
                     $price = self::calcularPrecioConDescuento((float)$item['precio'], (float)$combo['descuento']);
-                    $stmtExisting->execute([
-                        ':id_carrito' => $idCarrito,
-                        ':id_producto' => $idProducto,
-                        ':id_combo' => (int)$id_combo
-                    ]);
-                    $existing = $stmtExisting->fetch(PDO::FETCH_ASSOC);
+                    $existing = $existingByProduct[$idProducto] ?? null;
                     if ($existing) {
                         $stmtUpdate->execute([
-                            ':cantidad' => (int)$existing['cantidad'] + $quantity,
+                            ':cantidad' => (int)$existing['cantidad'] + $cantidadAdicional,
                             ':precio_unitario' => $price,
                             ':id_carrito_detalle' => (int)$existing['id_carrito_detalle']
                         ]);
@@ -1501,7 +1546,7 @@ class Productos extends BD{
                         $stmtInsert->execute([
                             ':id_carrito' => $idCarrito,
                             ':id_producto' => $idProducto,
-                            ':cantidad' => $quantity,
+                            ':cantidad' => $cantidadAdicional,
                             ':precio_unitario' => $price,
                             ':id_combo' => (int)$id_combo
                         ]);

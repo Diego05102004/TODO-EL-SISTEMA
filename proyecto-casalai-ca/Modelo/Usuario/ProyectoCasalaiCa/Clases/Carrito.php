@@ -143,6 +143,63 @@ class Carrito extends BD{
     public function obtenerProductosDelCarrito($id_carrito) {
         return $this->o_productosCarrito($id_carrito);
     }
+
+    public function obtenerResumenParaCatalogo($id_cliente) {
+        $carrito = $this->obtenerCarritoPorCliente((int)$id_cliente);
+        $resumen = ['productos' => [], 'combos' => [], 'stock_consumed' => []];
+        if (!$carrito) {
+            return $resumen;
+        }
+
+        foreach ($this->obtenerProductosDelCarrito((int)$carrito['id_carrito']) as $detalle) {
+            $idProducto = (int)$detalle['id_producto'];
+            $idDetalle = (int)$detalle['id_carrito_detalle'];
+            $cantidad = (int)$detalle['cantidad'];
+            $idCombo = (int)($detalle['id_combo'] ?? 0);
+            $resumen['stock_consumed'][$idProducto] = ($resumen['stock_consumed'][$idProducto] ?? 0) + $cantidad;
+
+            if ($idCombo <= 0) {
+                if (isset($resumen['productos'][$idProducto])) {
+                    $resumen['productos'][$idProducto]['cantidad'] += $cantidad;
+                    $resumen['productos'][$idProducto]['valido'] = false;
+                    continue;
+                }
+                $resumen['productos'][$idProducto] = [
+                    'id_carrito_detalle' => $idDetalle,
+                    'cantidad' => $cantidad,
+                    'valido' => true
+                ];
+                continue;
+            }
+
+            $cantidadComponente = (int)($detalle['cantidad_combo'] ?? 0);
+            if (!isset($resumen['combos'][$idCombo])) {
+                $resumen['combos'][$idCombo] = [
+                    'id_carrito_detalle' => $idDetalle,
+                    'cantidad' => 0,
+                    'cantidad_componente' => $cantidadComponente,
+                    'componentes' => [],
+                    'valido' => $cantidadComponente > 0 && $cantidad % max(1, $cantidadComponente) === 0
+                ];
+            }
+
+            $combo = &$resumen['combos'][$idCombo];
+            $combo['componentes'][$idProducto] = $cantidadComponente;
+            if ($cantidadComponente <= 0 || $cantidad % max(1, $cantidadComponente) !== 0) {
+                $combo['valido'] = false;
+            } else {
+                $unidades = intdiv($cantidad, $cantidadComponente);
+                if ($combo['cantidad'] > 0 && $combo['cantidad'] !== $unidades) {
+                    $combo['valido'] = false;
+                }
+                $combo['cantidad'] = $unidades;
+            }
+            unset($combo);
+        }
+
+        return $resumen;
+    }
+
     private function o_productosCarrito($id_carrito) {
         return $this->ejecutarConConexionSegura(function($pdo) use ($id_carrito) {
             $sql = "SELECT cd.id_carrito_detalle, cd.id_combo, c.nombre_combo,

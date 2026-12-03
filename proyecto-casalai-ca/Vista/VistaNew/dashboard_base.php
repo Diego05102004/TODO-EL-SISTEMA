@@ -9,6 +9,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?php echo $titulo_pagina ?? 'Dashboard'; ?> - CasaLai</title>
     <link rel="icon" type="image/png" href="assets/img/LOGO.png">
+    <?php if (($pagina_actual ?? '') === 'catalogo'): ?>
+    <link rel="stylesheet" href="assets/public/bootstrap/css/bootstrap.min.css">
+    <?php endif; ?>
     <link rel="stylesheet" href="Vista/VistaNew/VistaNew.css">
     <link rel="stylesheet" href="assets/styles/dataTables.bootstrap5.min.css">
     <link rel="stylesheet" href="assets/public/datatables-custom.css">

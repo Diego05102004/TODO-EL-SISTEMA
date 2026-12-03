@@ -10,6 +10,30 @@ $tasaFechaFormateada = isset($registroDolar['fecha']) ? date('d/m/Y H:i', strtot
 ?>
 <link rel="icon" type="image/png" href="assets/img/LOGO.png">
 
+<?php if (!empty($usarSidebarCatalogoPublico)): ?>
+<aside class="sidebar storefront-public-sidebar" aria-label="Navegación principal">
+    <div class="sidebar-header">
+        <div class="logo">
+            <img src="assets/img/LOGO.png" alt="CasaLai Logo">
+        </div>
+        <h2>CasaLai C.A</h2>
+    </div>
+    <nav class="sidebar-nav">
+        <div class="nav-item">
+            <button type="button" class="nav-link" id="tasa-cambio-btn-guest" aria-label="Mostrar tasa de cambio">
+                <span class="nav-icon"><i class="fas fa-dollar-sign" aria-hidden="true"></i></span>
+                <span class="nav-text">Tasa de cambio</span>
+            </button>
+        </div>
+        <div class="nav-item">
+            <a href="?pagina=login" class="nav-link" aria-label="Iniciar sesión">
+                <span class="nav-icon"><i class="fas fa-sign-in-alt" aria-hidden="true"></i></span>
+                <span class="nav-text">Iniciar sesión</span>
+            </a>
+        </div>
+    </nav>
+</aside>
+<?php else: ?>
 <div class="top-bar">
     <nav class="navbar navbar-expand-lg navbar-dark">
         <div class="container-fluid" style="background: #0863b8; padding: 0.5rem 1rem;">
@@ -48,6 +72,7 @@ $tasaFechaFormateada = isset($registroDolar['fecha']) ? date('d/m/Y H:i', strtot
         </div>
     </nav>
 </div>
+<?php endif; ?>
 
 <!-- Panel de Tasa de Cambio para usuarios no logeados -->
 <div class="tasa-cambio-panel guest" id="tasa-cambio-panel-guest">
@@ -93,9 +118,10 @@ $tasaFechaFormateada = isset($registroDolar['fecha']) ? date('d/m/Y H:i', strtot
 <script src="assets/javascript/js/bootstrap.min.js"></script>
 
 <script>
-    // Efecto de scroll para el navbar
     window.addEventListener('scroll', function() {
         const navbar = document.querySelector('.navbar');
+        if (!navbar) return;
+
         if (window.scrollY > 10) {
             navbar.style.boxShadow = '0 4px 12px rgba(0,0,0,0.1)';
         } else {

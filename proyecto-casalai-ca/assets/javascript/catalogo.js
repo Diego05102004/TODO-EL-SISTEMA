@@ -17,6 +17,15 @@ function obtenerErrorEntradaCatalogo(elemento) {
     return document.getElementById(errorId);
 }
 
+function normalizarEntradaNumericaCombo(campo) {
+    if (campo.id === 'cantidad_producto') {
+        return /^\d*$/.test(campo.value) ? campo.value : null;
+    }
+
+    const normalizado = campo.value.replace(/,/g, '.');
+    return /^\d{0,3}(?:\.\d{0,2})?$/.test(normalizado) ? normalizado : null;
+}
+
 document.addEventListener('focusin', function(event) {
     if (esCampoProtegidoCatalogo(event.target) &&
         ['nombre_combo', 'descripcion', 'descuento', 'cantidad_producto', 'searchProduct'].includes(event.target.id)) {
@@ -31,6 +40,17 @@ document.addEventListener('input', function(event) {
     if (!esCampoProtegidoCatalogo(campo) ||
         !['nombre_combo', 'descripcion', 'descuento', 'cantidad_producto', 'searchProduct'].includes(campo.id)) {
         return;
+    }
+
+    if (campo.id === 'descuento' || campo.id === 'cantidad_producto') {
+        const valorNumerico = normalizarEntradaNumericaCombo(campo);
+        if (valorNumerico === null) {
+            campo.value = valoresValidosCatalogo.get(campo) || '';
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            return;
+        }
+        campo.value = valorNumerico;
     }
 
     if (patronesEntradaNoPermitidaCatalogo.some(pattern => pattern.test(campo.value))) {
@@ -97,7 +117,9 @@ $(document).ready(function () {
     function init() {
         setupEventListeners();
         checkTabPreference();
-        updateCartCount();
+        if (typeof usuarioNoLogueado === 'undefined' || !usuarioNoLogueado) {
+            updateCartCount();
+        }
     }
 
     // Configurar event listeners
@@ -116,7 +138,7 @@ $(document).ready(function () {
             renderCrumbs();
             buscarProductos();
         });
-        $('#searchProduct').on('keyup.catalogoBusqueda', function (e) {
+        $('#searchProduct').on('input.catalogoBusqueda keyup.catalogoBusqueda', function (e) {
             if (entradasNoPermitidasCatalogo.has(this)) {
                 e.preventDefault();
                 return;
@@ -134,10 +156,12 @@ $(document).ready(function () {
         $(document).on('click', '.btn-agregar-carrito:not(.btn-agregar-combo)', agregarAlCarrito);
         $(document).on('click', '.btn-agregar-combo', agregarComboAlCarrito);
 
-        sincronizarCarritoNavbar();
+        if (typeof usuarioNoLogueado === 'undefined' || !usuarioNoLogueado) {
+            sincronizarCarritoNavbar();
+        }
 
         // Gestión de combos (admin)
-        $('#nuevo_combo').on('click', mostrarModalNuevoCombo);
+        $(document).on('click', '#nuevo_combo', mostrarModalNuevoCombo);
         $(document).on('click', '.btn-editar-combo', editarCombo);
         $(document).on('click', '.btn-eliminar-combo', eliminarCombo);
         $('#agregar_producto').on('click', agregarProductoACombo);
@@ -550,13 +574,22 @@ function agregarAlCarrito(e) {
 function agregarComboAlCarrito() {
     const button = $(this);
     const idCombo = button.data('id-combo');
+    const stockDisponible = parseInt(button.data('stock'), 10);
+    if (typeof usuarioNoLogueado !== 'undefined' && usuarioNoLogueado) {
+        MensajeInicio();
+        return;
+    }
+    if (!idCombo || !Number.isInteger(stockDisponible) || stockDisponible < 1) {
+        Swal.fire('Sin stock', 'Este combo no tiene unidades completas disponibles.', 'warning');
+        return;
+    }
 
     button.prop('disabled', true);
     button.html('<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Procesando...');
 
     Swal.fire({
         title: 'Agregando combo',
-        html: 'Por favor espere mientras se agregan los productos...',
+        html: 'Por favor espere mientras se agrega una unidad completa...',
         allowOutsideClick: false,
         didOpen: () => {
             Swal.showLoading();
@@ -568,7 +601,8 @@ function agregarComboAlCarrito() {
         type: 'POST',
         data: {
             accion: 'agregar_combo_al_carrito',
-            id_combo: idCombo
+            id_combo: idCombo,
+            cantidad: 1
         },
         success: function (response) {
             try {
@@ -579,13 +613,13 @@ function agregarComboAlCarrito() {
                         icon: 'success',
                         title: '¡Éxito!',
                         text: data.message || 'Combo agregado al carrito',
-                        footer: `Se agregaron ${data.productos_agregados || 'varios'} productos al carrito`,
-                        timer: 2000,
+                        footer: `Se agregó una unidad del combo (${data.productos_agregados || 'varios'} productos)`,
+                        timer: 1400,
                         showConfirmButton: false
-                    }).then(() => {
-                        updateCartCount();
-                        location.reload();
                     });
+                    if (typeof window.storefrontAddComboToStepper === 'function') {
+                        window.storefrontAddComboToStepper(button[0], data.item);
+                    }
                     sincronizarCarritoNavbar();
                 } else {
                     Swal.fire('Error', data.message || 'Error al agregar combo', 'error');
@@ -600,8 +634,10 @@ function agregarComboAlCarrito() {
             Swal.fire('Error', 'Error de conexión', 'error');
         },
         complete: function () {
-            button.prop('disabled', false);
-            button.html('<i class="bi bi-cart-plus"></i> Agregar Combo');
+            if (button[0].isConnected) {
+                button.prop('disabled', false);
+                button.html('<i class="bi bi-cart-plus"></i> Agregar Combo');
+            }
         }
     });
 }

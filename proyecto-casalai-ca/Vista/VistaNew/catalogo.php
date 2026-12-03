@@ -1,43 +1,71 @@
+<?php
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+$usaLayoutDashboard = isset($_SESSION['nombre_rol']) && !empty($_SESSION['nombre_rol']);
+$esCliente = isset($_SESSION['nombre_rol']) && $_SESSION['nombre_rol'] === 'Cliente';
+$id_rol = $_SESSION['id_rol'] ?? 0;
+$nombre_rol = $_SESSION['nombre_rol'] ?? '';
+$permisosObj = new \Usuario\ProyectoCasalaiCa\Modelo\Clases\Permisos();
+
+if ($usaLayoutDashboard) {
+    $pagina_actual = 'catalogo';
+    $titulo_pagina = 'Catálogo de Productos';
+    $carrito_count = count($resumenCarrito['productos'] ?? []);
+    foreach (($resumenCarrito['combos'] ?? []) as $comboCarrito) {
+        $carrito_count += count($comboCarrito['componentes'] ?? []);
+    }
+    ob_start();
+}
+?>
+<?php if (!$usaLayoutDashboard): ?>
 <!DOCTYPE html>
 <html lang="es">
-
 <head>
     <meta charset="UTF-8">
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Catálogo de Productos</title>
+    <link rel="stylesheet" href="assets/public/bootstrap/css/bootstrap.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="assets/styles/new_menu.css">
     <link rel="stylesheet" href="assets/styles/catalogo.css">
-    <?php $exclude_buttons_css = true; include 'header.php'; ?>
+    <link rel="stylesheet" href="assets/styles/storefront.css">
 </head>
 
-<body class="fondo" style="background-image: url(assets/img/fondo.jpg); background-size: cover; background-position: center; background-repeat: no-repeat;">
+<body class="storefront-public-body">
+<?php
+$usarSidebarCatalogoPublico = true;
+include __DIR__ . '/../NavBar.php';
+?>
+<?php else: ?>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+<link rel="stylesheet" href="assets/styles/catalogo.css">
+<link rel="stylesheet" href="assets/styles/cards.css">
+<link rel="stylesheet" href="assets/styles/buttons.css">
+<link rel="stylesheet" href="assets/styles/storefront.css">
+<script src="assets/javascript/js/chart(v4.5.1).js"></script>
+<?php endif; ?>
+<?php if (!$usaLayoutDashboard): ?>
+<main class="storefront-public-main">
+<?php endif; ?>
 
-    <?php 
-    if (session_status() === PHP_SESSION_NONE) {
-        session_start();
-    }
-
-    // Determinar qué navbar incluir basado en la sesión
-    if (isset($_SESSION['nombre_rol']) && !empty($_SESSION['nombre_rol'])) {
-        include 'NewNavBar.php';
-    } else {
-        include 'NavBar.php';
-    }
-
-    $esCliente = isset($_SESSION['nombre_rol']) && $_SESSION['nombre_rol'] == 'Cliente';
-
-    $id_rol = $_SESSION['id_rol'] ?? 0;
-    $nombre_rol = $_SESSION['nombre_rol'] ?? '';
-
-    $permisosObj = new \Usuario\ProyectoCasalaiCa\Modelo\Clases\Permisos();
-    ?>
-    <br>
-
-    <div class="main-content">
+    <div id="storeContent" class="storefront-page" data-store-page="catalogo">
         <section class="catalogo-container mt-4">
-
+        <header class="storefront-heading">
+            <div>
+                <span class="storefront-eyebrow">CASALAI · TIENDA</span>
+                <h1>Catálogo de productos</h1>
+                <p>Explora productos y combos disponibles para ti.</p>
+            </div>
+            <?php if ($esCliente): ?>
+                <a class="btn btn-outline-primary" href="?pagina=carrito">
+                    <i class="bi bi-cart3"></i> Ver carrito
+                </a>
+            <?php endif; ?>
+        </header>
 
         <!-- Pestañas de navegación -->
         <div class="catalogo-tabs">
@@ -89,7 +117,14 @@
                                    $producto['precio'] * $data['monitors']['bcv']['price'] : 0;
                         $stock = $producto['stock'] ?? 0;
                     ?>
-                        <div class="producto-card" data-id="<?= $producto['id_producto'] ?>">
+                        <?php
+                            $idProductoVista = (int)$producto['id_producto'];
+                            $estadoProductoCarrito = $resumenCarrito['productos'][$idProductoVista] ?? null;
+                            $cantidadProductoCarrito = (int)($estadoProductoCarrito['cantidad'] ?? 0);
+                            $consumoProductoOtros = (int)($resumenCarrito['stock_consumed'][$idProductoVista] ?? 0) - $cantidadProductoCarrito;
+                            $stockDisponibleProducto = max(0, (int)$stock - $consumoProductoOtros);
+                        ?>
+                        <article class="producto-card" data-id="<?= $idProductoVista ?>">
                             <!-- Badge de stock -->
                             <?php if ($stock > 10): ?>
                                 <div class="producto-badge">En stock</div>
@@ -100,7 +135,7 @@
                             <?php endif; ?>
 
                             <!-- Imagen del producto -->
-                            <a href="?pagina=detalle_producto&id=<?= (int)$producto['id_producto'] ?>" class="producto-imagen-container" style="display:block;">
+                            <a href="?pagina=detalle_producto&id=<?= $idProductoVista ?>" class="producto-imagen-container" data-store-link style="display:block;">
                                 <?php if (!empty($producto['imagen'])): ?>
                                     <IMG src="<?= htmlspecialchars($producto['imagen']) ?>" 
                                          class="producto-imagen"
@@ -115,7 +150,7 @@
 
                             <!-- Contenido de la card -->
                            <div class="producto-content">
-                                <h3 class="producto-nombre"><a href="?pagina=detalle_producto&id=<?= (int)$producto['id_producto'] ?>" style="text-decoration:none; color:inherit;">
+                                <h3 class="producto-nombre"><a href="?pagina=detalle_producto&id=<?= $idProductoVista ?>" data-store-link style="text-decoration:none; color:inherit;">
                                     <?= htmlspecialchars($producto['nombre_producto']) ?>
                                 </a></h3>
                                 <div class="producto-serial"><?= htmlspecialchars($producto['serial']) ?></div>
@@ -124,17 +159,31 @@
                                 
                                 <div class="producto-precio-container">
                                     <div class="producto-precio"><?= number_format($precioBs, 2) ?> BS</div>
-                                    <button type="button" 
-                                        class="btn-agregar-carrito <?= $stock <= 0 ? 'disabled' : '' ?>"
+                                    <?php if ($cantidadProductoCarrito > 0 && !empty($estadoProductoCarrito['valido'])): ?>
+                                        <div class="cart-stepper"
+                                            data-cart-detail-id="<?= (int)$estadoProductoCarrito['id_carrito_detalle'] ?>"
+                                            data-cart-kind="producto"
+                                            data-quantity="<?= $cantidadProductoCarrito ?>"
+                                            data-stock="<?= $stockDisponibleProducto ?>">
+                                            <button type="button" class="cart-stepper-button" data-cart-decrease aria-label="Disminuir cantidad">−</button>
+                                            <span class="cart-stepper-value"><i class="bi bi-cart-fill" aria-hidden="true"></i><span><?= $cantidadProductoCarrito ?></span></span>
+                                            <button type="button" class="cart-stepper-button" data-cart-increase aria-label="Aumentar cantidad" <?= $cantidadProductoCarrito >= $stockDisponibleProducto ? 'disabled' : '' ?>>+</button>
+                                        </div>
+                                    <?php elseif ($cantidadProductoCarrito > 0): ?>
+                                        <a class="btn btn-outline-secondary" href="?pagina=carrito"><i class="bi bi-cart3"></i> Revisar carrito</a>
+                                    <?php else: ?>
+                                    <button type="button"
+                                        class="store-add-product btn btn-primary <?= $stock <= 0 ? 'disabled' : '' ?>"
                                         data-id-producto="<?= htmlspecialchars($producto['id_producto']) ?>"
-                                        data-stock="<?= $stock ?>"
-                                        <?= $stock <= 0 ? 'disabled' : '' ?>>
+                                        data-stock="<?= $stockDisponibleProducto ?>"
+                                        <?= $stockDisponibleProducto <= 0 ? 'disabled' : '' ?>>
                                         <i class="bi bi-cart-plus"></i>
-                                        <span class="btn-text"><?= $stock <= 0 ? 'Agotado' : 'Agregar' ?></span>
+                                        <span><?= $stock <= 0 ? 'Agotado' : 'Agregar' ?></span>
                                     </button>
+                                    <?php endif; ?>
                                 </div>
                             </div>
-                        </div>
+                        </article>
                     <?php endforeach; ?>
                 <?php else: ?>
                     <div class="empty-state">
@@ -167,7 +216,9 @@
                         $todosDisponibles = true;
 
                         foreach ($detalles as $detalle) {
-                            $todosDisponibles = $todosDisponibles && ($detalle['stock'] >= $detalle['cantidad']);
+                            $todosDisponibles = $todosDisponibles &&
+                                ($detalle['estado_producto'] ?? '') === 'habilitado' &&
+                                (int)$detalle['stock'] >= (int)$detalle['cantidad'];
                         }
 
                         $descuentoCombo = (float)($combo['descuento'] ?? 0);
@@ -175,7 +226,27 @@
                         $precioComboBs = $precioTotal * $data['monitors']['bcv']['price'];
                         $ahorroBs = max(0, $precioOriginalBs - $precioComboBs);
                     ?>
-                        <div class="combo-card <?= !$combo['activo'] ? 'disabled-combo' : '' ?>">
+                        <?php
+                            $idComboVista = (int)$combo['id_combo'];
+                            $estadoComboCarrito = $resumenCarrito['combos'][$idComboVista] ?? null;
+                            $cantidadComboCarrito = (int)($estadoComboCarrito['cantidad'] ?? 0);
+                            $maxUnidadesCombo = PHP_INT_MAX;
+                            foreach ($detalles as $detalleStockCombo) {
+                                $cantidadComponenteCombo = max(1, (int)($detalleStockCombo['cantidad'] ?? 1));
+                                $idProductoComponente = (int)($detalleStockCombo['id_producto'] ?? 0);
+                                $cantidadComboActual = (int)($estadoComboCarrito['cantidad'] ?? 0);
+                                $cantidadEsteComboEnStock = $cantidadComboActual * $cantidadComponenteCombo;
+                                $cantidadDeOtrosItems = (int)($resumenCarrito['stock_consumed'][$idProductoComponente] ?? 0) - $cantidadEsteComboEnStock;
+                                $maxUnidadesCombo = min(
+                                    $maxUnidadesCombo,
+                                    intdiv(max(0, (int)($detalleStockCombo['stock'] ?? 0) - $cantidadDeOtrosItems), $cantidadComponenteCombo)
+                                );
+                            }
+                            if ($maxUnidadesCombo === PHP_INT_MAX) {
+                                $maxUnidadesCombo = 0;
+                            }
+                        ?>
+                        <article class="combo-card <?= !$combo['activo'] ? 'disabled-combo' : '' ?>" data-id-combo="<?= $idComboVista ?>">
                             <div class="combo-header">
                                 <h4 class="combo-nombre"><?= htmlspecialchars($combo['nombre_combo']) ?></h4>
                                 <?php if (!$combo['activo']): ?>
@@ -217,14 +288,15 @@
                                 <!-- Lista de productos -->
                                 <div class="combo-productos-list">
                                     <?php foreach ($detalles as $detalle):
-                                        $disponible = $detalle['stock'] >= $detalle['cantidad'];
+                                        $disponible = ($detalle['estado_producto'] ?? '') === 'habilitado' &&
+                                            (int)$detalle['stock'] >= (int)$detalle['cantidad'];
                                     ?>
                                         <div class="combo-producto-item">
                                             <div>
                                                 <?= htmlspecialchars($detalle['nombre_producto']) ?>
                                                 <?php if (!$disponible): ?>
                                                     <i class="bi bi-exclamation-triangle-fill text-danger ms-1" 
-                                                       title="Stock insuficiente"></i>
+                                                       title="<?= ($detalle['estado_producto'] ?? '') !== 'habilitado' ? 'Producto no disponible' : 'Stock insuficiente' ?>"></i>
                                                 <?php endif; ?>
                                             </div>
                                             <div>
@@ -253,12 +325,28 @@
 
                                 <?php if($esCliente): ?>
                                     <!-- Botón agregar combo -->
-                                    <button class="btn-agregar-carrito btn-agregar-combo w-100 <?= !$todosDisponibles || !$combo['activo'] ? 'disabled' : '' ?>"
+                                    <?php if ($cantidadComboCarrito > 0 && !empty($estadoComboCarrito['valido'])): ?>
+                                        <div class="cart-stepper"
+                                            data-cart-detail-id="<?= (int)$estadoComboCarrito['id_carrito_detalle'] ?>"
+                                            data-cart-kind="combo"
+                                            data-quantity="<?= $cantidadComboCarrito ?>"
+                                            data-component-quantity="<?= (int)$estadoComboCarrito['cantidad_componente'] ?>"
+                                            data-stock="<?= (int)$maxUnidadesCombo ?>">
+                                            <button type="button" class="cart-stepper-button" data-cart-decrease aria-label="Disminuir cantidad del combo">−</button>
+                                            <span class="cart-stepper-value"><i class="bi bi-cart-fill" aria-hidden="true"></i><span><?= $cantidadComboCarrito ?></span></span>
+                                            <button type="button" class="cart-stepper-button" data-cart-increase aria-label="Aumentar cantidad del combo" <?= $cantidadComboCarrito >= $maxUnidadesCombo ? 'disabled' : '' ?>>+</button>
+                                        </div>
+                                    <?php elseif ($cantidadComboCarrito > 0): ?>
+                                        <a class="btn btn-outline-secondary w-100" href="?pagina=carrito"><i class="bi bi-cart3"></i> Revisar carrito</a>
+                                    <?php else: ?>
+                                    <button type="button" class="btn-agregar-carrito btn-agregar-combo btn btn-primary w-100 <?= !$todosDisponibles || !$combo['activo'] || $maxUnidadesCombo <= 0 ? 'disabled' : '' ?>"
                                             data-id-combo="<?= $combo['id_combo'] ?>"
-                                            <?= !$todosDisponibles || !$combo['activo'] ? 'disabled' : '' ?>>
+                                            data-stock="<?= (int)$maxUnidadesCombo ?>"
+                                            <?= !$todosDisponibles || !$combo['activo'] || $maxUnidadesCombo <= 0 ? 'disabled' : '' ?>>
                                         <i class="bi bi-cart-plus"></i>
-                                        <?= !$combo['activo'] ? 'Combo no disponible' : ($todosDisponibles ? 'Agregar Combo' : 'Productos no disponibles') ?>
+                                        <?= !$combo['activo'] ? 'Combo no disponible' : ($todosDisponibles && $maxUnidadesCombo > 0 ? 'Agregar Combo' : 'Productos no disponibles') ?>
                                     </button>
+                                    <?php endif; ?>
                                 <?php endif; ?>
 
                                 <!-- Acciones de admin -->
@@ -282,7 +370,7 @@
                                     </div>
                                 <?php endif; ?>
                             </div>
-                        </div>
+                        </article>
                     <?php endforeach; ?>
                 </div>
             <?php else: ?>
@@ -296,7 +384,7 @@
 
         <!-- Modal para gestión de combos -->
         <div class="modal fade" id="comboModal" tabindex="-1" aria-labelledby="comboModalLabel" aria-hidden="true">
-            <div class="modal-dialog modal-lg">
+            <div class="modal-dialog modal-lg modal-dialog-centered">
                 <div class="modal-content">
                     <div class="modal-header">
                     <button type="button" class="btn-ayuda-modal" title="Ayuda para Combo" data-contexto="registrar" onclick="cargarYMostrarModalAyuda(this.getAttribute('data-contexto'))">
@@ -321,7 +409,7 @@
                             <div class="envolver-form">
                                 <label for="descuento" style="color: #1976D2; font-weight: 500; font-size: 1rem; margin-bottom: 4px;">Descuento del combo (%)</label>
                                 <input type="text" inputmode="decimal" class="form-control" id="descuento" name="descuento"
-                                       maxlength="6" value="0">
+                                       pattern="[0-9]{1,3}([.,][0-9]{0,2})?" maxlength="6" value="0">
                                 <span class="combo-validation-error text-danger small" id="error_descuento"></span>
                                 <small class="text-muted">El descuento se aplica únicamente a las unidades que pertenecen a este combo.</small>
                             </div>
@@ -351,11 +439,12 @@
                                             <span class="combo-validation-error text-danger small" id="error_producto_combo"></span>
                                         </div>
                                         <div class="col-md-2">
-                                            <input type="number" class="form-control" id="cantidad_producto" min="1" max="999" step="1" value="1" required>
+                                            <input type="text" inputmode="numeric" pattern="[0-9]{1,3}" class="form-control"
+                                                   id="cantidad_producto" value="1" required>
                                             <span class="combo-validation-error text-danger small" id="error_cantidad_producto"></span>
                                         </div>
                                         <div class="col-md-2">
-                                            <button type="button" class="btn btn-primary" style="width: 200px;" id="agregar_producto">
+                                            <button type="button" class="btn btn-primary" style="width: 100%;" id="agregar_producto">
                                                 <i class="bi bi-plus-circle"></i> Agregar Producto
                                             </button>
                                         </div>
@@ -392,7 +481,7 @@
 
         <!-- Modal para confirmar cambio de estado -->
         <div class="modal fade" id="cambioEstadoModal" tabindex="-1" aria-hidden="true">
-            <div class="modal-dialog">
+            <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content">
                     <div class="modal-header">
                         <h5 class="titulo-form">Cambiar Estatus del Combo</h5>
@@ -410,13 +499,22 @@
                 </div>
             </div>
         </div>
+        </section>
     </div>
+<?php if (!$usaLayoutDashboard): ?>
+</main>
+<?php endif; ?>
 
     <!--footer-->
 
     <script src="assets/public/js/jquery-3.7.1.min.js"></script>
+    <?php if ($usaLayoutDashboard): ?>
+    <script src="assets/public/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <?php endif; ?>
     <script src="assets/javascript/sweetalert2.all.min.js"></script>
+    <script>window.usuarioNoLogueado = <?= json_encode(!isset($_SESSION['id_usuario'])) ?>;</script>
     <script src="assets/javascript/catalogo.js"></script>
+    <script src="assets/javascript/storefront.js"></script>
     <script src="assets/public/js/jquery.dataTables.min.js"></script>
     <script src="assets/public/js/dataTables.bootstrap5.min.js"></script>
     <script src="assets/javascript/datatable.js"></script>
@@ -506,7 +604,8 @@ protegerSelects(["producto_combo"]);
             });
         }
     </script>
-<?php include 'footer.php'; ?>
+<?php if (!$usaLayoutDashboard): ?>
+<?php include __DIR__ . '/../footer.php'; ?>
 <?php if($_SESSION): ?>
     <button 
         class="btn-ayuda"
@@ -518,3 +617,9 @@ protegerSelects(["producto_combo"]);
     <?php endif;?>
 </body>
 </html>
+<?php else: ?>
+<?php
+$contenido_pagina = ob_get_clean();
+require_once __DIR__ . '/dashboard_base.php';
+?>
+<?php endif; ?>

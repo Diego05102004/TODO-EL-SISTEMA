@@ -37,6 +37,7 @@ body {
 document.addEventListener("DOMContentLoaded", function () {
   const sidebar = document.querySelector(".sidebar");
   const body = document.querySelector("body");
+  if (!sidebar) return;
 
   // Mostrar menú cuando el mouse está sobre él
   sidebar.addEventListener("mouseenter", function () {

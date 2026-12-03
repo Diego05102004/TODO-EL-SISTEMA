@@ -479,78 +479,78 @@
 }
 
 /* Utilidades para reemplazar Bootstrap comunes usados en la vista */
-.row { display: flex; flex-wrap: wrap; gap: 1rem; }
-.col-md-6 { flex: 1 1 300px; max-width: 100%; }
-.d-flex { display: flex; }
-.align-items-center { align-items: center; }
-.justify-content-between { justify-content: space-between; }
-.text-muted { color: var(--text-secondary); }
-.text-dark { color: #111827; }
-.small { font-size: 0.875rem; }
-.w-100 { width: 100%; }
-.container { width: 100%; max-width: 1140px; margin-left: auto; margin-right: auto; padding-left: 1rem; padding-right: 1rem; }
-.py-4 { padding-top: 1.5rem; padding-bottom: 1.5rem; }
-.mt-3 { margin-top: 1rem; }
-.mb-3 { margin-bottom: 1rem; }
-.mb-2 { margin-bottom: .5rem; }
-.badge { display: inline-block; padding: .25rem .5rem; font-size: .75rem; font-weight: 600; border-radius: 999px; }
-.bg-success { background-color: var(--success-color); color: #fff; }
-.bg-danger { background-color: var(--danger-color); color: #fff; }
-.bg-secondary { background-color: #6b7280; color: #fff; }
-.bg-warning { background-color: var(--warning-color); color: #111827; }
-.rounded-pill { border-radius: 999px; }
+.storefront-page .row { display: flex; flex-wrap: wrap; gap: 1rem; }
+.storefront-page .col-md-6 { flex: 1 1 300px; max-width: 100%; }
+.storefront-page .d-flex { display: flex; }
+.storefront-page .align-items-center { align-items: center; }
+.storefront-page .justify-content-between { justify-content: space-between; }
+.storefront-page .text-muted { color: var(--text-secondary); }
+.storefront-page .text-dark { color: #111827; }
+.storefront-page .small { font-size: 0.875rem; }
+.storefront-page .w-100 { width: 100%; }
+.storefront-page .container { width: 100%; max-width: 1140px; margin-left: auto; margin-right: auto; padding-left: 1rem; padding-right: 1rem; }
+.storefront-page .py-4 { padding-top: 1.5rem; padding-bottom: 1.5rem; }
+.storefront-page .mt-3 { margin-top: 1rem; }
+.storefront-page .mb-3 { margin-bottom: 1rem; }
+.storefront-page .mb-2 { margin-bottom: .5rem; }
+.storefront-page .badge { display: inline-block; padding: .25rem .5rem; font-size: .75rem; font-weight: 600; border-radius: 999px; }
+.storefront-page .bg-success { background-color: var(--success-color); color: #fff; }
+.storefront-page .bg-danger { background-color: var(--danger-color); color: #fff; }
+.storefront-page .bg-secondary { background-color: #6b7280; color: #fff; }
+.storefront-page .bg-warning { background-color: var(--warning-color); color: #111827; }
+.storefront-page .rounded-pill { border-radius: 999px; }
 
 /* Botones mínimos para combos/admin dentro de catálogo */
-.btn { display: inline-flex; align-items: center; gap: .5rem; border: 1px solid var(--border-color); background: #fff; color: var(--text-primary); padding: .5rem .75rem; border-radius: 8px; cursor: pointer; transition: var(--transition); }
-.btn:hover { box-shadow: var(--shadow-sm); }
-.btn-sm { padding: .35rem .6rem; font-size: .875rem; }
-.btn-outline-primary { border-color: var(--primary-color); color: var(--primary-color); background: transparent; }
-.btn-outline-primary:hover { background: rgba(37,99,235,.08); }
-.btn-outline-warning { border-color: var(--warning-color); color: var(--warning-color); background: transparent; }
-.btn-outline-warning:hover { background: rgba(217,119,6,.08); }
-.btn-outline-success { border-color: var(--success-color); color: var(--success-color); background: transparent; }
-.btn-outline-success:hover { background: rgba(5,150,105,.08); }
+.storefront-page .btn { display: inline-flex; align-items: center; gap: .5rem; border: 1px solid var(--border-color); background: #fff; color: var(--text-primary); padding: .5rem .75rem; border-radius: 8px; cursor: pointer; transition: var(--transition); }
+.storefront-page .btn:hover { box-shadow: var(--shadow-sm); }
+.storefront-page .btn-sm { padding: .35rem .6rem; font-size: .875rem; }
+.storefront-page .btn-outline-primary { border-color: var(--primary-color); color: var(--primary-color); background: transparent; }
+.storefront-page .btn-outline-primary:hover { background: rgba(37,99,235,.08); }
+.storefront-page .btn-outline-warning { border-color: var(--warning-color); color: var(--warning-color); background: transparent; }
+.storefront-page .btn-outline-warning:hover { background: rgba(217,119,6,.08); }
+.storefront-page .btn-outline-success { border-color: var(--success-color); color: var(--success-color); background: transparent; }
+.storefront-page .btn-outline-success:hover { background: rgba(5,150,105,.08); }
 
 /* Botón primario (reemplazo Bootstrap) */
-.btn-primary { background: linear-gradient(135deg, var(--primary-color), var(--primary-hover)); color: #fff; border-color: var(--primary-color); }
-.btn-primary:hover { filter: brightness(0.95); }
+.storefront-page .btn-primary { background: linear-gradient(135deg, var(--primary-color), var(--primary-hover)); color: #fff; border-color: var(--primary-color); }
+.storefront-page .btn-primary:hover { filter: brightness(0.95); }
 
-/* Nav tabs mínimos (ya hay estilos dentro de .catalogo-tabs) */
-.nav { display: flex; gap: .5rem; }
-.nav-tabs { display: flex; gap: .5rem; border-bottom: 2px solid var(--border-color); }
-.nav-link { border: none; padding: 1rem 1.5rem; font-weight: 600; color: var(--text-secondary); transition: var(--transition); border-radius: 8px 8px 0 0; }
-.nav-link.active { color: var(--primary-color); background-color: var(--card-bg); border-bottom: 3px solid var(--primary-color); }
+/* Nav tabs mínimos limitados al catálogo para no alterar el sidebar del dashboard */
+.storefront-page .nav { display: flex; gap: .5rem; }
+.storefront-page .nav-tabs { display: flex; gap: .5rem; border-bottom: 2px solid var(--border-color); }
+.storefront-page .nav-link { border: none; padding: 1rem 1.5rem; font-weight: 600; color: var(--text-secondary); transition: var(--transition); border-radius: 8px 8px 0 0; }
+.storefront-page .nav-link.active { color: var(--primary-color); background-color: var(--card-bg); border-bottom: 3px solid var(--primary-color); }
 
 /* Badges del grid de tabla fallback (generadas por backend) */
-.stock-badge { border-radius: 6px; padding: .25rem .5rem; font-weight: 700; }
+.storefront-page .stock-badge { border-radius: 6px; padding: .25rem .5rem; font-weight: 700; }
 
 /* Utilidades adicionales (reemplazo de Bootstrap usado en detalle_producto) */
 /* Grid y columnas */
-.g-3 { gap: 1rem; }
-.col-6 { flex: 0 0 50%; max-width: 50%; }
-@media (min-width: 768px) { .col-md-3 { flex: 0 0 25%; max-width: 25%; } }
+.storefront-page .g-3 { gap: 1rem; }
+.storefront-page .col-6 { flex: 0 0 50%; max-width: 50%; }
+@media (min-width: 768px) { .storefront-page .col-md-3 { flex: 0 0 25%; max-width: 25%; } }
 
 /* Altura y espaciados */
-.h-100 { height: 100%; }
-.mt-1 { margin-top: .25rem; }
-.mt-4 { margin-top: 1.5rem; }
-.mt-5 { margin-top: 3rem; }
-.pt-0 { padding-top: 0; }
-.pb-3 { padding-bottom: 1rem; }
-.px-3 { padding-left: 1rem; padding-right: 1rem; }
+.storefront-page .h-100 { height: 100%; }
+.storefront-page .mt-1 { margin-top: .25rem; }
+.storefront-page .mt-4 { margin-top: 1.5rem; }
+.storefront-page .mt-5 { margin-top: 3rem; }
+.storefront-page .pt-0 { padding-top: 0; }
+.storefront-page .pb-3 { padding-bottom: 1rem; }
+.storefront-page .px-3 { padding-left: 1rem; padding-right: 1rem; }
 
 /* Bordes y fondos */
-.border-0 { border: 0 !important; }
-.bg-transparent { background-color: transparent !important; }
+.storefront-page .border-0 { border: 0 !important; }
+.storefront-page .bg-transparent { background-color: transparent !important; }
 
 /* Texto y enlaces */
-.fw-bold { font-weight: 700; }
-.fw-semibold { font-weight: 600; }
-.text-truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.text-decoration-none { text-decoration: none; }
+.storefront-page .fw-bold { font-weight: 700; }
+.storefront-page .fw-semibold { font-weight: 600; }
+.storefront-page .text-truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.storefront-page .text-decoration-none { text-decoration: none; }
 
 /* Imágenes de card */
-.card-img-top { width: 100%; height: auto; display: block; }
+.storefront-page .card-img-top { width: 100%; height: auto; display: block; }
 
 /* Responsive */
 @media (max-width: 768px) {

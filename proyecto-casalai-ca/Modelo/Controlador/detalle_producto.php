@@ -7,6 +7,7 @@ if (session_status() === PHP_SESSION_NONE) {
 use Usuario\ProyectoCasalaiCa\Modelo\Clases\Productos;
 use Usuario\ProyectoCasalaiCa\Modelo\Clases\Bitacora;
 use Usuario\ProyectoCasalaiCa\Modelo\Clases\DolarService;
+use Usuario\ProyectoCasalaiCa\Modelo\Clases\Carrito;
 
 $productosModel = new Productos();
 $bitacoraModel = new Bitacora();
@@ -14,6 +15,7 @@ $bitacoraModel = new Bitacora();
 $id_producto = isset($_GET['id']) ? intval($_GET['id']) : 0;
 $producto = null;
 $relacionados = [];
+$resumenCarrito = ['productos' => [], 'combos' => []];
 
 try {
     if ($id_producto > 0) {
@@ -33,6 +35,15 @@ try {
     }
 } catch (Exception $e) {
     $producto = null;
+}
+
+if (isset($_SESSION['id_usuario'])) {
+    try {
+        $carritoModel = new Carrito();
+        $resumenCarrito = $carritoModel->obtenerResumenParaCatalogo($_SESSION['id_usuario']);
+    } catch (Throwable $e) {
+        error_log('No se pudo cargar el estado del carrito para el detalle del producto: ' . $e->getMessage());
+    }
 }
 
 // Dólar para mostrar precios en BS
@@ -57,7 +68,9 @@ try {
 }
 
 $pagina = 'detalle_producto';
-if (is_file('Vista/' . $pagina . '.php')) {
+if (is_file('Vista/VistaNew/' . $pagina . '.php')) {
+    require_once('Vista/VistaNew/' . $pagina . '.php');
+} elseif (is_file('Vista/' . $pagina . '.php')) {
     require_once('Vista/' . $pagina . '.php');
 } else {
     echo 'Página en construcción';

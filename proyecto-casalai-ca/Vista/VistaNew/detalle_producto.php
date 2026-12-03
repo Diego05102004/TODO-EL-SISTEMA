@@ -1,51 +1,49 @@
+<?php
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+$usaLayoutDashboard = isset($_SESSION['nombre_rol']) && !empty($_SESSION['nombre_rol']);
+if ($usaLayoutDashboard) {
+    $pagina_actual = 'catalogo';
+    $titulo_pagina = 'Detalle de Producto';
+    $carrito_count = count($resumenCarrito['productos'] ?? []);
+    foreach (($resumenCarrito['combos'] ?? []) as $comboCarrito) {
+        $carrito_count += count($comboCarrito['componentes'] ?? []);
+    }
+    ob_start();
+}
+?>
+<?php if (!$usaLayoutDashboard): ?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Detalle de Producto</title>
-    <?php $exclude_buttons_css = true; include 'header.php'; ?>
+    <?php include __DIR__ . '/../header.php'; ?>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
-    <style>
-        .product-hero { display: grid; grid-template-columns: 1fr 1.2fr; gap: 24px; }
-        .product-image { width: 100%; max-height: 420px; object-fit: contain; border-radius: 10px; background: #fff; border: 1px solid #e5e7eb; }
-        .product-title { font-size: 1.6rem; font-weight: 700; margin-bottom: 6px; }
-        .product-brand { color: #6b7280; margin-bottom: 12px; }
-        .price-block { display: flex; gap: 16px; align-items: baseline; margin: 10px 0 16px; }
-        .price-usd { font-size: 1.4rem; font-weight: 700; color: #111827; }
-        .price-bs { font-size: 1rem; color: #374151; }
-        .badge-stock { padding: 6px 10px; border-radius: 999px; font-size: .85rem; }
-        .qty-control { display: inline-flex; align-items: center; gap: 8px; border: 1px solid #e5e7eb; border-radius: 8px; padding: 6px; background: #fff; }
-        .qty-control input { width: 56px; text-align: center; border: none; outline: none; }
-        .qty-control button { border: none; background: #f3f4f6; width: 28px; height: 28px; border-radius: 6px; }
-        .features-list { list-style: none; padding: 0; margin: 0; }
-        .features-list li { padding: 10px 0; border-bottom: 1px solid #e5e7eb; display: flex; justify-content: space-between; gap: 12px; }
-        .features-list .label { color: #6b7280; }
-        .surface-card { background: #ffffff; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.08); padding: 18px 20px; }
-        /* Breadcrumb propio: recuadro blanco + burbuja azul para sección actual */
-        .bc-wrap { background:#ffffff; border:1px solid var(--border-color); border-radius: 12px; box-shadow: var(--shadow-sm); padding: .5rem .75rem; margin: .75rem 0 1rem; }
-        .bc-list { display:flex; align-items:center; flex-wrap: wrap; gap: .5rem; }
-        .bc-item { font-weight: 700; color: var(--text-primary); }
-        .bc-item a { color: inherit; text-decoration: none; }
-        .bc-sep { color: var(--text-secondary); opacity:.7; font-weight: 700; }
-        .bc-current { display:inline-flex; align-items:center; background: var(--primary-color); color:#ffffff; border-radius: 999px; padding: .25rem .6rem; font-weight: 700; }
-        @media (max-width: 992px) { .product-hero { grid-template-columns: 1fr; } }
-    </style>
+    <link rel="stylesheet" href="assets/styles/cards.css">
+    <link rel="stylesheet" href="assets/styles/buttons.css">
+    <link rel="stylesheet" href="assets/styles/storefront.css">
 </head>
 <body class="fondo" style="background-image: url(assets/img/fondo.jpg); background-size: cover; background-position: center; background-repeat: no-repeat;">
 
-<?php 
-if (session_status() === PHP_SESSION_NONE) { session_start(); }
-if (isset($_SESSION['nombre_rol']) && !empty($_SESSION['nombre_rol'])) { include 'NewNavBar.php'; } else { include 'NavBar.php'; }
-?>
+<?php include __DIR__ . '/../NavBar.php'; ?>
+<?php else: ?>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+<link rel="stylesheet" href="assets/styles/cards.css">
+<link rel="stylesheet" href="assets/styles/buttons.css">
+<link rel="stylesheet" href="assets/styles/storefront.css">
+<?php endif; ?>
 
-<div class="container py-4">
+<div id="storeContent" class="storefront-detail" data-store-page="detalle_producto">
     <div class="bc-wrap">
         <div class="bc-list">
-            <span class="bc-item"><a href="?pagina=catalogo">Catálogo</a></span>
+            <span class="bc-item"><a href="?pagina=catalogo" data-store-link>Catálogo</a></span>
             <?php if (!empty($producto['nombre_categoria'])): ?>
                 <span class="bc-sep">/</span>
-                <span class="bc-item"><a href="?pagina=catalogo&amp;cat=<?= urlencode($producto['nombre_categoria']) ?>"><?= htmlspecialchars($producto['nombre_categoria']) ?></a></span>
+                <span class="bc-item"><a href="?pagina=catalogo" data-store-link><?= htmlspecialchars($producto['nombre_categoria']) ?></a></span>
             <?php endif; ?>
             <span class="bc-sep">/</span>
             <span class="bc-current"><?= htmlspecialchars($producto['nombre_producto'] ?? 'Detalle') ?></span>
@@ -55,7 +53,7 @@ if (isset($_SESSION['nombre_rol']) && !empty($_SESSION['nombre_rol'])) { include
         <div class="alert alert-danger mt-4">Producto no encontrado.</div>
     <?php else: ?>
         <div class="surface-card">
-        <div class="product-hero">
+        <div class="product-hero" data-product-id="<?= (int)$producto['id_producto'] ?>">
             <div>
                 <?php 
                 $img = $producto['imagen'] ?? '';
@@ -90,15 +88,35 @@ if (isset($_SESSION['nombre_rol']) && !empty($_SESSION['nombre_rol'])) { include
                     <?php endif; ?>
                 </div>
 
-                <div class="d-flex align-items-center gap-3 mb-3">
-                    <div class="qty-control">
-                        <button type="button" class="qty-decrease" aria-label="Disminuir">-</button>
-                        <input type="number" id="detalleCantidad" value="1" min="1" max="<?= max(1, $stock) ?>">
-                        <button type="button" class="qty-increase" aria-label="Aumentar">+</button>
-                    </div>
-                    <button id="btnAddToCart" class="btn btn-primary" <?= $stock <= 0 ? 'disabled' : '' ?> data-id-producto="<?= intval($producto['id_producto']) ?>">
-                        <i class="bi bi-cart-plus"></i> Agregar al carrito
-                    </button>
+                <?php
+                    $idProductoDetalle = (int)$producto['id_producto'];
+                    $estadoProductoDetalle = $resumenCarrito['productos'][$idProductoDetalle] ?? null;
+                    $cantidadProductoDetalle = (int)($estadoProductoDetalle['cantidad'] ?? 0);
+                    $consumoProductoOtrosDetalle = (int)($resumenCarrito['stock_consumed'][$idProductoDetalle] ?? 0) - $cantidadProductoDetalle;
+                    $stockDisponibleDetalle = max(0, $stock - $consumoProductoOtrosDetalle);
+                ?>
+                <div class="detail-actions mb-3">
+                    <?php if ($cantidadProductoDetalle > 0 && !empty($estadoProductoDetalle['valido'])): ?>
+                        <div class="cart-stepper"
+                            data-cart-detail-id="<?= (int)$estadoProductoDetalle['id_carrito_detalle'] ?>"
+                            data-cart-kind="producto"
+                            data-quantity="<?= $cantidadProductoDetalle ?>"
+                            data-stock="<?= $stockDisponibleDetalle ?>">
+                            <button type="button" class="cart-stepper-button" data-cart-decrease aria-label="Disminuir cantidad">−</button>
+                            <span class="cart-stepper-value"><i class="bi bi-cart-fill" aria-hidden="true"></i><span><?= $cantidadProductoDetalle ?></span></span>
+                            <button type="button" class="cart-stepper-button" data-cart-increase aria-label="Aumentar cantidad" <?= $cantidadProductoDetalle >= $stockDisponibleDetalle ? 'disabled' : '' ?>>+</button>
+                        </div>
+                    <?php elseif ($cantidadProductoDetalle > 0): ?>
+                        <a class="btn btn-outline-secondary" href="?pagina=carrito">Revisar carrito</a>
+                    <?php else: ?>
+                        <button type="button" class="store-add-product btn btn-primary" <?= $stockDisponibleDetalle <= 0 ? 'disabled' : '' ?>
+                            data-id-producto="<?= $idProductoDetalle ?>" data-stock="<?= $stockDisponibleDetalle ?>">
+                            <i class="bi bi-cart-plus"></i> Agregar al carrito
+                        </button>
+                    <?php endif; ?>
+                    <a class="btn btn-outline-primary" href="?pagina=catalogo" data-store-link>
+                        <i class="bi bi-arrow-left"></i> Seguir comprando
+                    </a>
                 </div>
 
                 <div class="small text-muted">Garantía: <?= htmlspecialchars($producto['clausula_garantia'] ?? 'N/A') ?></div>
@@ -132,7 +150,7 @@ if (isset($_SESSION['nombre_rol']) && !empty($_SESSION['nombre_rol'])) { include
                     ?>
                 <div class="col-6 col-md-3">
                     <div class="card h-100 rel-card">
-                        <a href="?pagina=detalle_producto&id=<?= (int)$rel['id_producto'] ?>" class="text-decoration-none">
+                        <a href="?pagina=detalle_producto&id=<?= (int)$rel['id_producto'] ?>" class="text-decoration-none" data-store-link>
                             <img src="<?= $relSrc ?>" class="card-img-top" alt="<?= htmlspecialchars($rel['nombre_producto']) ?>" onerror="this.src='assets/img/placeholder-product.png'">
                             <div class="card-body">
                                 <div class="fw-semibold text-truncate" title="<?= htmlspecialchars($rel['nombre_producto']) ?>"><?= htmlspecialchars($rel['nombre_producto']) ?></div>
@@ -141,7 +159,7 @@ if (isset($_SESSION['nombre_rol']) && !empty($_SESSION['nombre_rol'])) { include
                             </div>
                         </a>
                         <div class="card-footer bg-transparent border-0 pt-0 pb-3 px-3">
-                            <a href="?pagina=detalle_producto&id=<?= (int)$rel['id_producto'] ?>" class="btn btn-sm btn-outline-primary w-100"><i class="bi bi-eye"></i> Ver</a>
+                            <a href="?pagina=detalle_producto&id=<?= (int)$rel['id_producto'] ?>" class="btn btn-sm btn-outline-primary w-100" data-store-link><i class="bi bi-eye"></i> Ver</a>
                         </div>
                     </div>
                 </div>
@@ -154,21 +172,14 @@ if (isset($_SESSION['nombre_rol']) && !empty($_SESSION['nombre_rol'])) { include
 </div>
 
 <script src="assets/public/js/jquery-3.7.1.min.js"></script>
-<script src="assets/javascript/sweetalert2.all.min.js"></script>
-<script>
-function solicitarLogin() {
-    Swal.fire({
-        icon: 'info',
-        title: 'Inicia sesión',
-        text: 'Para agregar productos al carrito, por favor inicia sesión.',
-        showCancelButton: true,
-        confirmButtonText: 'Iniciar sesión',
-        cancelButtonText: 'Cancelar'
-    }).then(res => { if (res.isConfirmed) window.location.href='?pagina=login'; });
-}
-</script>
-<script src="assets/javascript/detalle_producto.js"></script>
-<?php include 'footer.php'; ?>
+<?php if ($usaLayoutDashboard): ?>
+<script src="assets/public/bootstrap/js/bootstrap.bundle.min.js"></script>
+<?php endif; ?>
+<script>window.usuarioNoLogueado = <?= json_encode(!isset($_SESSION['id_usuario'])) ?>;</script>
+<script src="assets/javascript/catalogo.js"></script>
+<script src="assets/javascript/storefront.js"></script>
+<?php if (!$usaLayoutDashboard): ?>
+<?php include __DIR__ . '/../footer.php'; ?>
 
 <button 
     class="btn-ayuda"
@@ -179,3 +190,9 @@ function solicitarLogin() {
 </button>
 </body>
 </html>
+<?php else: ?>
+<?php
+$contenido_pagina = ob_get_clean();
+require_once __DIR__ . '/dashboard_base.php';
+?>
+<?php endif; ?>

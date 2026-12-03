@@ -7,6 +7,7 @@ use Usuario\ProyectoCasalaiCa\Modelo\Clases\Productos;
 use Usuario\ProyectoCasalaiCa\Modelo\Clases\Bitacora;
 use Usuario\ProyectoCasalaiCa\Modelo\Clases\DolarService;
 use Usuario\ProyectoCasalaiCa\Modelo\Clases\Catalogo;
+use Usuario\ProyectoCasalaiCa\Modelo\Clases\Carrito;
 
 // Definir constantes para IDs de módulo
 define('MODULO_CATALOGO', "Catalogo");
@@ -59,6 +60,24 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['accion'])) {
     try {
         header('Content-Type: application/json; charset=utf-8');
         $accion = $_POST['accion'];
+        $accionesAdministrativas = [
+            'obtener_datos_reportes',
+            'analizar_rentabilidad_combo',
+            'crear_combo',
+            'cambiar_estado_combo',
+            'actualizar_combo',
+            'eliminar_combo',
+            'obtener_detalles_combo'
+        ];
+        if (in_array($accion, $accionesAdministrativas, true) && !$esAdmin) {
+            http_response_code(403);
+            echo json_encode([
+                'status' => 'error',
+                'message' => 'No tienes permiso para administrar los combos.'
+            ], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
         $contieneEntradaNoPermitida = static function ($valor) {
             if (!is_string($valor)) {
                 return true;
@@ -263,6 +282,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['accion'])) {
                 $result = $productosModel->agregarProductoAlCarrito($_SESSION['id_usuario'], $id_producto, $cantidad);
 
                 if ($result === true) {
+                    $carritoModel = new Carrito();
+                    $estadoCarrito = $carritoModel->obtenerResumenParaCatalogo($_SESSION['id_usuario']);
                     if (!defined('SKIP_SIDE_EFFECTS')) {
                         $bitacoraModel->registrarBitacora(
                             $_SESSION['id_usuario'],
@@ -275,7 +296,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['accion'])) {
 
                     echo json_encode([
                         'status' => 'success',
-                        'message' => 'Producto agregado correctamente al carrito'
+                        'message' => 'Producto agregado correctamente al carrito',
+                        'item' => $estadoCarrito['productos'][$id_producto] ?? null
                     ]);
                 } else {
                     $mensaje = is_string($result) ? $result : 'Error al agregar producto al carrito';
@@ -286,6 +308,67 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['accion'])) {
                     'status' => 'error', 
                     'message' => $e->getMessage()
                 ]);
+            }
+            exit;
+        }
+
+        if ($accion == 'actualizar_carrito_catalogo') {
+            try {
+                if (!isset($_SESSION['id_usuario'])) {
+                    http_response_code(401);
+                    throw new Exception('Debes iniciar sesión para actualizar el carrito.');
+                }
+
+                $idDetalle = filter_var($_POST['id_carrito_detalle'] ?? null, FILTER_VALIDATE_INT);
+                $cantidad = filter_var($_POST['cantidad'] ?? null, FILTER_VALIDATE_INT);
+                if ($idDetalle === false || $idDetalle === null || $idDetalle <= 0 ||
+                    $cantidad === false || $cantidad === null ||
+                    $cantidad <= 0 || $cantidad > Carrito::MAX_CANTIDAD_PRODUCTO) {
+                    throw new Exception('La cantidad o el producto del carrito no son válidos.');
+                }
+
+                $carritoModel = new Carrito();
+                $detalle = $carritoModel->obtenerDetallePorId($idDetalle);
+                if (!$detalle || (int)$detalle['id_cliente'] !== (int)$_SESSION['id_usuario']) {
+                    http_response_code(404);
+                    throw new Exception('El producto solicitado no pertenece a tu carrito.');
+                }
+                if (!$carritoModel->actualizarCantidadProducto($idDetalle, $cantidad)) {
+                    throw new Exception('No fue posible actualizar la cantidad.');
+                }
+
+                echo json_encode(['status' => 'success', 'message' => 'Cantidad actualizada.']);
+            } catch (\Throwable $e) {
+                echo json_encode(['status' => 'error', 'message' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
+            }
+            exit;
+        }
+
+        if ($accion == 'eliminar_carrito_catalogo') {
+            try {
+                if (!isset($_SESSION['id_usuario'])) {
+                    http_response_code(401);
+                    throw new Exception('Debes iniciar sesión para actualizar el carrito.');
+                }
+
+                $idDetalle = isset($_POST['id_carrito_detalle']) ? (int)$_POST['id_carrito_detalle'] : 0;
+                if ($idDetalle <= 0) {
+                    throw new Exception('El producto solicitado no es válido.');
+                }
+
+                $carritoModel = new Carrito();
+                $detalle = $carritoModel->obtenerDetallePorId($idDetalle);
+                if (!$detalle || (int)$detalle['id_cliente'] !== (int)$_SESSION['id_usuario']) {
+                    http_response_code(404);
+                    throw new Exception('El producto solicitado no pertenece a tu carrito.');
+                }
+                if (!$carritoModel->eliminarProductoDelCarrito($idDetalle)) {
+                    throw new Exception('No fue posible eliminar el producto del carrito.');
+                }
+
+                echo json_encode(['status' => 'success', 'message' => 'Producto eliminado del carrito.']);
+            } catch (\Throwable $e) {
+                echo json_encode(['status' => 'error', 'message' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
             }
             exit;
         }
@@ -616,19 +699,25 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['accion'])) {
                 if ($id_combo <= 0) {
                     throw new Exception('No se especificó el combo o el identificador es inválido');
                 }
+                $cantidad = filter_var($_POST['cantidad'] ?? 1, FILTER_VALIDATE_INT);
+                if ($cantidad === false || $cantidad <= 0 || $cantidad > Carrito::MAX_CANTIDAD_PRODUCTO) {
+                    throw new Exception('La cantidad del combo debe estar entre 1 y ' . Carrito::MAX_CANTIDAD_PRODUCTO . '.');
+                }
 
                 $combo = $productosModel->obtenerComboPorId($id_combo);
                 if (!$combo || (isset($combo['activo']) && !$combo['activo'])) {
                     throw new Exception('El combo no está disponible');
                 }
 
-                $result = $productosModel->agregarComboAlCarrito($_SESSION['id_usuario'], $id_combo);
+                $result = $productosModel->agregarComboAlCarrito($_SESSION['id_usuario'], $id_combo, $cantidad);
                 if ($result !== true) {
                     $mensaje = is_string($result) ? $result : 'Error al agregar combo al carrito';
                     throw new Exception($mensaje);
                 }
 
                 $detalles = $catalogoModel->obtenerDetalleCombo($id_combo);
+                $carritoModel = new Carrito();
+                $estadoCarrito = $carritoModel->obtenerResumenParaCatalogo($_SESSION['id_usuario']);
 
                 if (!defined('SKIP_SIDE_EFFECTS')) {
                     $bitacoraModel->registrarBitacora(
@@ -643,7 +732,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['accion'])) {
                 echo json_encode([
                     'status' => 'success',
                     'message' => 'Combo agregado correctamente al carrito',
-                    'productos_agregados' => count($detalles)
+                    'productos_agregados' => count($detalles),
+                    'item' => $estadoCarrito['combos'][$id_combo] ?? null
                 ]);
             } catch (\Throwable $e) {
                echo json_encode([
@@ -689,7 +779,7 @@ try {
 
 // Asignar la página y cargar la vista
 $pagina = "catalogo";
-if (is_file("Vista/" . $pagina . ".php")) {
+if (is_file("Vista/VistaNew/" . $pagina . ".php")) {
     if (!defined('SKIP_SIDE_EFFECTS') && ($_GET['ajax'] ?? '') !== 'combo_refresh' && isset($_SESSION['id_usuario'])) {
         register_shutdown_function(function() use ($bitacoraModel) {
             try {
@@ -704,6 +794,33 @@ if (is_file("Vista/" . $pagina . ".php")) {
                 error_log("Error registrando bitácora en background: " . $e->getMessage());
             }
         });
+    }
+    $resumenCarrito = ['productos' => [], 'combos' => []];
+    if (isset($_SESSION['id_usuario'])) {
+        $carritoModel = new Carrito();
+        $resumenCarrito = $carritoModel->obtenerResumenParaCatalogo($_SESSION['id_usuario']);
+    }
+    require_once("Vista/VistaNew/" . $pagina . ".php");
+} elseif (is_file("Vista/" . $pagina . ".php")) {
+    if (!defined('SKIP_SIDE_EFFECTS') && ($_GET['ajax'] ?? '') !== 'combo_refresh' && isset($_SESSION['id_usuario'])) {
+        register_shutdown_function(function() use ($bitacoraModel) {
+            try {
+                $bitacoraModel->registrarBitacora(
+                    $_SESSION['id_usuario'],
+                    MODULO_CATALOGO,
+                    'INGRESAR',
+                    'Ingreso al Catálogo',
+                    'Media'
+                );
+            } catch (\Throwable $e) {
+                error_log("Error registrando bitácora en background: " . $e->getMessage());
+            }
+        });
+    }
+    $resumenCarrito = ['productos' => [], 'combos' => []];
+    if (isset($_SESSION['id_usuario'])) {
+        $carritoModel = new Carrito();
+        $resumenCarrito = $carritoModel->obtenerResumenParaCatalogo($_SESSION['id_usuario']);
     }
     require_once("Vista/" . $pagina . ".php");
 } else {
