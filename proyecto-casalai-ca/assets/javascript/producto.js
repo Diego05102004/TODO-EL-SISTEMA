@@ -1803,6 +1803,8 @@ function eliminarFilaProducto(id_producto) {
         function openModal(type, productId = null) {
             clearTemporaryProductImageUrl();
             productForm.reset();
+            const helpButton = productModal.querySelector('.btn-ayuda-modal');
+            const modalSubtitle = productModal.querySelector('.modal-title-content p');
             productFormConfig.tipo = type === 'editar' ? 'modificar' : 'registrar';
             document.getElementById('productId').value = '';
             document.getElementById('productAction').value = 'ingresar';
@@ -1813,6 +1815,8 @@ function eliminarFilaProducto(id_producto) {
 
             if (type === 'registrar') {
                 document.getElementById('modalTitle').textContent = 'Incluir Productos';
+                if (modalSubtitle) modalSubtitle.textContent = 'Complete los datos para incluir un nuevo producto';
+                if (helpButton) helpButton.title = 'Ayuda para Incluir Productos';
                 productImageInput.required = true;
                 document.querySelector('#productModal .btn-confirmar.btn-save').innerHTML = '<i class="fas fa-check"></i> Incluir';
             } else if (type === 'editar') {
@@ -1823,6 +1827,8 @@ function eliminarFilaProducto(id_producto) {
                 }
 
                 document.getElementById('modalTitle').textContent = 'Modificar Productos';
+                if (modalSubtitle) modalSubtitle.textContent = 'Actualice los datos del producto seleccionado';
+                if (helpButton) helpButton.title = 'Ayuda para Modificar Productos';
                 productImageInput.required = false;
                 document.querySelector('#productModal .btn-confirmar.btn-save').innerHTML = '<i class="fas fa-check"></i> Modificar';
                 document.getElementById('productId').value = producto.id_producto;
@@ -2209,7 +2215,7 @@ function eliminarFilaProducto(id_producto) {
                 document.getElementById(id).textContent = value === null || value === undefined || value === '' ? '-' : String(value);
             };
 
-            document.getElementById('detailProductTitle').textContent = producto.nombre_producto || 'Detalles del Producto';
+            document.getElementById('detailProductTitle').textContent = producto.nombre_producto || 'Detaller Productos';
             setDetail('detailProductId', producto.id_producto);
             setDetail('detailProductName', producto.nombre_producto);
             setDetail('detailProductCategory', producto.nombre_categoria);
