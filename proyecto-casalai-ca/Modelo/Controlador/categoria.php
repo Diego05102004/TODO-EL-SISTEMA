@@ -82,7 +82,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             } else {
                 echo json_encode([
                     'status' => 'error',
-                    'message' => 'Error al registrar la categoria'
+                    'message' => 'Error al incluir la categoria'
                 ]);
             }
             exit;

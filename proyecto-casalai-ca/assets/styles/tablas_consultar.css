@@ -424,3 +424,170 @@ td.action-buttons > * {
         padding: 10px;
     }
 }
+
+@media (max-width: 1199px) {
+    .table-section {
+        padding: 20px;
+    }
+
+    .table-info th,
+    .table-info td {
+        padding: 12px 10px;
+    }
+}
+
+@media (max-width: 991px) {
+    .section-header {
+        align-items: flex-start;
+        flex-wrap: wrap;
+        gap: 14px;
+    }
+
+    .filters-section {
+        align-items: stretch;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .search-bar,
+    #userTableSection .search-box {
+        min-width: 0;
+        max-width: none;
+        flex: 1 1 260px;
+    }
+
+    .filter-options {
+        flex: 1 1 220px;
+        flex-wrap: wrap;
+    }
+
+    .select-filter {
+        min-width: 140px;
+        flex: 1 1 140px;
+    }
+
+    .section-actions {
+        flex-wrap: wrap;
+    }
+}
+
+@media (max-width: 768px) {
+    .table-section {
+        padding: 16px;
+    }
+
+    .section-header {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .section-header h2 {
+        font-size: 1.25rem;
+    }
+
+    .filters-section {
+        flex-direction: column;
+    }
+
+    .search-bar,
+    #userTableSection .search-box,
+    .filter-options,
+    .select-filter {
+        width: 100%;
+        max-width: none;
+    }
+
+    .section-actions {
+        justify-content: flex-start;
+    }
+
+    .table-section .dataTables_wrapper,
+    .table-section .dt-container {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .table-section .table-info {
+        min-width: 640px;
+    }
+
+    .table-info th {
+        white-space: nowrap;
+    }
+
+    .table-info td.action-buttons {
+        white-space: nowrap;
+    }
+
+    .table-section .dataTables_wrapper .dataTables_length,
+    .table-section .dataTables_wrapper .dataTables_filter,
+    .table-section .dataTables_wrapper .dataTables_info,
+    .table-section .dataTables_wrapper .dataTables_paginate,
+    .table-section .dt-container .dt-length,
+    .table-section .dt-container .dt-search,
+    .table-section .dt-container .dt-info,
+    .table-section .dt-container .dt-paging {
+        float: none;
+        width: 100%;
+        margin: 8px 0;
+        text-align: left;
+    }
+
+    .table-section .dataTables_wrapper .dataTables_filter input,
+    .table-section .dt-container .dt-search input {
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    .filters-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+    }
+
+    .grafica-container {
+        height: 300px;
+    }
+}
+
+@media (max-width: 480px) {
+    .table-section {
+        padding: 12px;
+        border-radius: 10px;
+    }
+
+    .section-actions {
+        width: 100%;
+    }
+
+    .btn-table-superior,
+    .btn-ayuda-modal {
+        min-height: 42px;
+    }
+
+    .table-section .table-info {
+        min-width: 580px;
+    }
+
+    .table-info th,
+    .table-info td {
+        padding: 8px;
+        font-size: 0.78rem;
+    }
+
+    .filters-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    .filters-grafica {
+        padding: 12px;
+    }
+
+    .grafica-container {
+        height: 240px;
+    }
+}

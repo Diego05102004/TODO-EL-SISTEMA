@@ -416,18 +416,21 @@
         }
         const table = getDataTable();
         const selector = 'tr[data-id="' + Number(user.id_usuario) + '"]';
+        let isNewUser = false;
         if (table) {
             const existing = table.row(selector);
             if (existing.length) {
                 existing.data(getUserCells(user)).draw(false);
                 existing.node().setAttribute('data-id', String(user.id_usuario));
             } else {
+                isNewUser = true;
                 const row = table.row.add(getUserCells(user)).draw(false).node();
                 row.setAttribute('data-id', String(user.id_usuario));
             }
         } else {
             let row = userTable.querySelector(selector);
             if (!row) {
+                isNewUser = true;
                 row = userTable.tBodies[0].insertRow();
                 row.dataset.id = String(user.id_usuario);
             }
@@ -436,7 +439,7 @@
             }).join('');
         }
         updateSummaryCards();
-        applyUserFilters();
+        applyUserFilters(!isNewUser);
         renderUserPermissions();
     }
 
@@ -461,10 +464,10 @@
             table.row(row).invalidate('dom').draw(false);
         }
         updateSummaryCards();
-        applyUserFilters();
+        applyUserFilters(true);
     }
 
-    function applyUserFilters() {
+    function applyUserFilters(preservePage = false) {
         const table = getDataTable();
         if (!table) return;
         const roleValue = byId('roleFilter')?.value || '';
@@ -480,7 +483,8 @@
             false,
             true
         );
-        table.draw();
+        if (preservePage) table.draw(false);
+        else table.draw();
     }
 
     async function postUserAction(action, values) {

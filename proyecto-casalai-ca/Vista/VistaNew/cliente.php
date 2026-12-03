@@ -128,12 +128,12 @@ if (is_array($clientes ?? null)) {
                     </td>
                     <td class="action-buttons">
                         <button type="button" class="btn-action btn-modificar"
-                            title="Modificar Cliente"
+                            title="Modificar Clientes"
                             data-user-action="edit">
                             <img src="assets/img/pencil.svg">
                         </button>
                         <button type="button" class="btn-action btn-eliminar"
-                            title="Eliminar Cliente"
+                            title="Eliminar Clientes"
                             data-user-action="delete">
                             <img src="assets/img/circle-x.svg">
                         </button>
@@ -211,7 +211,7 @@ if (is_array($clientes ?? null)) {
                             <i class="fas fa-times"></i> Cancelar
                         </button>
                         <button type="button" class="btn-confirmar btn-save">
-                            <i class="fas fa-check"></i> Registrar
+                            <i class="fas fa-check"></i> Incluir
                         </button>
                     </div>
                 </div>
@@ -228,10 +228,10 @@ if (is_array($clientes ?? null)) {
                     <i class="fas fa-exclamation-triangle"></i>
                 </div>
                 <div class="modal-title-content">
-                    <h2>Eliminar Cliente</h2>
+                    <h2>Eliminar Clientes</h2>
                     <p>Confirmación de eliminación permanente</p>
                 </div>
-                <button type="button" class="btn-help red" title="Ayuda para Eliminar Cliente" data-contexto="eliminar">
+                <button type="button" class="btn-help red" title="Ayuda para Eliminar Clientes" data-contexto="eliminar">
                     <img src="assets/img/info-ayuda.svg" alt="Ayuda">
                 </button>
             </div>

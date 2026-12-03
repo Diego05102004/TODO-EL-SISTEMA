@@ -130,7 +130,7 @@
         });
     }
 
-    function aplicarFiltroPedidos() {
+    function aplicarFiltroPedidos(preservarPagina = false) {
         const tabla = document.getElementById('tablaPedidos');
         const filtro = document.getElementById('statusFilter');
         if (!tabla || !filtro) return;
@@ -145,9 +145,10 @@
                         .replace(/\s+/g, '\\s+');
                 }).join('|') + ')'
                 : estadosObjetivo[0] || '';
-            $(tabla).DataTable().column(3)
-                .search(expresion, esBusquedaCombinada, !esBusquedaCombinada)
-                .draw();
+            const dataTable = $(tabla).DataTable();
+            dataTable.column(3).search(expresion, esBusquedaCombinada, !esBusquedaCombinada);
+            if (preservarPagina) dataTable.draw(false);
+            else dataTable.draw();
         } else {
             const estadosNormalizados = estadosObjetivo.map(normalizarEstadoPedido);
             Array.from(tabla.tBodies[0] ? tabla.tBodies[0].rows : []).forEach(function (fila) {
@@ -219,7 +220,7 @@
         if ($.fn.DataTable && $.fn.DataTable.isDataTable(tabla)) {
             $(tabla).DataTable().row(fila).invalidate('dom').draw(false);
         }
-        aplicarFiltroPedidos();
+        aplicarFiltroPedidos(true);
         actualizarResumenDesdeTablaPedidos();
     }
 

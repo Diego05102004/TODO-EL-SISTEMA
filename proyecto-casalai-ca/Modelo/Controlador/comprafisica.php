@@ -204,7 +204,7 @@ if (is_file("Vista/" . $pagina . ".php")) {
                     error_log("[COMPRFISICA] Resultado del modelo: " . json_encode($resultado));
                 } catch (Exception $e) {
                     error_log("[COMPRFISICA] Excepción en modelo: " . $e->getMessage());
-                    $mensaje = 'No se pudo registrar la venta. Inténtelo de nuevo o consulte al administrador.';
+                    $mensaje = 'No se pudo incluir la venta. Inténtelo de nuevo o consulte al administrador.';
                     if (strpos($e->getMessage(), '1305') !== false &&
                         strpos($e->getMessage(), 'sp_registrar_compra_presencial') !== false) {
                         $mensaje = 'La base de datos casalai_principal no tiene instalado el procedimiento sp_registrar_compra_presencial. Importe la versión actualizada de assets/BD/casalai_principal.sql y vuelva a intentar. La venta no fue incluida.';
@@ -222,7 +222,7 @@ if (is_file("Vista/" . $pagina . ".php")) {
                     // Hubo un error en el modelo
                     $response = [
                         'resultado' => 'error',
-                        'mensaje' => $resultado['mensaje'] ?? 'Error al registrar la compra'
+                        'mensaje' => $resultado['mensaje'] ?? 'Error al incluir la venta'
                     ];
                 } else {
                     // Registro exitoso
@@ -236,8 +236,8 @@ if (is_file("Vista/" . $pagina . ".php")) {
                     $notificacionModel->crear(
                         $_SESSION['id_usuario'],
                         'despacho',
-                        'Nueva venta presencial inclida',
-                        "Se ha registrado una nueva compra física #" . $correlativo . " con " . array_sum($cantidades) . " unidades por el usuario " . $_SESSION['name'],
+                        'Venta presencial inclida',
+                        "Se ha incluido una nueva venta presencial #" . $correlativo . " con " . array_sum($cantidades) . " unidades por el usuario " . $_SESSION['name'],
                         null,
                         'media',
                         MODULO_DESPACHO,

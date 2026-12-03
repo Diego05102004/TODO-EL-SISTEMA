@@ -274,7 +274,7 @@ $porcentaje_stock_excedido = $total_productos > 0 ? round(($stock_excedido / $to
             <button class="btn-table-superior btn-ayuda" title="Visualizar Ayuda">
                 <img src="assets/img/info-ayuda.svg">
             </button>
-            <button type="button" class="btn-table-superior btn-incluir" title="Incluir Producto" data-product-action="register"
+            <button type="button" class="btn-table-superior btn-incluir" title="Incluir Productos" data-product-action="register"
                 <?php echo $puedeIncluirProductos ? '' : 'hidden'; ?>
                 <?php echo empty($categoriasDinamicas) ? 'disabled' : ''; ?>>
                 <img src="assets/img/plus.svg">
@@ -337,11 +337,11 @@ $porcentaje_stock_excedido = $total_productos > 0 ? round(($stock_excedido / $to
                         <div class="product-actions">
                             <button type="button" class="btn-action btn-edit" data-product-action="edit" data-product-id="<?php echo (int)$producto['id_producto']; ?>"
                                 <?php echo $puedeModificarProductos ? '' : 'hidden'; ?>
-                                title="Modificar Producto" aria-label="Modificar Producto"><i class="fas fa-edit"></i></button>
+                                title="Modificar Producto" aria-label="Modificar Productos"><i class="fas fa-edit"></i></button>
                             <button type="button" class="btn-action btn-delete" data-product-action="delete" data-product-id="<?php echo (int)$producto['id_producto']; ?>"
                                 <?php echo $puedeEliminarProductos ? '' : 'hidden'; ?>
-                                title="Eliminar Producto" aria-label="Eliminar Producto"><i class="fas fa-trash"></i></button>
-                            <button type="button" class="btn-action btn-view" data-product-action="view" data-product-id="<?php echo (int)$producto['id_producto']; ?>" title="Ver Producto" aria-label="Ver Producto"><i class="fas fa-eye"></i></button>
+                                title="Eliminar Producto" aria-label="Eliminar Productos"><i class="fas fa-trash"></i></button>
+                            <button type="button" class="btn-action btn-view" data-product-action="view" data-product-id="<?php echo (int)$producto['id_producto']; ?>" title="Detallar Productos" aria-label="Ver Producto"><i class="fas fa-eye"></i></button>
                         </div>
                     </div>
                 </div>
@@ -360,7 +360,7 @@ $porcentaje_stock_excedido = $total_productos > 0 ? round(($stock_excedido / $to
     No tienes permiso para consultar la información de productos.
 </p>
 <button type="button" id="productIncludeWithoutConsult" class="btn-table-superior btn-incluir"
-    title="Incluir Producto" data-product-action="register"
+    title="Incluir Productos" data-product-action="register"
     <?php echo !$puedeConsultarProductos && $puedeIncluirProductos ? '' : 'hidden'; ?>
     <?php echo empty($categoriasDinamicas) ? 'disabled' : ''; ?>>
     <img src="assets/img/plus.svg" alt="">
@@ -375,10 +375,10 @@ $porcentaje_stock_excedido = $total_productos > 0 ? round(($stock_excedido / $to
                     <i class="fas fa-inbox"></i>
                 </div>
                 <div class="modal-title-content">
-                    <h2 id="modalTitle">Incluir Producto</h2>
+                    <h2 id="modalTitle">Incluir Productos</h2>
                     <p>Complete los datos para incluir un nuevo producto</p>
                 </div>
-                <button type="button" class="btn-ayuda-modal btn-ayuda" title="Ayuda para Incluir Producto" data-contexto="producto">
+                <button type="button" class="btn-ayuda-modal btn-ayuda" title="Ayuda para Incluir Productos" data-contexto="producto">
                     <img src="assets/img/info-ayuda.svg">
                 </button>
             </div>
@@ -525,7 +525,7 @@ $porcentaje_stock_excedido = $total_productos > 0 ? round(($stock_excedido / $to
 <div id="productDetailsModal" class="modal" aria-hidden="true">
     <div class="modal-content modal-large">
         <div class="modal-header">
-            <h2 id="detailProductTitle">Detalles del Producto</h2>
+            <h2 id="detailProductTitle">Detallar Productos</h2>
             <button type="button" class="close-modal" aria-label="Cerrar detalles">&times;</button>
         </div>
         <div class="modal-body">

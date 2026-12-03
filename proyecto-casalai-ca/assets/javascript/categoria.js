@@ -365,12 +365,12 @@
             : 'Complete los datos para incluir una nueva categoría';
         const labelNode = saveButton.lastChild;
         if (labelNode && labelNode.nodeType === Node.TEXT_NODE) {
-            labelNode.nodeValue = editing ? ' Modificar' : ' Registrar';
+            labelNode.nodeValue = editing ? ' Modificar' : ' Incluir';
         }
         const helpButton = modal.querySelector('.btn-help');
         if (helpButton) {
             helpButton.dataset.contexto = editing ? 'modificar' : 'registrar';
-            helpButton.title = editing ? 'Ayuda para modificar categorías' : 'Ayuda para registrar categorías';
+            helpButton.title = editing ? 'Ayuda para Modificar Categoría' : 'Ayuda para Incluir Categoría';
         }
     }
 

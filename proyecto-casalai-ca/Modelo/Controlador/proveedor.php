@@ -101,7 +101,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             } else {
                 echo json_encode([
                     'status' => 'error',
-                    'message' => 'Error al registrar el proveedor'
+                    'message' => 'Error al incluir el proveedor'
                 ]);
             }
             exit;

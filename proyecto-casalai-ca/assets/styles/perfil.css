@@ -223,17 +223,121 @@
     .profile-header-section {
         flex-direction: column;
         text-align: center;
+        gap: 20px;
+        padding: 24px;
     }
 
     .profile-sections {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .info-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .form-row {
-        grid-template-columns: 1fr;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 991px) {
+    .profile-sections {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+        gap: 18px;
+    }
+
+    .profile-header-section {
+        gap: 28px;
+    }
+
+    .profile-info {
+        max-width: 100%;
+        flex-wrap: wrap;
+        gap: 18px;
+        padding: 18px 22px;
+    }
+
+    .profile-name {
+        font-size: 1.7rem;
+        overflow-wrap: anywhere;
+    }
+}
+
+@media (max-width: 768px) {
+    .profile-sections {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 480px) {
+    .profile-header-section {
+        padding: 18px 14px;
+        margin-bottom: 18px;
+        border-radius: 10px;
+    }
+
+    .avatar-circle {
+        width: 96px;
+        height: 96px;
+    }
+
+    .avatar-initial {
+        font-size: 2.4rem;
+    }
+
+    .profile-info {
+        width: 100%;
+        flex-direction: column;
+        gap: 10px;
+        padding: 14px;
+        border-radius: 14px;
+    }
+
+    .profile-name {
+        font-size: 1.4rem;
+    }
+
+    .profile-role {
+        padding: 6px 12px;
+        font-size: 0.9rem;
+    }
+
+    .profile-sections {
+        gap: 14px;
+    }
+
+    .card-header,
+    .card-content {
+        padding: 14px;
+    }
+
+    .card-header {
+        min-height: 0;
+        gap: 10px;
+    }
+
+    .card-header h2 {
+        font-size: 1.05rem;
+    }
+
+    .info-grid,
+    .form-row {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .security-item {
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 12px;
+    }
+
+    .security-info {
+        min-width: 0;
+    }
+
+    .security-item > button {
+        flex: 1 1 100%;
+        justify-content: center;
     }
 }

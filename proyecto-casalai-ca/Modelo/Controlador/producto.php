@@ -211,11 +211,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                         exit;
                     } else {
                         header('Content-Type: application/json; charset=utf-8');
-                        echo json_encode(['status' => 'error', 'message' => 'Error al registrar producto'], JSON_UNESCAPED_UNICODE);
+                        echo json_encode(['status' => 'error', 'message' => 'Error al incluir producto'], JSON_UNESCAPED_UNICODE);
                         exit;
                     }
                 } catch (Exception $e) {
-                    error_log("Error al registrar producto: " . $e->getMessage());
+                    error_log("Error al incluir producto: " . $e->getMessage());
                     error_log("Stack trace: " . $e->getTraceAsString());
                     header('Content-Type: application/json; charset=utf-8');
                     echo json_encode(['status' => 'error', 'message' => $e->getMessage()], JSON_UNESCAPED_UNICODE);

@@ -1009,7 +1009,7 @@ $(document).ready(function () {
                     muestraMensaje("error", "Error", "No se recibieron los datos de la venta");
                 }
             } else if (respuesta.resultado === "error" || respuesta.status === "error") {
-                muestraMensaje("error", "Error", respuesta.mensaje || respuesta.message || "No se pudo registrar la venta");
+                muestraMensaje("error", "Error", respuesta.mensaje || respuesta.message || "No se pudo incluir la venta");
             } else {
                 console.error("Respuesta inesperada:", respuesta);
                 muestraMensaje("warning", "Aviso", "Respuesta inesperada del servidor");
@@ -1983,7 +1983,7 @@ function validarMontosYPagos() {
     
     // Validar que haya al menos un pago completo
     if (pagosValidos === 0) {
-        Swal.fire('Error', 'Debe registrar al menos un pago completo', 'error');
+        Swal.fire('Error', 'Debe agregar al menos un pago completo', 'error');
         return false;
     }
     
@@ -2703,7 +2703,7 @@ function calcularMontoTotalCancelado() {
             });
             const result = await response.json();
             if (!response.ok || result.resultado !== 'registrar' || !result.venta) {
-                throw new Error(result.mensaje || result.message || 'No se pudo registrar la venta.');
+                throw new Error(result.mensaje || result.message || 'No se pudo incluir la venta.');
             }
             if (typeof window.agregarFilaVenta !== 'function') {
                 throw new Error('No se pudo actualizar la lista de ventas.');
@@ -2724,10 +2724,10 @@ function calcularMontoTotalCancelado() {
                 window.resetModalCompraFisica();
             }
         } catch (error) {
-            console.error('Error al registrar venta presencial:', error);
+            console.error('Error al incluir venta presencial:', error);
             await window.Swal.fire({
                 icon: 'error',
-                title: 'No se pudo registrar la venta',
+                title: 'No se pudo incluir la venta',
                 text: error.message || 'Ocurrió un error al guardar la venta.',
                 confirmButtonText: 'Aceptar'
             });

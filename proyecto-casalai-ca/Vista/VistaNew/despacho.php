@@ -294,7 +294,7 @@ $porcentaje_completados = $total_despachos > 0 ? round(($despachos_completados /
                     <i class="fas fa-user-shield"></i>
                 </div>
                 <div class="modal-title-content">
-                    <h2>Marcar Despacho</h2>
+                    <h2>Marcar Despachos</h2>
                     <p>Marcar el despacho como despachado</p>
                 </div>
                 <button type="button" class="btn-help blue" title="Ayuda para cambiar el estado" data-contexto="estado">

@@ -20,7 +20,7 @@ if (!Auth::validateToken() && isset($_SESSION['id_usuario']) && isset($_SESSION[
     }
 }
 
-$pagina_actual = 'Proveedor';
+$pagina_actual = 'Proveedores';
 $titulo_pagina = 'Gestionar Proveedores';
 $proveedoresLista = is_array($proveedores ?? null) ? array_values($proveedores) : [];
 $permisosProveedor = is_array($permisosUsuario ?? null) ? $permisosUsuario : [];
@@ -130,7 +130,7 @@ ob_start();
                 <img src="assets/img/info-ayuda.svg" alt="Ayuda">
             </button>
             <button type="button" id="btn-incluir-proveedor" class="btn-table-superior btn-incluir"
-                title="Incluir Proveedor" <?= $puedeIncluirProveedores ? '' : 'hidden' ?>>
+                title="Incluir Proveedores" <?= $puedeIncluirProveedores ? '' : 'hidden' ?>>
                 <img src="assets/img/plus.svg" alt="Incluir">
             </button>
         </div>
@@ -181,17 +181,17 @@ ob_start();
                     </td>
                     <td class="action-buttons">
                         <button type="button" class="btn-action btn-detallar" data-provider-action="details"
-                            title="Detallar Proveedor" aria-label="Detallar Proveedor"
+                            title="Detallar Proveedores" aria-label="Detallar Proveedor"
                             <?= $puedeConsultarProveedores ? '' : 'hidden' ?>>
                             <img src="assets/img/eye.svg" alt="">
                         </button>
                         <button type="button" class="btn-action btn-modificar" data-provider-action="edit"
-                            title="Modificar Proveedor" aria-label="Modificar Proveedor"
+                            title="Modificar Proveedores" aria-label="Modificar Proveedor"
                             <?= $puedeModificarProveedores ? '' : 'hidden' ?>>
                             <img src="assets/img/pencil.svg" alt="">
                         </button>
                         <button type="button" class="btn-action btn-eliminar" data-provider-action="delete"
-                            title="Eliminar Proveedor" aria-label="Eliminar Proveedor"
+                            title="Eliminar Proveedores" aria-label="Eliminar Proveedor"
                             <?= $puedeEliminarProveedores ? '' : 'hidden' ?>>
                             <img src="assets/img/circle-x.svg" alt="">
                         </button>
@@ -208,10 +208,10 @@ ob_start();
             <div class="modal-header-content">
                 <div class="modal-icon background-blue"><i class="fas fa-building"></i></div>
                 <div class="modal-title-content">
-                    <h2 id="providerModalTitle">Incluir Proveedor</h2>
+                    <h2 id="providerModalTitle">Incluir Proveedores</h2>
                     <p id="providerModalSubtitle">Complete los datos del proveedor.</p>
                 </div>
-                <button type="button" class="btn-help blue" data-contexto="registrar" title="Ayuda para Incluir Proveedor">
+                <button type="button" class="btn-help blue" data-contexto="registrar" title="Ayuda para Incluir Proveedores">
                     <img src="assets/img/info-ayuda.svg" alt="Ayuda">
                 </button>
             </div>
@@ -300,7 +300,7 @@ ob_start();
             <div class="modal-header-content">
                 <div class="modal-icon background-blue"><i class="fas fa-eye"></i></div>
                 <div class="modal-title-content">
-                    <h2>Detallar Proveedor</h2>
+                    <h2>Detallar Proveedores</h2>
                     <p>Información completa del proveedor seleccionado.</p>
                 </div>
                 <span class="close-modal" data-close-modal="providerDetailsModal" aria-label="Cerrar">&times;</span>
@@ -337,10 +337,10 @@ ob_start();
             <div class="modal-header-content">
                 <div class="modal-icon background-red"><i class="fas fa-exclamation-triangle"></i></div>
                 <div class="modal-title-content">
-                    <h2>Eliminar Proveedor</h2>
+                    <h2>Eliminar Proveedores</h2>
                     <p>Confirmación de eliminación permanente.</p>
                 </div>
-                <button type="button" class="btn-help red" data-contexto="eliminar" title="Ayuda para Eliminar Proveedor">
+                <button type="button" class="btn-help red" data-contexto="eliminar" title="Ayuda para Eliminar Proveedores">
                     <img src="assets/img/info-ayuda.svg" alt="Ayuda">
                 </button>
             </div>
@@ -372,7 +372,7 @@ ob_start();
             <div class="modal-header-content">
                 <div class="modal-icon background-blue"><i class="fas fa-building-circle-check"></i></div>
                 <div class="modal-title-content">
-                    <h2>Habilitar/Inhabilitar Proveedor</h2>
+                    <h2>Habilitar/Inhabilitar Proveedores</h2>
                     <p>Confirme el cambio de estatus del proveedor.</p>
                 </div>
                 <button type="button" class="btn-help blue" data-contexto="estado" title="Ayuda para cambiar el estatus">

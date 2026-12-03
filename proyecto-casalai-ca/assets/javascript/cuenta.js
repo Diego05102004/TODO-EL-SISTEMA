@@ -554,7 +554,7 @@ $(document).ready(function () {
                     Swal.fire({
                         icon: 'error',
                         title: 'Error',
-                        text: respuesta.message || respuesta.msg || 'No se pudo registrar la cuenta'
+                        text: respuesta.message || respuesta.msg || 'No se pudo incluir la cuenta bancaria'
                     });
                 }
             });

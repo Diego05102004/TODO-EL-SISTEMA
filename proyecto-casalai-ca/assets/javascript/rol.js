@@ -508,7 +508,8 @@
         } else if (deleteButton) {
             openDeleteRole(deleteButton.dataset.id, deleteButton.closest('tr'));
         } else if (permissionButton) {
-            window.location.href = '?pagina=permiso';
+            const params = new URLSearchParams({ pagina: 'permiso', id_rol: permissionButton.dataset.id });
+            window.location.href = '?' + params.toString();
         }
 
         if (event.target.classList.contains('modal-container')) {

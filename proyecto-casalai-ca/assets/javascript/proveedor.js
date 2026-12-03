@@ -227,12 +227,14 @@
         }
     }
 
-    function applyProviderFilters() {
+    function applyProviderFilters(preservePage = false) {
         const dataTable = getDataTable();
         if (!dataTable) return;
         const value = byId('filtro-estatus').value;
         const pattern = value ? '^\\s*' + value + '\\s*$' : '';
-        dataTable.column(6).search(pattern, Boolean(value), false, true).draw();
+        dataTable.column(6).search(pattern, Boolean(value), false, true);
+        if (preservePage) dataTable.draw(false);
+        else dataTable.draw();
     }
 
     function renderProviderPermissions() {
@@ -295,18 +297,21 @@
         const dataTable = getDataTable();
         const selector = 'tr[data-id="' + providerId + '"]';
         const cells = getProviderCells(provider);
+        let isNewProvider = false;
         if (dataTable) {
             const existing = dataTable.row(selector);
             if (existing.length) {
                 existing.data(cells).draw(false);
                 existing.node().setAttribute('data-id', String(providerId));
             } else {
+                isNewProvider = true;
                 const row = dataTable.row.add(cells).draw(false).node();
                 row.setAttribute('data-id', String(providerId));
             }
         } else {
             let row = tableElement.querySelector(selector);
             if (!row) {
+                isNewProvider = true;
                 row = tableElement.tBodies[0].insertRow();
                 row.dataset.id = String(providerId);
             }
@@ -315,7 +320,7 @@
             }).join('');
         }
         updateSummaryCards();
-        applyProviderFilters();
+        applyProviderFilters(!isNewProvider);
         renderProviderPermissions();
     }
 
@@ -332,7 +337,7 @@
         const dataTable = getDataTable();
         if (dataTable) dataTable.row(row).invalidate('dom').draw(false);
         updateSummaryCards();
-        applyProviderFilters();
+        applyProviderFilters(true);
     }
 
     function removeProviderRow(providerId) {
@@ -447,8 +452,8 @@
         if (helpButton) {
             helpButton.dataset.contexto = context;
             helpButton.title = context === 'modificar'
-                ? 'Ayuda para Modificar Proveedor'
-                : 'Ayuda para Incluir Proveedor';
+                ? 'Ayuda para Modificar Proveedores'
+                : 'Ayuda para Incluir Proveedores';
         }
     }
 

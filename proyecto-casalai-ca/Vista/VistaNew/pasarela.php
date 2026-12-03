@@ -13,7 +13,7 @@ if (!$puedeIngresarPagos) {
     exit;
 }
 
-$pagina_actual = 'pasarela';
+$pagina_actual = 'Pagos';
 $titulo_pagina = 'Gestionar Pagos';
 ob_start();
 

@@ -33,6 +33,14 @@ $rolesSinSuper = array_filter($roles ?? [], function ($rol) use ($excluidos) {
     return !in_array(strtolower(str_replace(' ', '', $rol['nombre_rol'] ?? '')), $excluidos);
 });
 $rolesSinSuper = array_values($rolesSinSuper);
+$idRolSolicitado = filter_input(INPUT_GET, 'id_rol', FILTER_VALIDATE_INT);
+$idsRolesDisponibles = array_map(function ($rol) {
+    return (int)$rol['id_rol'];
+}, $rolesSinSuper);
+$idRolInicial = $idRolSolicitado !== false && $idRolSolicitado !== null &&
+    in_array((int)$idRolSolicitado, $idsRolesDisponibles, true)
+    ? (int)$idRolSolicitado
+    : (int)($idsRolesDisponibles[0] ?? 0);
 $puedeIngresarPermisos = ($puedeIngresarPermisos ?? false) === true;
 $puedeConsultarPermisos = ($puedeConsultarPermisos ?? false) === true;
 $puedeModificarPermisos = ($puedeModificarPermisos ?? false) === true;
@@ -77,8 +85,8 @@ ob_start();
                 <i class="fas fa-user-tag"></i> Seleccionar Rol:
             </label>
             <select id="selectorRol" class="input-select">
-                <?php foreach ($rolesSinSuper as $i => $rol): ?>
-                    <option value="<?= $rol['id_rol'] ?>" <?= $i===0 ? 'selected' : '' ?>>
+                <?php foreach ($rolesSinSuper as $rol): ?>
+                    <option value="<?= (int)$rol['id_rol'] ?>" <?= (int)$rol['id_rol'] === $idRolInicial ? 'selected' : '' ?>>
                         <?= htmlspecialchars($rol['nombre_rol']) ?>
                     </option>
                 <?php endforeach; ?>
@@ -90,8 +98,8 @@ ob_start();
     <div class="permisos-tables-container">
         <?php 
         $acciones = ['ingresar', 'consultar', 'incluir', 'modificar', 'eliminar', 'generar reporte'];
-        foreach ($rolesSinSuper as $i => $rol): ?>
-            <div class="permiso-tabla-rol <?= $i===0 ? 'active' : '' ?>" id="tabla-rol-<?= $rol['id_rol'] ?>">
+        foreach ($rolesSinSuper as $rol): ?>
+            <div class="permiso-tabla-rol <?= (int)$rol['id_rol'] === $idRolInicial ? 'active' : '' ?>" id="tabla-rol-<?= (int)$rol['id_rol'] ?>">
                 <h3 class="rol-title">
                     <i class="fas fa-user-shield"></i>
                     <?= htmlspecialchars($rol['nombre_rol']) ?>
@@ -263,7 +271,7 @@ ob_start();
     const ENDPOINT = '?pagina=permiso';
     const selectorRol = document.getElementById('selectorRol');
     const seccionPermisos = document.querySelector('.permisos-section');
-    const botonGuardar = document.getElementById('btn-guardar-permisos');
+    const botonGuardar = document.getElementById('btnGuardarPermisos');
     const avisoErrorPermisos = document.getElementById('aviso-error-permisos');
     const avisoPermisoModificar = document.getElementById('aviso-permiso-modificar');
     const permisosIniciales = {
@@ -526,7 +534,7 @@ ob_start();
 
         const confirm = await Swal.fire({
             title: 'Guardar permisos',
-            text: 'Se actualizarán los permisos de ' + total + ' casillas marcadas. ¿Desea continuar?',
+            text: 'Se actualizarán los permisos de los roles. ¿Desea continuar?',
             icon: 'question',
             showCancelButton: true,
             confirmButtonText: 'Sí, guardar'
@@ -575,6 +583,9 @@ ob_start();
         }
     }
     window.guardarTodosPermisos = guardarTodosPermisos;
+    if (botonGuardar) {
+        botonGuardar.addEventListener('click', guardarTodosPermisos);
+    }
 
     /* ==================== Modal de ayuda ==================== */
     let modalAyudaInstance = null;

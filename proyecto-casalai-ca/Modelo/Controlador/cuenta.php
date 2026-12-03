@@ -103,7 +103,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             } else {
                 echo json_encode([
                     'status' => 'error',
-                    'message' => 'Error al registrar la cuenta'
+                    'message' => 'Error al incluir la cuenta bancaria'
                 ]);
             }
             exit;

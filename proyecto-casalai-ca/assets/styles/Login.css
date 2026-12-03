@@ -121,16 +121,33 @@ button:hover {
     }
 }
 
+@media (max-width: 768px) {
+    .container {
+        min-height: 100vh;
+        height: auto;
+        padding: 16px;
+        box-sizing: border-box;
+    }
+
+    .form-wrapper {
+        width: 100%;
+        max-width: 460px;
+        box-sizing: border-box;
+    }
+
+    input {
+        box-sizing: border-box;
+    }
+}
+
 @media (max-width: 480px) {
     .container {
-        height: auto;
-        min-height: 100vh;
         padding: 20px 10px;
         align-items: flex-start;
     }
 
     .form-wrapper {
-        margin: 40px 10px;
+        margin: 40px 0;
         padding: 15px;
         width: 100%;
         max-width: 100%;
@@ -149,5 +166,24 @@ button:hover {
         width: 100%;
         max-width: none;
         font-size: 18px;
+    }
+}
+
+@media (max-width: 360px) {
+    .container {
+        padding: 10px;
+    }
+
+    .form-wrapper {
+        margin: 20px 0;
+        padding: 12px;
+    }
+
+    .oval-button,
+    .oval-button1 {
+        height: auto;
+        min-height: 46px;
+        padding: 10px 12px;
+        font-size: 16px;
     }
 }

@@ -152,7 +152,7 @@
 
         const confirmacion = await Swal.fire({
             title: 'Guardar permisos',
-            text: 'Se actualizarán los permisos de ' + total + ' casillas marcadas. ¿Desea continuar?',
+            text: 'Se actualizarán los permisos de los roles. ¿Desea continuar?',
             icon: 'question',
             showCancelButton: true,
             confirmButtonText: 'Sí, guardar'
