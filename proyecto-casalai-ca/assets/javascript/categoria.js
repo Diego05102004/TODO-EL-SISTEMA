@@ -32,6 +32,84 @@
         return $(table).DataTable();
     }
 
+    function protegerSelects() {
+        const validadores = new WeakMap();
+
+        function proteger(select) {
+            if (!(select instanceof HTMLSelectElement) || validadores.has(select)) return;
+
+            const opcionesOriginales = Array.from(select.options).map(function (option) {
+                return option.cloneNode(true);
+            });
+            const valoresPermitidos = new Set(opcionesOriginales.map(function (option) {
+                return option.value;
+            }));
+            let ultimoValorValido = valoresPermitidos.has(select.value)
+                ? select.value
+                : (opcionesOriginales[0] ? opcionesOriginales[0].value : '');
+            let restaurando = false;
+
+            function opcionesIntactas() {
+                const opcionesActuales = Array.from(select.options);
+                return opcionesActuales.length === opcionesOriginales.length
+                    && opcionesActuales.every(function (option, index) {
+                        return option.isEqualNode(opcionesOriginales[index]);
+                    });
+            }
+
+            function restaurarOpciones() {
+                if (restaurando) return;
+                restaurando = true;
+                select.replaceChildren.apply(select, opcionesOriginales.map(function (option) {
+                    return option.cloneNode(true);
+                }));
+                select.value = ultimoValorValido;
+                restaurando = false;
+            }
+
+            function validarSeleccion() {
+                if (!opcionesIntactas()) restaurarOpciones();
+                if (!valoresPermitidos.has(select.value)) {
+                    select.value = ultimoValorValido;
+                    return false;
+                }
+                ultimoValorValido = select.value;
+                return true;
+            }
+
+            const observer = new MutationObserver(function () {
+                if (opcionesIntactas()) return;
+                restaurarOpciones();
+                console.warn('Se restauraron las opciones alteradas de un selector de características.');
+            });
+            observer.observe(select, {
+                attributes: true,
+                attributeFilter: ['value', 'label', 'disabled', 'selected'],
+                childList: true,
+                characterData: true,
+                subtree: true
+            });
+
+            select.addEventListener('change', function (event) {
+                if (validarSeleccion()) return;
+                event.stopImmediatePropagation();
+                console.warn('Se rechazó un valor no permitido en un selector de características.');
+            }, true);
+
+            validadores.set(select, validarSeleccion);
+        }
+
+        return {
+            protect: proteger,
+            isValid: function (select) {
+                const validate = validadores.get(select);
+                return Boolean(validate && validate());
+            }
+        };
+    }
+
+    const selectProtection = protegerSelects();
+
     async function postAction(formData) {
         const response = await fetch(ENDPOINT, { method: 'POST', body: formData });
         const text = await response.text();
@@ -128,7 +206,8 @@
     function validateFeatureType(item) {
         const field = featureField(item, 'tipo');
         const errorElement = item.querySelector('.error-tipo');
-        const message = ['int', 'float', 'string'].includes(field.value)
+        const message = selectProtection.isValid(field)
+            && ['int', 'float', 'string'].includes(field.value)
             ? ''
             : '*Seleccione un tipo*';
 
@@ -227,6 +306,7 @@
             type.appendChild(option);
         });
         type.value = data && ['int', 'float', 'string'].includes(data.tipo) ? data.tipo : '';
+        selectProtection.protect(type);
 
         const typeErrorElement = document.createElement('span');
         typeErrorElement.className = 'span-value error-tipo';

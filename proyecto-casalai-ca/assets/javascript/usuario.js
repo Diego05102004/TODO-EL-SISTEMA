@@ -57,6 +57,86 @@
         return document.getElementById(id);
     }
 
+    function protegerSelects(selectores) {
+        const validadores = new WeakMap();
+        const selects = Array.from(selectores || []).filter(function (select) {
+            return select instanceof HTMLSelectElement;
+        });
+
+        selects.forEach(function (select) {
+            const opcionesOriginales = Array.from(select.options).map(function (option) {
+                return option.cloneNode(true);
+            });
+            const valoresPermitidos = new Set(opcionesOriginales.map(function (option) {
+                return option.value;
+            }));
+            let ultimoValorValido = valoresPermitidos.has(select.value)
+                ? select.value
+                : (opcionesOriginales[0] ? opcionesOriginales[0].value : '');
+            let restaurando = false;
+
+            function opcionesIntactas() {
+                const opcionesActuales = Array.from(select.options);
+                return opcionesActuales.length === opcionesOriginales.length
+                    && opcionesActuales.every(function (option, index) {
+                        return option.isEqualNode(opcionesOriginales[index]);
+                    });
+            }
+
+            function restaurarOpciones() {
+                if (restaurando) return;
+                restaurando = true;
+                select.replaceChildren.apply(select, opcionesOriginales.map(function (option) {
+                    return option.cloneNode(true);
+                }));
+                select.value = ultimoValorValido;
+                restaurando = false;
+            }
+
+            function validarSeleccion() {
+                if (!opcionesIntactas()) restaurarOpciones();
+                if (!valoresPermitidos.has(select.value)) {
+                    select.value = ultimoValorValido;
+                    return false;
+                }
+                ultimoValorValido = select.value;
+                return true;
+            }
+
+            const observer = new MutationObserver(function () {
+                if (opcionesIntactas()) return;
+                restaurarOpciones();
+                console.warn('Se restauraron las opciones alteradas del selector #' + select.id + '.');
+            });
+            observer.observe(select, {
+                attributes: true,
+                attributeFilter: ['value', 'label', 'disabled', 'selected'],
+                childList: true,
+                characterData: true,
+                subtree: true
+            });
+
+            select.addEventListener('change', function (event) {
+                if (validarSeleccion()) return;
+                event.stopImmediatePropagation();
+                console.warn('Se rechazó un valor no permitido en el selector #' + select.id + '.');
+            }, true);
+
+            validadores.set(select, validarSeleccion);
+        });
+
+        return {
+            isValid: function (select) {
+                const validate = validadores.get(select);
+                return Boolean(validate && validate());
+            }
+        };
+    }
+
+    const selectProtection = protegerSelects(
+        Array.from(document.querySelectorAll('#userTableSection select, #userForm select'))
+    );
+
     function readInitialPermissions() {
         const config = byId('userPermissionConfig');
         if (!config) {
@@ -241,6 +321,9 @@
 
     function validateField(field) {
         if (!field || field.disabled || !field.name) return true;
+        if (field instanceof HTMLSelectElement && !selectProtection.isValid(field)) {
+            return setFieldState(field, 'Seleccione una opción válida.');
+        }
         if ((field.id === 'clave_usuario' || field.id === 'clave_confirmar') && isEditing()) {
             field.classList.remove('is-valid', 'is-invalid');
             field.removeAttribute('aria-invalid');
@@ -470,8 +553,12 @@
     function applyUserFilters(preservePage = false) {
         const table = getDataTable();
         if (!table) return;
-        const roleValue = byId('roleFilter')?.value || '';
-        const statusValue = byId('filtro-estatus')?.value || '';
+        const roleFilter = byId('roleFilter');
+        const statusFilter = byId('filtro-estatus');
+        if ((roleFilter && !selectProtection.isValid(roleFilter)) ||
+            (statusFilter && !selectProtection.isValid(statusFilter))) return;
+        const roleValue = roleFilter?.value || '';
+        const statusValue = statusFilter?.value || '';
         const rolePattern = roleValue
             ? '^\\s*' + escapeRegex(roleValue) + '\\s*$'
             : '';
@@ -575,6 +662,7 @@
         const subtitle = document.querySelector('#userModal .modal-title-content p');
         const helpButton = document.querySelector('#userModal [data-contexto]');
         resetFormForOpen();
+        selectProtection.isValid(byId('rango'));
 
         if (type === 'editar') {
             try {
@@ -589,6 +677,7 @@
                 byId('telefono_usuario').value = user.telefono || '';
                 byId('correo_usuario').value = user.correo || '';
                 byId('rango').value = user.id_rol || '';
+                selectProtection.isValid(byId('rango'));
                 byId('passwordGroup').hidden = true;
                 byId('confirmPasswordGroup').hidden = true;
                 if (title) title.textContent = 'Modificar Usuarios';

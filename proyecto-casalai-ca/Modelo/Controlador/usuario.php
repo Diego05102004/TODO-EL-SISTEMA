@@ -26,6 +26,39 @@ $puedeIncluirUsuarios = ($permisosUsuario['incluir'] ?? false) === true;
 $puedeModificarUsuarios = ($permisosUsuario['modificar'] ?? false) === true;
 $puedeEliminarUsuarios = ($permisosUsuario['eliminar'] ?? false) === true;
 
+$esRolSeleccionable = static function ($valor) {
+    if (!is_string($valor) && !is_int($valor)) {
+        return false;
+    }
+
+    $idSeleccionado = filter_var((string) $valor, FILTER_VALIDATE_INT);
+    if ($idSeleccionado === false || $idSeleccionado < 1) {
+        return false;
+    }
+
+    $roles = (new Rol())->consultarRoles();
+    if (!is_array($roles)) {
+        throw new RuntimeException('No se pudieron consultar los roles disponibles.');
+    }
+
+    foreach ($roles as $rol) {
+        if (!is_array($rol)) {
+            continue;
+        }
+
+        $idRol = filter_var((string) ($rol['id_rol'] ?? ''), FILTER_VALIDATE_INT);
+        $nombreRol = $rol['nombre_rol'] ?? '';
+        if (
+            $idRol === $idSeleccionado
+            && !in_array($nombreRol, ['SuperUsuario', 'Cliente'], true)
+        ) {
+            return true;
+        }
+    }
+
+    return false;
+};
+
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $id_usuario_accion = $_SESSION['id_usuario'] ?? null; // Usuario que realiza la acción
     if (isset($_POST['accion'])) {
@@ -118,6 +151,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     exit;
                 }
                 
+                $rolSeleccionado = $_POST['rango'] ?? '';
                 $usuario = new Usuarios();
                 $usuario->setUsername($_POST['nombre_usuario']);
                 $usuario->setClave($_POST['clave_usuario']);
@@ -125,7 +159,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 $usuario->setApellido($_POST['apellido_usuario']);
                 $usuario->setCorreo($_POST['correo_usuario']);
                 $usuario->setTelefono($_POST['telefono_usuario']);
-                $usuario->setRango($_POST['rango']);
+                $usuario->setRango($rolSeleccionado);
                 $usuario->setCedula($_POST['cedula']);
                 
                 // Preparar datos para validación
@@ -137,11 +171,14 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     'correo' => $_POST['correo_usuario'],
                     'telefono' => $_POST['telefono_usuario'],
                     'cedula' => $_POST['cedula'],
-                    'id_rol' => $_POST['rango']
+                    'id_rol' => $rolSeleccionado
                 ];
                 
                 // Validar datos del usuario usando las nuevas validaciones centralizadas
                 $errores = $usuario->validarRegistrarUsuario($datos_validacion);
+                if (!$esRolSeleccionable($rolSeleccionado)) {
+                    $errores['id_rol'] = 'Seleccione un rol disponible.';
+                }
                 if (!empty($errores)) {
                     echo json_encode([
                         'status' => 'error',
@@ -273,12 +310,15 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     'correo' => $_POST['correo_usuario'],
                     'telefono' => $_POST['telefono_usuario'],
                     'cedula' => $_POST['cedula'],
-                    'id_rol' => $_POST['rango'],
+                    'id_rol' => $_POST['rango'] ?? '',
                     'clave' => $_POST['clave_usuario'] ?? ''
                 ];
                 
                 $usuario = new Usuarios();
                 $errores = $usuario->validarModificarUsuario($datos_validacion);
+                if (!$esRolSeleccionable($datos_validacion['id_rol'])) {
+                    $errores['id_rol'] = 'Seleccione un rol disponible.';
+                }
                 if (!empty($errores)) {
                     echo json_encode([
                         'status' => 'error',
@@ -294,7 +334,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 $usuario->setApellido($_POST['apellido_usuario']);
                 $usuario->setCorreo($_POST['correo_usuario']);
                 $usuario->setTelefono($_POST['telefono_usuario']);
-                $usuario->setRango($_POST['rango']);
+                $usuario->setRango($datos_validacion['id_rol']);
                 $usuario->setCedula($_POST['cedula']);
                 $usuario->setClave($_POST['clave_usuario'] ?? '');
                 
