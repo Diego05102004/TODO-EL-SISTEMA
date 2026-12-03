@@ -61,7 +61,7 @@ ob_start();
 
 
             <!-- Carrito Section -->
-            <div class="carrito-section">
+            <div class="carrito-section" data-cart-count="<?php echo count($gruposCarrito); ?>">
                 <div class="section-header">
                     <h2>Carrito de Compras</h2>
                     <div class="section-actions">
@@ -160,12 +160,12 @@ ob_start();
                                         </td>
                                         <td>
                                             <div class="quantity-control">
-                                                <button class="qty-btn" onclick="updateQuantity(<?php echo $carrito['id_carrito_detalle']; ?>, -1, false, <?php echo $grupo['es_combo'] ? 'true' : 'false'; ?>, <?php echo $grupo['es_combo'] ? $cantidadCombo : 1; ?>)">
+                                                <button class="qty-btn" onclick="updateQuantity(this, <?php echo $carrito['id_carrito_detalle']; ?>, -1, <?php echo $grupo['es_combo'] ? 'true' : 'false'; ?>, <?php echo $grupo['es_combo'] ? $cantidadCombo : 1; ?>)">
                                                     <i class="fas fa-minus"></i>
                                                 </button>
                                                 <input type="number" class="qty-input" value="<?php echo $cantidadVisible; ?>" min="1" readonly>
                                                 <?php if ($grupo['es_combo']): ?><small>combos</small><?php endif; ?>
-                                                <button class="qty-btn" onclick="updateQuantity(<?php echo $carrito['id_carrito_detalle']; ?>, 1, false, <?php echo $grupo['es_combo'] ? 'true' : 'false'; ?>, <?php echo $grupo['es_combo'] ? $cantidadCombo : 1; ?>)">
+                                                <button class="qty-btn" onclick="updateQuantity(this, <?php echo $carrito['id_carrito_detalle']; ?>, 1, <?php echo $grupo['es_combo'] ? 'true' : 'false'; ?>, <?php echo $grupo['es_combo'] ? $cantidadCombo : 1; ?>)">
                                                     <i class="fas fa-plus"></i>
                                                 </button>
                                             </div>
@@ -431,55 +431,78 @@ ob_start();
             </style>
 
             <script>
-                function updateQuantity(productId, change, isDirect = false, isCombo = false, componentQuantity = 1) {
-                    if (isDirect) {
-                        const qty = parseInt(change);
-                        if (qty < 1) {
-                            alert('La cantidad mínima es 1');
-                            location.reload();
-                            return;
-                        }
-                        updateCartBackend(productId, qty);
-                    } else {
-                        const input = event.target.closest('.quantity-control').querySelector('.qty-input');
-                        const currentQty = parseInt(input.value);
-                        const newQty = currentQty + change;
-                        
-                        if (newQty < 1) {
-                            removeFromCart(productId, isCombo);
-                            return;
-                        }
-                        
-                        input.value = newQty;
-                        updateCartBackend(productId, newQty * componentQuantity);
+                async function refreshCartSection() {
+                    const response = await fetch('?pagina=carrito', {
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                        cache: 'no-store'
+                    });
+                    if (!response.ok) {
+                        throw new Error('No fue posible consultar el carrito actualizado.');
+                    }
+
+                    const html = await response.text();
+                    const refreshedDocument = new DOMParser().parseFromString(html, 'text/html');
+                    const currentSection = document.querySelector('.carrito-section');
+                    const refreshedSection = refreshedDocument.querySelector('.carrito-section');
+                    if (!currentSection || !refreshedSection) {
+                        throw new Error('No fue posible mostrar el carrito actualizado.');
+                    }
+
+                    currentSection.replaceWith(refreshedSection);
+                }
+
+                async function submitCartAction(formData) {
+                    const response = await fetch('?pagina=carrito', {
+                        method: 'POST',
+                        body: formData,
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                    });
+                    const data = await response.json();
+                    if (!response.ok || !data || data.status !== 'success') {
+                        throw new Error((data && data.message) || 'Error desconocido');
+                    }
+
+                    try {
+                        await refreshCartSection();
+                    } catch (error) {
+                        console.error('Error al actualizar la vista del carrito:', error);
+                        throw new Error('El cambio se guardó, pero no se pudo actualizar la vista. Recargue la página para ver los cambios.');
+                    }
+
+                    if (window.notificacionesWS) {
+                        window.notificacionesWS.solicitarCarritoCount();
                     }
                 }
 
-                function updateCartBackend(detailId, quantity) {
+                async function updateQuantity(button, productId, change, isCombo = false, componentQuantity = 1) {
+                    const control = button.closest('.quantity-control');
+                    const input = control.querySelector('.qty-input');
+                    const currentQty = parseInt(input.value, 10);
+                    const newQty = currentQty + change;
+
+                    if (newQty < 1) {
+                        removeFromCart(productId, isCombo);
+                        return;
+                    }
+
+                    const buttons = control.querySelectorAll('button');
+                    buttons.forEach((item) => { item.disabled = true; });
                     const formData = new FormData();
                     formData.append('accion', 'actualizar_cantidad');
-                    formData.append('id_carrito_detalle', detailId);
-                    formData.append('cantidad', quantity);
-                    
-                    fetch('?pagina=carrito', {
-                        method: 'POST',
-                        body: formData
-                    })
-                    .then(response => response.json())
-                    .then(data => {
-                        if (data && data.status === 'success') {
-                            location.reload();
-                        } else {
-                            alert('Error al actualizar carrito: ' + (data.message || 'Error desconocido'));
-                        }
-                    })
-                    .catch(error => {
-                        console.error('Error:', error);
-                        alert('Error al actualizar carrito. Por favor, intente nuevamente.');
-                    });
+                    formData.append('id_carrito_detalle', productId);
+                    formData.append('cantidad', newQty * componentQuantity);
+
+                    try {
+                        await submitCartAction(formData);
+                    } catch (error) {
+                        console.error('Error al actualizar carrito:', error);
+                        alert('Error al actualizar carrito: ' + error.message);
+                    } finally {
+                        buttons.forEach((item) => { item.disabled = false; });
+                    }
                 }
 
-                function removeFromCart(productId, isCombo = false) {
+                async function removeFromCart(productId, isCombo = false) {
                     const mensaje = isCombo
                         ? '¿Está seguro de eliminar este combo completo y todos sus productos del carrito?'
                         : '¿Está seguro de eliminar este producto del carrito?';
@@ -487,52 +510,31 @@ ob_start();
                         const formData = new FormData();
                         formData.append('accion', 'eliminar_del_carrito');
                         formData.append('id_carrito_detalle', productId);
-                        
-                        fetch('?pagina=carrito', {
-                            method: 'POST',
-                            body: formData
-                        })
-                        .then(response => response.json())
-                        .then(data => {
-                            if (data && data.status === 'success') {
-                                location.reload();
-                            } else {
-                                alert('Error al eliminar producto: ' + (data.message || 'Error desconocido'));
-                            }
-                        })
-                        .catch(error => {
-                            console.error('Error:', error);
-                            alert('Error al eliminar producto. Por favor, intente nuevamente.');
-                        });
+                        try {
+                            await submitCartAction(formData);
+                        } catch (error) {
+                            console.error('Error al eliminar producto:', error);
+                            alert('Error al eliminar producto: ' + error.message);
+                        }
                     }
                 }
 
-                function clearCart() {
+                async function clearCart() {
                     if (confirm('¿Está seguro de vaciar el carrito?')) {
                         const formData = new FormData();
                         formData.append('accion', 'eliminar_todo_carrito');
-                        
-                        fetch('?pagina=carrito', {
-                            method: 'POST',
-                            body: formData
-                        })
-                        .then(response => response.json())
-                        .then(data => {
-                            if (data && data.status === 'success') {
-                                location.reload();
-                            } else {
-                                alert('Error al vaciar carrito: ' + (data.message || 'Error desconocido'));
-                            }
-                        })
-                        .catch(error => {
-                            console.error('Error:', error);
-                            alert('Error al vaciar carrito. Por favor, intente nuevamente.');
-                        });
+                        try {
+                            await submitCartAction(formData);
+                        } catch (error) {
+                            console.error('Error al vaciar carrito:', error);
+                            alert('Error al vaciar carrito: ' + error.message);
+                        }
                     }
                 }
 
                 async function checkout() {
-                    const carritoCount = <?php echo count($gruposCarrito); ?>;
+                    const cartSection = document.querySelector('.carrito-section');
+                    const carritoCount = parseInt(cartSection ? cartSection.dataset.cartCount : '0', 10);
                     if (carritoCount === 0) {
                         alert('El carrito está vacío. Agregue productos antes de procesar la compra.');
                         return;

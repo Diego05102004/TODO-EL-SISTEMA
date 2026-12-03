@@ -155,16 +155,20 @@ body {
     position: absolute;
     top: -5px;
     right: -5px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
     background-color: #ff4757;
     color: white;
     border-radius: 50%;
-    width: 18px;
-    height: 18px;
+    border: 2px solid white;
     font-size: 0.7rem;
     display: flex;
     align-items: center;
     justify-content: center;
     font-weight: bold;
+    box-sizing: border-box;
+    pointer-events: none;
 }
 
 /* Estilos del menú lateral */

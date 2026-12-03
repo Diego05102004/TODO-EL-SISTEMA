@@ -12,9 +12,13 @@ $permisosObj = new \Usuario\ProyectoCasalaiCa\Modelo\Clases\Permisos();
 if ($usaLayoutDashboard) {
     $pagina_actual = 'catalogo';
     $titulo_pagina = 'Catálogo de Productos';
-    $carrito_count = count($resumenCarrito['productos'] ?? []);
+    $carrito_count = 0;
+    foreach (($resumenCarrito['productos'] ?? []) as $itemCarrito) {
+        $carrito_count += (int)($itemCarrito['cantidad'] ?? 0);
+    }
     foreach (($resumenCarrito['combos'] ?? []) as $comboCarrito) {
-        $carrito_count += count($comboCarrito['componentes'] ?? []);
+        $carrito_count += (int)($comboCarrito['cantidad'] ?? 0)
+            * array_sum(array_map('intval', $comboCarrito['componentes'] ?? []));
     }
     ob_start();
 }
@@ -513,8 +517,8 @@ include __DIR__ . '/../NavBar.php';
     <?php endif; ?>
     <script src="assets/javascript/sweetalert2.all.min.js"></script>
     <script>window.usuarioNoLogueado = <?= json_encode(!isset($_SESSION['id_usuario'])) ?>;</script>
-    <script src="assets/javascript/catalogo.js"></script>
-    <script src="assets/javascript/storefront.js"></script>
+    <script src="assets/javascript/catalogo.js?v=<?php echo filemtime(__DIR__ . '/../../assets/javascript/catalogo.js'); ?>"></script>
+    <script src="assets/javascript/storefront.js?v=<?php echo filemtime(__DIR__ . '/../../assets/javascript/storefront.js'); ?>"></script>
     <script src="assets/public/js/jquery.dataTables.min.js"></script>
     <script src="assets/public/js/dataTables.bootstrap5.min.js"></script>
     <script src="assets/javascript/datatable.js"></script>

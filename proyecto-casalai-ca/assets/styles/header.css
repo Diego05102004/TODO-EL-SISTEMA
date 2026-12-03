@@ -28,6 +28,29 @@
     filter:brightness(0) invert(1);
 }
 
+/* Badges de carrito y notificaciones: círculo rojo con contador */
+.notification-badge,
+.cart-count-badge {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    background-color: #ff4757;
+    color: #ffffff;
+    border-radius: 50%;
+    border: 2px solid #ffffff;
+    font-size: 0.7rem;
+    font-weight: bold;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    pointer-events: none;
+}
+
 .header-popover {
     position: fixed;
     top: 120px;

@@ -61,10 +61,23 @@ if ($id_usuario_header > 0) {
 
     $notificaciones_count = count($notificaciones);
 }
+
+$carrito_count = $carrito_count ?? 0;
+if ($carrito_count === 0 && isset($_SESSION['nombre_rol']) && $_SESSION['nombre_rol'] === 'Cliente' && $id_usuario_header > 0) {
+    try {
+        $carritoObjHeader = new \Usuario\ProyectoCasalaiCa\Modelo\Clases\Carrito();
+        $carritoClienteHeader = $carritoObjHeader->obtenerCarritoPorCliente($id_usuario_header);
+        if ($carritoClienteHeader) {
+            $carrito_count = $carritoObjHeader->obtenerUnidadesTotalesCarrito((int)$carritoClienteHeader['id_carrito']);
+        }
+    } catch (\Throwable $e) {
+        error_log('[HEADER] No se pudo obtener el conteo del carrito: ' . $e->getMessage());
+    }
+}
 ?>
 <!-- Header -->
 
-<link rel="stylesheet" href="assets/styles/header.css">
+<link rel="stylesheet" href="assets/styles/header.css?v=<?php echo filemtime(__DIR__ . '/../../assets/styles/header.css'); ?>">
 
 <header class="main-header">
     <div class="header-left">
@@ -568,7 +581,7 @@ class NotificacionesLongPoll {
         if (countElement) {
             if (newCount > 0) {
                 countElement.textContent = newCount;
-                countElement.style.display = 'block';
+                countElement.style.display = 'flex';
             } else {
                 countElement.textContent = '';
                 countElement.style.display = 'none';
@@ -638,7 +651,7 @@ class NotificacionesLongPoll {
         if (contadorCampana && contadorCampana.textContent) {
             actual = parseInt(contadorCampana.textContent) || 0;
             contadorCampana.textContent = actual + 1;
-            contadorCampana.style.display = 'block';
+            contadorCampana.style.display = 'flex';
         }
 
         if (contadorPanel) {

@@ -28,7 +28,7 @@ $pagina_actual = 'Permisos';
 $titulo_pagina = 'Gestionar Permisos';
 
 // Filtrar roles excluyendo administrador, superusuario y cliente
-$excluidos = ['administrador', 'superusuario', 'cliente'];
+$excluidos = ['superusuario', 'cliente'];
 $rolesSinSuper = array_filter($roles ?? [], function ($rol) use ($excluidos) {
     return !in_array(strtolower(str_replace(' ', '', $rol['nombre_rol'] ?? '')), $excluidos);
 });

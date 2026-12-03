@@ -96,8 +96,7 @@ if (isset($_SESSION['id_usuario'])) {
     $carritoObj = new Carrito();
     $carritoCliente = $carritoObj->obtenerCarritoPorCliente($_SESSION['id_usuario']);
     if ($carritoCliente) {
-        $productosCarrito = $carritoObj->obtenerProductosDelCarrito($carritoCliente['id_carrito']);
-        $carrito_count = count($productosCarrito);
+        $carrito_count = $carritoObj->obtenerUnidadesTotalesCarrito($carritoCliente['id_carrito']);
     }
 }
 ?>
@@ -890,7 +889,7 @@ if (!empty($_SESSION['foto_perfil'])) {
             if (countElement) {
                 if (newCount > 0) {
                     countElement.textContent = newCount;
-                    countElement.style.display = 'block';
+                    countElement.style.display = 'flex';
                 } else {
                     countElement.textContent = '';
                     countElement.style.display = 'none';
@@ -960,7 +959,7 @@ if (!empty($_SESSION['foto_perfil'])) {
             if (contadorCampana && contadorCampana.textContent) {
                 actual = parseInt(contadorCampana.textContent) || 0;
                 contadorCampana.textContent = actual + 1;
-                contadorCampana.style.display = 'block';
+                contadorCampana.style.display = 'flex';
             }
 
             if (contadorPanel) {

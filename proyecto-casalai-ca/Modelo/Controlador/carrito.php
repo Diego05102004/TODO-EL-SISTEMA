@@ -41,6 +41,7 @@ set_exception_handler(function($exception) {
 });
 
 define('MODULO_CARRITO', 11);
+$esSolicitudAjax = strtolower($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'xmlhttprequest';
 
 if (!isset($_SESSION['id_usuario'])) {
     header('Location: ?pagina=login');
@@ -287,7 +288,13 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
                 $factura = new Factura();
                 if ($factura->registrarDesdeCarrito($_SESSION['cedula'], $_SESSION['id_usuario'])) {
-                    jsonResponse(['status' => 'success', 'message' => 'Registro de Pedido se registro correctamente (Falta Pagar el pedido)']);
+                    $idFactura = (int)$factura->getId();
+                    $respuesta = [
+                        'status' => 'success',
+                        'id_factura' => $idFactura,
+                        'message' => 'El pedido se registró correctamente; falta asociar el pago.'
+                    ];
+                    jsonResponse($respuesta);
                 }
                 jsonResponse(['status' => 'error', 'message' => 'No fue posible registrar la compra']);
             } catch (Exception $e) {
@@ -358,7 +365,7 @@ function obtenerMarcas() {
 $pagina = "carrito";
 // Buscar primero en Vista/VistaNew/ y luego en Vista/
 if (is_file("Vista/VistaNew/" . $pagina . ".php")) {
-    if (!defined('SKIP_SIDE_EFFECTS')) {
+    if (!defined('SKIP_SIDE_EFFECTS') && !$esSolicitudAjax) {
         $bitacoraModel = new Bitacora();
         $bitacoraModel->registrarBitacora(
             $_SESSION['id_usuario'],
@@ -373,7 +380,7 @@ if (is_file("Vista/VistaNew/" . $pagina . ".php")) {
     $marcas = obtenerMarcas();
     require_once("Vista/VistaNew/" . $pagina . ".php");
 } elseif (is_file("Vista/" . $pagina . ".php")) {
-    if (!defined('SKIP_SIDE_EFFECTS')) {
+    if (!defined('SKIP_SIDE_EFFECTS') && !$esSolicitudAjax) {
         $bitacoraModel = new Bitacora();
         $bitacoraModel->registrarBitacora(
             $_SESSION['id_usuario'],

@@ -88,7 +88,7 @@
     }
 
     function syncCartBadge() {
-        fetch('Modelo/Controlador/obtener_carrito_count.php', { credentials: 'same-origin' })
+        fetch('?pagina=long_poll_notificaciones&action=cart_count', { credentials: 'same-origin' })
             .then(function (response) {
                 if (!response.ok) throw new Error(`HTTP ${response.status}`);
                 return response.json();
