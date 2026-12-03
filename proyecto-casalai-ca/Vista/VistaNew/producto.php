@@ -119,145 +119,148 @@ $porcentaje_stock_excedido = $total_productos > 0 ? round(($stock_excedido / $to
     </div>
 </div>
 
-            <section class="analytics-section" aria-labelledby="analyticsTitle" <?php echo $puedeConsultarProductos ? '' : 'hidden'; ?>>
-                <div class="analytics-header">
-                    <div>
-                        <span class="analytics-eyebrow"><i class="fas fa-brain" aria-hidden="true"></i> Analítica local</span>
-                        <h2 id="analyticsTitle">Asistente inteligente de inventario</h2>
-                        <p>Explora demanda real de facturas pagadas, patrones de compra y señales de reposición.</p>
-                    </div>
-                    <span class="analytics-source">Fuente: facturas pagadas</span>
-                </div>
+<section class="analytics-section" aria-labelledby="analyticsTitle" <?php echo $puedeConsultarProductos ? '' : 'hidden'; ?>>
+    <div class="analytics-header">
+        <div>
+            <span class="analytics-eyebrow"><i class="fas fa-brain" aria-hidden="true"></i> Analítica local</span>
+            <h2 id="analyticsTitle">Asistente inteligente de inventario</h2>
+            <p>Explora demanda real de facturas pagadas, patrones de compra y señales de reposición.</p>
+        </div>
+        <span class="analytics-source">Fuente: facturas pagadas</span>
+    </div>
 
-                <?php
-                $cainMoodImages = [];
-                $cainMoodFiles = [
-                    'alegre' => 'CAIN (ESTADO-ALEGRE).jpg',
-                    'pensativo' => 'CAIN (ESTADO-PENSATIVO).jpg',
-                    'entusiasmado' => 'CAIN (ESTADO-ENTUSIASMADO).jpg',
-                    'triste' => 'CAIN (ESTADO-TRISTE).jpg'
-                ];
-                foreach ($cainMoodFiles as $cainMood => $cainMoodFile) {
-                    $cainImagePath = __DIR__ . '/../../microservicio/analitica_predictiva/' . $cainMoodFile;
-                    if (is_file($cainImagePath)) {
-                        $cainMoodImages[$cainMood] = 'microservicio/analitica_predictiva/' . rawurlencode($cainMoodFile);
-                    }
-                }
-                ?>
-                <div class="cain-assistant" id="cainAssistant"
-                    data-images="<?php echo htmlspecialchars(json_encode($cainMoodImages, JSON_UNESCAPED_SLASHES), ENT_QUOTES, 'UTF-8'); ?>">
-                    <div class="cain-portrait" id="cainPortraitFrame" aria-hidden="true">
-                        <span class="cain-fallback">CAIN</span>
-                        <img id="cainPortrait" alt="" hidden>
-                    </div>
-                    <div class="cain-dialogue" id="cainDialogue" role="status" aria-live="polite">
-                        <strong>CAIN · Asistente de inventario</strong>
-                        <p id="cainMessage">Buenos días, Mi señor@. Estoy listo para analizar el inventario.</p>
-                        <div class="cain-frozen-stock" id="cainFrozenStock" hidden>
-                            <strong>Productos con stock congelado</strong>
-                            <ul id="cainFrozenProducts"></ul>
-                        </div>
-                    </div>
-                </div>
+    <?php
+    $cainMoodImages = [];
+    $cainMoodFiles = [
+        'alegre' => 'CAIN (ESTADO-ALEGRE).jpg',
+        'pensativo' => 'CAIN (ESTADO-PENSATIVO).jpg',
+        'entusiasmado' => 'CAIN (ESTADO-ENTUSIASMADO).jpg',
+        'triste' => 'CAIN (ESTADO-TRISTE).jpg'
+    ];
+    foreach ($cainMoodFiles as $cainMood => $cainMoodFile) {
+        $cainImagePath = __DIR__ . '/../../microservicio/analitica_predictiva/' . $cainMoodFile;
+        if (is_file($cainImagePath)) {
+            $cainMoodImages[$cainMood] = 'microservicio/analitica_predictiva/' . rawurlencode($cainMoodFile);
+        }
+    }
+    ?>
+    <div class="cain-assistant" id="cainAssistant"
+        data-images="<?php echo htmlspecialchars(json_encode($cainMoodImages, JSON_UNESCAPED_SLASHES), ENT_QUOTES, 'UTF-8'); ?>">
+        <div class="cain-portrait" id="cainPortraitFrame" aria-hidden="true">
+            <span class="cain-fallback">CAIN</span>
+            <img id="cainPortrait" alt="" hidden>
+        </div>
+        <div class="cain-dialogue" id="cainDialogue" role="status" aria-live="polite">
+            <strong>CAIN · Asistente de inventario</strong>
+            <p id="cainMessage">Buenos días, Mi señor@. Estoy listo para analizar el inventario.</p>
+            <div class="cain-frozen-stock" id="cainFrozenStock" hidden>
+                <strong>Productos con stock congelado</strong>
+                <ul id="cainFrozenProducts"></ul>
+            </div>
+        </div>
+    </div>
 
-                <div class="analytics-filters">
-                    <div class="analytics-filter">
-                        <label for="analyticsProduct">Producto</label>
-                        <select id="analyticsProduct">
-                            <option value="">Seleccionar producto</option>
-                            <?php foreach ($productos as $producto): ?>
-                                <option value="<?php echo (int)$producto['id_producto']; ?>">
-                                    <?php echo htmlspecialchars($producto['nombre_producto'] ?? 'Producto', ENT_QUOTES, 'UTF-8'); ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                    <span class="analytics-or">o</span>
-                    <div class="analytics-filter">
-                        <label for="analyticsCategory">Categoría</label>
-                        <select id="analyticsCategory">
-                            <option value="">Seleccionar categoría</option>
-                            <?php foreach (($categorias ?? []) as $categoria): ?>
-                                <option value="<?php echo (int)$categoria['id_categoria']; ?>">
-                                    <?php echo htmlspecialchars($categoria['nombre_categoria'] ?? 'Categoría', ENT_QUOTES, 'UTF-8'); ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                    <div class="analytics-filter">
-                        <label for="analyticsFrequency">Frecuencia</label>
-                        <select id="analyticsFrequency">
-                            <option value="diaria">Diaria</option>
-                            <option value="semanal">Semanal</option>
-                            <option value="mensual">Mensual</option>
-                        </select>
-                    </div>
-                    <div class="analytics-filter">
-                        <label for="analyticsHorizon">Horizonte</label>
-                        <select id="analyticsHorizon">
-                            <option value="15">15 días</option>
-                            <option value="30" selected>30 días</option>
-                            <option value="60">60 días</option>
-                            <option value="90">90 días</option>
-                        </select>
-                    </div>
-                    <button type="button" class="analytics-button" id="runAnalytics">
-                        <i class="fas fa-chart-line" aria-hidden="true"></i> Analizar inventario
-                    </button>
-                    <button type="button" class="analytics-button analytics-train" id="trainAnalytics"
-                        <?php echo $puedeModificarProductos ? '' : 'hidden'; ?>>
-                        <i class="fas fa-rotate" aria-hidden="true"></i> Entrenar modelo local
-                    </button>
-                </div>
+    <div class="analytics-filters">
+        <div class="analytics-filter">
+            <label for="analyticsProduct">Producto</label>
+            <select id="analyticsProduct" class="filter-input">
+                <option value="">Seleccionar producto</option>
+                <?php foreach ($productos as $producto): ?>
+                    <option value="<?php echo (int)$producto['id_producto']; ?>">
+                        <?php echo htmlspecialchars($producto['nombre_producto'] ?? 'Producto', ENT_QUOTES, 'UTF-8'); ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <span class="analytics-or">o</span>
+        <div class="analytics-filter">
+            <label for="analyticsCategory">Categoría</label>
+            <select id="analyticsCategory" class="filter-input">
+                <option value="">Seleccionar categoría</option>
+                <?php foreach (($categorias ?? []) as $categoria): ?>
+                    <option value="<?php echo (int)$categoria['id_categoria']; ?>">
+                        <?php echo htmlspecialchars($categoria['nombre_categoria'] ?? 'Categoría', ENT_QUOTES, 'UTF-8'); ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <div class="analytics-filter">
+            <label for="analyticsFrequency">Frecuencia</label>
+            <select id="analyticsFrequency" class="filter-input">
+                <option value="diaria">Diaria</option>
+                <option value="semanal">Semanal</option>
+                <option value="mensual">Mensual</option>
+            </select>
+        </div>
+        <div class="analytics-filter">
+            <label for="analyticsHorizon">Horizonte</label>
+            <select id="analyticsHorizon" class="filter-input">
+                <option value="15">15 días</option>
+                <option value="30" selected>30 días</option>
+                <option value="60">60 días</option>
+                <option value="90">90 días</option>
+            </select>
+        </div>
+    </div>
 
-                <p class="analytics-status" id="analyticsStatus" role="status" aria-live="polite">
-                    CAIN está listo. Pulsa «Analizar inventario» para consultar el microservicio; no se ejecutará hasta que lo solicites.
-                </p>
+    <div class="section-actions">
+        <button type="button" class="analytics-button" id="runAnalytics">
+            <i class="fas fa-chart-line" aria-hidden="true"></i> Analizar inventario
+        </button>
+        <button type="button" class="analytics-button analytics-train" id="trainAnalytics"
+            <?php echo $puedeModificarProductos ? '' : 'hidden'; ?>>
+            <i class="fas fa-rotate" aria-hidden="true"></i> Entrenar modelo local
+        </button>
+    </div>
 
-                <div id="analyticsResults" hidden>
-                    <div class="analytics-kpis" id="analyticsKpis" hidden>
-                        <article class="analytics-kpi"><span>Venta proyectada</span><strong data-metric="venta_proyectada">—</strong><small>unidades en el horizonte</small></article>
-                        <article class="analytics-kpi"><span>Días hasta agotamiento</span><strong data-metric="dias_estimados_agotamiento">—</strong><small>estimación con stock actual</small></article>
-                        <article class="analytics-kpi"><span>Punto de reorden</span><strong data-metric="punto_reorden">—</strong><small>stock mínimo configurado</small></article>
-                        <article class="analytics-kpi"><span>Compra sugerida</span><strong data-metric="cantidad_sugerida_compra">—</strong><small>no descuenta órdenes abiertas</small></article>
-                        <article class="analytics-kpi"><span>Rotación proyectada</span><strong data-metric="rotacion_proyectada">—</strong><small>veces en el horizonte</small></article>
-                    </div>
+    <p class="analytics-status" id="analyticsStatus" role="status" aria-live="polite">
+        CAIN está listo. Pulsa «Analizar inventario» para consultar el microservicio; no se ejecutará hasta que lo solicites.
+    </p>
 
-                    <div class="analytics-chart-card">
-                        <div class="analytics-chart-heading">
-                            <h3>Ventas históricas y demanda estimada</h3>
-                            <span>La banda representa el intervalo estimado del modelo.</span>
-                        </div>
-                        <div class="analytics-chart-frame">
-                            <canvas id="analyticsChart" aria-label="Gráfico de ventas y demanda estimada" role="img"></canvas>
-                        </div>
-                    </div>
+    <div id="analyticsResults" hidden>
+        <div class="analytics-kpis" id="analyticsKpis" hidden>
+            <article class="analytics-kpi"><span>Venta proyectada</span><strong data-metric="venta_proyectada">—</strong><small>unidades en el horizonte</small></article>
+            <article class="analytics-kpi"><span>Días hasta agotamiento</span><strong data-metric="dias_estimados_agotamiento">—</strong><small>estimación con stock actual</small></article>
+            <article class="analytics-kpi"><span>Punto de reorden</span><strong data-metric="punto_reorden">—</strong><small>stock mínimo configurado</small></article>
+            <article class="analytics-kpi"><span>Compra sugerida</span><strong data-metric="cantidad_sugerida_compra">—</strong><small>no descuenta órdenes abiertas</small></article>
+            <article class="analytics-kpi"><span>Rotación proyectada</span><strong data-metric="rotacion_proyectada">—</strong><small>veces en el horizonte</small></article>
+        </div>
 
-                    <div class="analytics-actions" id="analyticsActions" data-can-create-combo="<?php echo $puedeModificarProductos ? '1' : '0'; ?>">
-                        <div class="analytics-chart-heading">
-                            <h3>Acciones recomendadas</h3>
-                            <span>Sus decisiones ajustan la prioridad y el descuento de futuras sugerencias.</span>
-                        </div>
-                        <div class="analytics-table-wrap">
-                            <table class="analytics-table">
-                                <thead>
-                                    <tr>
-                                        <th>Producto / acción</th>
-                                        <th>Señal</th>
-                                        <th>Cantidad sugerida</th>
-                                        <th>Confianza</th>
-                                        <th>Calculado</th>
-                                        <th>Valoración</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="analyticsRecommendations">
-                                    <tr><td colspan="6">Aún no hay recomendaciones cargadas.</td></tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </section>
+        <div class="analytics-chart-card">
+            <div class="analytics-chart-heading">
+                <h3>Ventas históricas y demanda estimada</h3>
+                <span>La banda representa el intervalo estimado del modelo.</span>
+            </div>
+            <div class="analytics-chart-frame">
+                <canvas id="analyticsChart" aria-label="Gráfico de ventas y demanda estimada" role="img"></canvas>
+            </div>
+        </div>
+
+        <div class="analytics-actions" id="analyticsActions" data-can-create-combo="<?php echo $puedeModificarProductos ? '1' : '0'; ?>">
+            <div class="analytics-chart-heading">
+                <h3>Acciones recomendadas</h3>
+                <span>Sus decisiones ajustan la prioridad y el descuento de futuras sugerencias.</span>
+            </div>
+            <div class="analytics-table-wrap">
+                <table class="analytics-table">
+                    <thead>
+                        <tr>
+                            <th>Producto / acción</th>
+                            <th>Señal</th>
+                            <th>Cantidad sugerida</th>
+                            <th>Confianza</th>
+                            <th>Calculado</th>
+                            <th>Valoración</th>
+                        </tr>
+                    </thead>
+                    <tbody id="analyticsRecommendations">
+                        <tr><td colspan="6">Aún no hay recomendaciones cargadas.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
 
             <!-- Productos Grid Section -->
             <div class="products-section" <?php echo $puedeConsultarProductos ? '' : 'hidden'; ?>>
@@ -544,7 +547,6 @@ $porcentaje_stock_excedido = $total_productos > 0 ? round(($stock_excedido / $to
                 }
 
                 .analytics-section {
-                    margin: 28px 0 36px;
                     padding: 24px;
                     border: 1px solid #dbeafe;
                     border-radius: 18px;
@@ -593,7 +595,7 @@ $porcentaje_stock_excedido = $total_productos > 0 ? round(($stock_excedido / $to
                     flex-wrap: wrap;
                     align-items: flex-end;
                     gap: 12px;
-                    margin-top: 20px;
+                    margin: 20px 0 20px 0;
                 }
 
                 .analytics-filter {
