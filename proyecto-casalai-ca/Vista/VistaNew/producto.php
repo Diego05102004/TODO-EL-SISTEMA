@@ -67,47 +67,53 @@ $porcentaje_stock_excedido = $total_productos > 0 ? round(($stock_excedido / $to
 
 <!-- Summary Cards para Productos -->
 <div class="summary-cards" <?php echo $puedeConsultarProductos ? '' : 'hidden'; ?>>
-    <div class="summary-card stock-low">
+    <div class="summary-card negative">
         <div class="card-icon"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i></div>
         <div class="card-content">
             <h3>Stock Bajo</h3>
-            <p class="card-value"><?php echo $stock_bajo; ?></p>
-            <div class="progress-circle">
-                <svg viewBox="0 0 36 36" class="circular-chart">
-                    <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                    <path class="circle" stroke-dasharray="<?php echo $porcentaje_stock_bajo; ?>, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                </svg>
-                <span class="percentage"><?php echo $porcentaje_stock_bajo; ?>%</span>
+            <div class="card-data">
+                <p class="card-value"><?php echo $stock_bajo; ?></p>
+                <div class="progress-circle">
+                    <svg viewBox="0 0 36 36" class="circular-chart">
+                        <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        <path class="circle" stroke-dasharray="<?php echo $porcentaje_stock_bajo; ?>, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                    </svg>
+                    <span class="percentage"><?php echo $porcentaje_stock_bajo; ?>%</span>
+                </div>
             </div>
         </div>
     </div>
 
-    <div class="summary-card stock-stable">
+    <div class="summary-card sales">
         <div class="card-icon"><i class="fas fa-box" aria-hidden="true"></i></div>
         <div class="card-content">
             <h3>Stock Estable</h3>
-            <p class="card-value"><?php echo $stock_estable; ?></p>
-            <div class="progress-circle">
-                <svg viewBox="0 0 36 36" class="circular-chart">
-                    <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                    <path class="circle" stroke-dasharray="<?php echo $porcentaje_stock_estable; ?>, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                </svg>
-                <span class="percentage"><?php echo $porcentaje_stock_estable; ?>%</span>
+            <div class="card-data">
+                <p class="card-value"><?php echo $stock_estable; ?></p>
+                <div class="progress-circle">
+                    <svg viewBox="0 0 36 36" class="circular-chart">
+                        <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        <path class="circle" stroke-dasharray="<?php echo $porcentaje_stock_estable; ?>, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                    </svg>
+                    <span class="percentage"><?php echo $porcentaje_stock_estable; ?>%</span>
+                </div>
             </div>
         </div>
     </div>
 
-    <div class="summary-card stock-exceeded">
+    <div class="summary-card check">
         <div class="card-icon"><i class="fas fa-boxes" aria-hidden="true"></i></div>
         <div class="card-content">
             <h3>Stock Excedido</h3>
-            <p class="card-value"><?php echo $stock_excedido; ?></p>
-            <div class="progress-circle">
-                <svg viewBox="0 0 36 36" class="circular-chart">
-                    <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                    <path class="circle" stroke-dasharray="<?php echo $porcentaje_stock_excedido; ?>, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                </svg>
-                <span class="percentage"><?php echo $porcentaje_stock_excedido; ?>%</span>
+            <div class="card-data">
+                <p class="card-value"><?php echo $stock_excedido; ?></p>
+                <div class="progress-circle">
+                    <svg viewBox="0 0 36 36" class="circular-chart">
+                        <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                        <path class="circle" stroke-dasharray="<?php echo $porcentaje_stock_excedido; ?>, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                    </svg>
+                    <span class="percentage"><?php echo $porcentaje_stock_excedido; ?>%</span>
+                </div>
             </div>
         </div>
     </div>
