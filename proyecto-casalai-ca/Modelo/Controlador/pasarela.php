@@ -77,7 +77,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             }
 
             if (empty($errores)) {
-                echo json_encode(['status' => 'success', 'message' => 'Todos los pagos se registraron correctamente', 'pagos' => $resultados]);
+                echo json_encode(['status' => 'success', 'message' => 'Todos los pagos se incluyeron correctamente', 'pagos' => $resultados]);
             } else {
                 echo json_encode(['status' => 'partial', 'message' => 'Algunos pagos no se pudieron procesar', 'pagos_exitosos' => $resultados, 'errores' => $errores]);
             }

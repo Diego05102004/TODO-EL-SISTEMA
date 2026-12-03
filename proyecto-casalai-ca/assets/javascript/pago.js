@@ -616,7 +616,7 @@
                 const resultado = await respuesta.json();
                 if (!respuesta.ok || resultado.status !== 'success') {
                     const detalles = Array.isArray(resultado.errors) ? ' ' + resultado.errors.join(' ') : '';
-                    throw new Error((resultado.message || 'No se pudieron registrar los pagos.') + detalles);
+                    throw new Error((resultado.message || 'No se pudieron incluir los pagos.') + detalles);
                 }
 
                 if (window.Swal && typeof window.Swal.fire === 'function') {
@@ -630,8 +630,8 @@
                 }
                 window.location.href = '?pagina=gestionarfactura';
             } catch (error) {
-                console.error('Error al registrar los pagos:', error);
-                mensajeValidacion.textContent = error.message || 'Error al registrar los pagos.';
+                console.error('Error al incluir los pagos:', error);
+                mensajeValidacion.textContent = error.message || 'Error al incluir los pagos.';
                 mensajeValidacion.classList.remove('payment-success');
                 mensajeValidacion.dataset.submitError = 'true';
                 actualizarResumen();
