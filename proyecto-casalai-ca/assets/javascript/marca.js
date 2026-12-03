@@ -105,12 +105,12 @@
         const helpButton = marcaModal.querySelector('[data-contexto]');
         if (helpButton) {
             helpButton.dataset.contexto = editing ? 'modificar' : 'registrar';
-            helpButton.title = editing ? 'Ayuda para modificar marcas' : 'Ayuda para Incluir Marcas';
+            helpButton.title = editing ? 'Ayuda para Modificar Marcas' : 'Ayuda para Incluir Marcas';
         }
         if (saveButton) {
             const label = saveButton.lastChild;
             if (label && label.nodeType === Node.TEXT_NODE) {
-                label.nodeValue = editing ? ' Modificar' : ' Registrar';
+                label.nodeValue = editing ? ' Modificar' : ' Incluir';
             }
         }
         showModal('marcaModal');

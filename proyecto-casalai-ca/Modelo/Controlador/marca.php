@@ -53,13 +53,13 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 $marcaRegistrada = $marca->obtenerUltimaMarca();
                 echo json_encode([
                     'status' => 'success',
-                    'message' => 'Marca registrada correctamente',
+                    'message' => 'Marca incluida correctamente',
                     'marca' => $marcaRegistrada
                 ]);
             } else {
                 echo json_encode([
                     'status' => 'error',
-                    'message' => 'Error al registrar la marca'
+                    'message' => 'Error al incluir la marca'
                 ]);
             }
             exit;

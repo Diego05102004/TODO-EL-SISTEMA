@@ -1226,7 +1226,7 @@ function rellenarRecepcionDesdeFactura(factura) {
     } else {
         actualizarCAIRecepcion(
             'amigable',
-            '¡Análisis listo, Maestr@! Revisemos los datos antes de registrar la recepción.'
+            '¡Análisis listo, Maestr@! Revisemos los datos antes de incluir la recepción.'
         );
     }
 
@@ -1290,7 +1290,7 @@ function bloquearBotonGuardar(bloquear) {
     if (botonGuardar) {
         botonGuardar.disabled = bloquear;
         if (bloquear) {
-            botonGuardar.title = 'No se puede registrar con una factura inválida';
+            botonGuardar.title = 'No se puede incluir con una factura inválida';
         } else {
             botonGuardar.title = '';
         }
@@ -1772,7 +1772,7 @@ async function saveRecepcion(event) {
     // Verificar si la factura es válida para registro
     if (!facturaValidaParaRegistro) {
         actualizarCAIRecepcion('regañona');
-        mensajes('error', 'Factura inválida', 'No se puede registrar con una factura que no ha sido validada. Por favor seleccione una factura válida.');
+        mensajes('error', 'Factura inválida', 'No se puede incluir con una factura que no ha sido validada. Por favor seleccione una factura válida.');
         return;
     }
 
@@ -1848,11 +1848,11 @@ async function saveRecepcion(event) {
                         'preocupada',
                         'Diferencias detectadas',
                         '',
-                        'Lo siento, Maestr@, he encontrado algunas diferencias entre los datos y la factura. ¿Desea registrar la recepción así o prefiere volver al formulario para corregirlas?',
+                        'Lo siento, Maestr@, he encontrado algunas diferencias entre los datos y la factura. ¿Desea incluir la recepción así o prefiere volver al formulario para corregirlas?',
                         {
                             contenidoAdicional: listaDiscrepancias,
                             showCancelButton: true,
-                            confirmButtonText: 'Sí, registrar igual',
+                            confirmButtonText: 'Sí, incluir igual',
                             cancelButtonText: 'Volver al formulario',
                             confirmButtonColor: 'rgb(192, 218, 47)',
                             cancelButtonColor: '#3085d6'
@@ -1878,7 +1878,7 @@ async function saveRecepcion(event) {
 
             if (modoContingencia) {
                 activarContingenciaIARecepcion();
-                if (!confirm('El servicio de lectura automática por IA no está disponible temporalmente. Se ha habilitado el formulario manual. La factura se conservará al registrar. ¿Deseas continuar con el registro manual?')) {
+                if (!confirm('El servicio de lectura automática por IA no está disponible temporalmente. Se ha habilitado el formulario manual. La factura se conservará al incluir. ¿Deseas continuar con el registro manual?')) {
                     if (botonGuardar) botonGuardar.disabled = false;
                     return;
                 }
@@ -1909,8 +1909,8 @@ async function saveRecepcion(event) {
             const registroConMicroservicio = Boolean(archivo && iaVerificada && !modoContingencia);
             const estadoExito = registroConMicroservicio ? 'amigable' : 'terca';
             const dialogoExito = registroConMicroservicio
-                ? '¡Lo logramos, Maestr@! Mi análisis ayudó a registrar correctamente la recepción.'
-                : '¿Porque no me pediste ayuda, Maestr@?, pero aun asi me alegra que la recepción se haya registrado correctamente.';
+                ? '¡Lo logramos, Maestr@! Mi análisis ayudó a incluir correctamente la recepción.'
+                : '¿Porque no me pediste ayuda, Maestr@?, pero aun asi me alegra que la recepción se haya incluido correctamente.';
             const mensajeExito = data.message || '';
             actualizarCAIRecepcion(estadoExito, dialogoExito);
             document.getElementById('recepcionModal').style.display = 'none';
@@ -1949,10 +1949,10 @@ async function saveRecepcion(event) {
         } else {
             const facturaDuplicada = data.code === 'DUPLICATE_INVOICE';
             const estadoError = facturaDuplicada ? 'preocupada' : 'regañona';
-            const mensajeError = data.message || 'No se pudo registrar la recepción.';
+            const mensajeError = data.message || 'No se pudo incluir la recepción.';
             await mostrarAlertaCAIRecepcion(
                 estadoError,
-                'No se pudo registrar la recepción',
+                'No se pudo incluir la recepción',
                 facturaDuplicada ? '' : mensajeError,
                 facturaDuplicada ? mensajeError : undefined
             );
@@ -1962,7 +1962,7 @@ async function saveRecepcion(event) {
         establecerEstadoIARecepcion(error.message || 'Error al guardar recepción.', 'error');
         await mostrarAlertaCAIRecepcion(
             'regañona',
-            'No se pudo registrar la recepción',
+            'No se pudo incluir la recepción',
             error.message || 'Por favor, intente nuevamente.'
         );
     } finally {
