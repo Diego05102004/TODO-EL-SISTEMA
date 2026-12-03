@@ -106,7 +106,7 @@ ob_start();
                     <h2 id="modalTitle">Incluir Categoría</h2>
                     <p id="modalSubtitle">Complete los datos para incluir una nueva categoría</p>
                 </div>
-                <button type="button" class="btn-help blue" title="Ayuda para registrar categorías" data-contexto="registrar">
+                <button type="button" class="btn-help blue" title="Ayuda para Incluir Categoría" data-contexto="registrar">
                     <img src="assets/img/info-ayuda.svg" alt="Ayuda">
                 </button>
             </div>
@@ -137,7 +137,7 @@ ob_start();
                             <div id="caracteristicasContainer"></div>
                             <span class="span-value" id="scaracteristicas"></span>
                             <button type="button" class="btn-add-caracteristica" id="btn-agregar-caracteristica">
-                                <i class="fas fa-plus-circle"></i> Agregar característica
+                                <i class="fas fa-plus-circle"></i> Agregar Característica
                             </button>
                         </div>
                     </div>
@@ -147,7 +147,7 @@ ob_start();
                             <i class="fas fa-times"></i> Cancelar
                         </button>
                         <button type="button" class="btn-confirmar btn-save">
-                            <i class="fas fa-check"></i> Registrar
+                            <i class="fas fa-check"></i> Incluir
                         </button>
                     </div>
                 </div>
@@ -167,7 +167,7 @@ ob_start();
                     <h2>Eliminar Categoría</h2>
                     <p>Confirmación de eliminación permanente</p>
                 </div>
-                <button type="button" class="btn-help red" title="Ayuda para eliminar categorías" data-contexto="eliminar">
+                <button type="button" class="btn-help red" title="Ayuda para Eliminar Categoría" data-contexto="eliminar">
                     <img src="assets/img/info-ayuda.svg" alt="Ayuda">
                 </button>
             </div>

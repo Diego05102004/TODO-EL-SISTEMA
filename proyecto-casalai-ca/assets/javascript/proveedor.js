@@ -447,8 +447,8 @@
         if (helpButton) {
             helpButton.dataset.contexto = context;
             helpButton.title = context === 'modificar'
-                ? 'Ayuda para Modificar Proveedor'
-                : 'Ayuda para Incluir Proveedor';
+                ? 'Ayuda para Modificar Proveedores'
+                : 'Ayuda para Incluir Proveedores';
         }
     }
 
