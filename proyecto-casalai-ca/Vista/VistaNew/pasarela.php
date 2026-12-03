@@ -136,7 +136,7 @@ $porcentajeProcesados = $porcentajesPagos['pago-procesado'];
     </div>
 </div>
 
-<div class="table-section" <?php echo $puedeConsultarPagos ? '' : 'hidden'; ?>>
+<div class="table-section" id="pagosTableSection" <?php echo $puedeConsultarPagos ? '' : 'hidden'; ?>>
     <div class="section-header">
         <h2>Listar Pagos</h2>
 
@@ -630,8 +630,6 @@ $porcentajeProcesados = $porcentajesPagos['pago-procesado'];
 
 
 <style>
-    body { font-size: 1rem; }
-    .main-content { min-width: 0; }
     .pasarela-section .section-header {
         display: flex;
         align-items: center;

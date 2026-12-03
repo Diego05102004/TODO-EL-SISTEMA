@@ -602,7 +602,7 @@ $(document).ready(function () {
                         id: 'btnIncluirProducto',
                         'class': 'btn-incluir',
                         type: 'button',
-                        title: 'Incluir Producto'
+                        title: 'Incluir Productos'
                     }).append($('<img>', { src: 'assets/img/plus.svg' }));
 
                     $btnWrapper.append($btn);
@@ -1786,9 +1786,9 @@ function eliminarFilaProducto(id_producto) {
             limpiarValidacionesFormulario(productFormConfig);
 
             if (type === 'registrar') {
-                document.getElementById('modalTitle').textContent = 'Nuevo Producto';
+                document.getElementById('modalTitle').textContent = 'Incluir Productos';
                 productImageInput.required = true;
-                document.querySelector('#productModal .btn-save').textContent = 'Registrar';
+                document.querySelector('#productModal .btn-confirmar.btn-save').innerHTML = '<i class="fas fa-check"></i> Incluir';
             } else if (type === 'editar') {
                 const producto = productosDisponibles.find(item => Number(item.id_producto) === Number(productId));
                 if (!producto) {
@@ -1796,9 +1796,9 @@ function eliminarFilaProducto(id_producto) {
                     return;
                 }
 
-                document.getElementById('modalTitle').textContent = 'Modificar Producto';
+                document.getElementById('modalTitle').textContent = 'Modificar Productos';
                 productImageInput.required = false;
-                document.querySelector('#productModal .btn-save').textContent = 'Guardar cambios';
+                document.querySelector('#productModal .btn-confirmar.btn-save').innerHTML = '<i class="fas fa-check"></i> Modificar';
                 document.getElementById('productId').value = producto.id_producto;
                 document.getElementById('productAction').value = 'modificar';
                 document.getElementById('nombre_producto').value = producto.nombre_producto || '';
@@ -1901,7 +1901,7 @@ function eliminarFilaProducto(id_producto) {
             button.className = `btn-action btn-${action}`;
             button.dataset.productAction = action;
             button.dataset.productId = String(id);
-            const titles = { edit: 'Modificar Producto', delete: 'Eliminar Producto', view: 'Ver Producto' };
+            const titles = { edit: 'Modificar Productos', delete: 'Eliminar Productos', view: 'Ver Producto' };
             const icons = { edit: 'fa-edit', delete: 'fa-trash', view: 'fa-eye' };
             button.title = titles[action];
             button.setAttribute('aria-label', titles[action]);
@@ -3587,10 +3587,22 @@ function eliminarFilaProducto(id_producto) {
             }
         });
 
-        // Event listeners para cerrar modal
-        productModal.querySelector('.close-modal').addEventListener('click', closeModal);
-        productDetailsModal.querySelector('.close-modal').addEventListener('click', closeProductDetails);
-        document.getElementById('closeProductDetails').addEventListener('click', closeProductDetails);
+        const closeProductModalButton = productModal.querySelector('.close-modal');
+        if (closeProductModalButton) {
+            closeProductModalButton.addEventListener('click', closeModal);
+        }
+        const cancelProductModalButton = productModal.querySelector('.btn-cancel');
+        if (cancelProductModalButton) {
+            cancelProductModalButton.addEventListener('click', closeModal);
+        }
+        const closeProductDetailsButton = productDetailsModal.querySelector('.close-modal');
+        if (closeProductDetailsButton) {
+            closeProductDetailsButton.addEventListener('click', closeProductDetails);
+        }
+        const closeProductDetailsFooterButton = document.getElementById('closeProductDetails');
+        if (closeProductDetailsFooterButton) {
+            closeProductDetailsFooterButton.addEventListener('click', closeProductDetails);
+        }
 
         window.addEventListener('click', function(event) {
             if (event.target === productModal) {

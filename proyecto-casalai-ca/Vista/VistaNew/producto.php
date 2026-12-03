@@ -262,123 +262,126 @@ $porcentaje_stock_excedido = $total_productos > 0 ? round(($stock_excedido / $to
     </div>
 </section>
 
-            <!-- Productos Grid Section -->
-            <div class="products-section" <?php echo $puedeConsultarProductos ? '' : 'hidden'; ?>>
-                <div class="section-header">
-                    <h2>Inventario de Productos</h2>
-                    <div class="section-actions">
-                        <button class="btn-table-superior btn-ayuda" title="Visualizar Ayuda">
-                            <img src="assets/img/info-ayuda.svg">
-                        </button>
-                        <button type="button" class="btn-table-superior btn-incluir" title="Incluir Producto" data-product-action="register"
-                            <?php echo $puedeIncluirProductos ? '' : 'hidden'; ?>
-                            <?php echo empty($categoriasDinamicas) ? 'disabled' : ''; ?>>
-                            <img src="assets/img/plus.svg">
-                        </button>
-                        <button class="btn-table-superior btn-filter" title="Filtrar Productos" data-product-action="filter">
-                            <i class="fas fa-search"></i>
-                        </button>
+<div class="table-section" id="userTableSection" <?php echo $puedeConsultarProductos ? '' : 'hidden'; ?>>
+    <div class="section-header">
+        <h2>Listar Productos</h2>
+        <div class="search-box">
+            <i class="fas fa-search" aria-hidden="true"></i>
+            <input type="text" id="searchProduct" placeholder="Buscar producto..." aria-label="Buscar productos">
+            <span class="span-value" role="alert" aria-live="polite"></span>
+        </div>
+        <div class="section-actions">
+            <button class="btn-table-superior btn-ayuda" title="Visualizar Ayuda">
+                <img src="assets/img/info-ayuda.svg">
+            </button>
+            <button type="button" class="btn-table-superior btn-incluir" title="Incluir Producto" data-product-action="register"
+                <?php echo $puedeIncluirProductos ? '' : 'hidden'; ?>
+                <?php echo empty($categoriasDinamicas) ? 'disabled' : ''; ?>>
+                <img src="assets/img/plus.svg">
+            </button>
+        </div>
+    </div>
+</div>
+<!-- Productos Grid Section -->
+<div class="products-section">
+    <div class="products-grid">
+        <?php if (!empty($productos)): ?>
+            <?php foreach ($productos as $producto): ?>
+                <?php $estadoProducto = $producto['estado'] ?? 'habilitado'; ?>
+                <div class="product-card <?php echo $estadoProducto !== 'habilitado' ? 'producto-inhabilitado' : ''; ?>" data-product-id="<?php echo (int)$producto['id_producto']; ?>" data-estado="<?php echo htmlspecialchars($estadoProducto); ?>">
+                    <div class="product-image">
+                        <?php if (!empty($producto['imagen'])): ?>
+                            <img src="<?php echo htmlspecialchars($producto['imagen']); ?>" alt="<?php echo htmlspecialchars($producto['nombre_producto']); ?>" class="product-img">
+                        <?php else: ?>
+                            <div class="image-placeholder">
+                                <i class="fas fa-box"></i>
+                            </div>
+                        <?php endif; ?>
+                        <?php 
+                        $stock_actual = $producto['stock_actual'] ?? 0;
+                        $stock_minimo = $producto['stock_minimo'] ?? 0;
+                        if ($stock_actual <= $stock_minimo): ?>
+                            <span class="product-badge low-stock">Stock Bajo</span>
+                        <?php elseif ($stock_actual < 10): ?>
+                            <span class="product-badge critical">Crítico</span>
+                        <?php endif; ?>
+                    </div>
+                    <div class="product-info">
+                        <h3><?php echo htmlspecialchars($producto['nombre_producto']); ?></h3>
+                        <p class="product-category"><?php echo htmlspecialchars($producto['nombre_categoria'] ?? 'Sin categoría'); ?></p>
+                        <p class="product-brand"><?php echo htmlspecialchars($producto['nombre_marca'] ?? 'Sin marca'); ?></p>
+                        <div class="product-price">$<?php echo number_format($producto['precio'] ?? 0, 2); ?></div>
+                            <button type="button" class="product-estatus product-estatus-toggle <?php echo htmlspecialchars($estadoProducto); ?>"
+                                data-product-action="toggle-estatus"
+                                data-product-id="<?php echo (int)$producto['id_producto']; ?>"
+                                data-estado="<?php echo htmlspecialchars($estadoProducto); ?>"
+                                <?php echo $puedeModificarProductos ? '' : 'hidden'; ?>
+                                title="<?php echo $estadoProducto === 'habilitado' ? 'Clic para inhabilitar el producto' : 'Clic para habilitar el producto'; ?>">
+                                <i class="fas fa-power-off"></i> <?php echo $estadoProducto === 'habilitado' ? 'Habilitado' : 'Inhabilitado'; ?>
+                            </button>
+                            <span class="product-estatus product-estatus-label <?php echo htmlspecialchars($estadoProducto); ?>"
+                                <?php echo $puedeModificarProductos ? 'hidden' : ''; ?>>
+                                <?php echo $estadoProducto === 'habilitado' ? 'Habilitado' : 'Inhabilitado'; ?>
+                            </span>
+                        <div class="product-stock">
+                            <span class="stock-label">Stock:</span>
+                            <span class="stock-value <?php 
+                                if ($stock_actual <= $stock_minimo) echo 'low';
+                                elseif ($stock_actual < 10) echo 'critical';
+                                elseif ($stock_actual > 30) echo 'high';
+                                else echo 'medium';
+                            ?>">
+                                <?php echo $stock_actual; ?> unidades
+                            </span>
+                        </div>
+                        <div class="product-actions">
+                            <button type="button" class="btn-action btn-edit" data-product-action="edit" data-product-id="<?php echo (int)$producto['id_producto']; ?>"
+                                <?php echo $puedeModificarProductos ? '' : 'hidden'; ?>
+                                title="Modificar Producto" aria-label="Modificar Producto"><i class="fas fa-edit"></i></button>
+                            <button type="button" class="btn-action btn-delete" data-product-action="delete" data-product-id="<?php echo (int)$producto['id_producto']; ?>"
+                                <?php echo $puedeEliminarProductos ? '' : 'hidden'; ?>
+                                title="Eliminar Producto" aria-label="Eliminar Producto"><i class="fas fa-trash"></i></button>
+                            <button type="button" class="btn-action btn-view" data-product-action="view" data-product-id="<?php echo (int)$producto['id_producto']; ?>" title="Ver Producto" aria-label="Ver Producto"><i class="fas fa-eye"></i></button>
+                        </div>
                     </div>
                 </div>
-
-                <div class="products-grid">
-                    <?php if (!empty($productos)): ?>
-                        <?php foreach ($productos as $producto): ?>
-                            <?php $estadoProducto = $producto['estado'] ?? 'habilitado'; ?>
-                            <div class="product-card <?php echo $estadoProducto !== 'habilitado' ? 'producto-inhabilitado' : ''; ?>" data-product-id="<?php echo (int)$producto['id_producto']; ?>" data-estado="<?php echo htmlspecialchars($estadoProducto); ?>">
-                                <div class="product-image">
-                                    <?php if (!empty($producto['imagen'])): ?>
-                                        <img src="<?php echo htmlspecialchars($producto['imagen']); ?>" alt="<?php echo htmlspecialchars($producto['nombre_producto']); ?>" class="product-img">
-                                    <?php else: ?>
-                                        <div class="image-placeholder">
-                                            <i class="fas fa-box"></i>
-                                        </div>
-                                    <?php endif; ?>
-                                    <?php 
-                                    $stock_actual = $producto['stock_actual'] ?? 0;
-                                    $stock_minimo = $producto['stock_minimo'] ?? 0;
-                                    if ($stock_actual <= $stock_minimo): ?>
-                                        <span class="product-badge low-stock">Stock Bajo</span>
-                                    <?php elseif ($stock_actual < 10): ?>
-                                        <span class="product-badge critical">Crítico</span>
-                                    <?php endif; ?>
-                                </div>
-                                <div class="product-info">
-                                    <h3><?php echo htmlspecialchars($producto['nombre_producto']); ?></h3>
-                                    <p class="product-category"><?php echo htmlspecialchars($producto['nombre_categoria'] ?? 'Sin categoría'); ?></p>
-                                    <p class="product-brand"><?php echo htmlspecialchars($producto['nombre_marca'] ?? 'Sin marca'); ?></p>
-                                    <div class="product-price">$<?php echo number_format($producto['precio'] ?? 0, 2); ?></div>
-                                        <button type="button" class="product-estatus product-estatus-toggle <?php echo htmlspecialchars($estadoProducto); ?>"
-                                            data-product-action="toggle-estatus"
-                                            data-product-id="<?php echo (int)$producto['id_producto']; ?>"
-                                            data-estado="<?php echo htmlspecialchars($estadoProducto); ?>"
-                                            <?php echo $puedeModificarProductos ? '' : 'hidden'; ?>
-                                            title="<?php echo $estadoProducto === 'habilitado' ? 'Clic para inhabilitar el producto' : 'Clic para habilitar el producto'; ?>">
-                                            <i class="fas fa-power-off"></i> <?php echo $estadoProducto === 'habilitado' ? 'Habilitado' : 'Inhabilitado'; ?>
-                                        </button>
-                                        <span class="product-estatus product-estatus-label <?php echo htmlspecialchars($estadoProducto); ?>"
-                                            <?php echo $puedeModificarProductos ? 'hidden' : ''; ?>>
-                                            <?php echo $estadoProducto === 'habilitado' ? 'Habilitado' : 'Inhabilitado'; ?>
-                                        </span>
-                                    <div class="product-stock">
-                                        <span class="stock-label">Stock:</span>
-                                        <span class="stock-value <?php 
-                                            if ($stock_actual <= $stock_minimo) echo 'low';
-                                            elseif ($stock_actual < 10) echo 'critical';
-                                            elseif ($stock_actual > 30) echo 'high';
-                                            else echo 'medium';
-                                        ?>">
-                                            <?php echo $stock_actual; ?> unidades
-                                        </span>
-                                    </div>
-                                    <div class="product-actions">
-                                        <button type="button" class="btn-action btn-edit" data-product-action="edit" data-product-id="<?php echo (int)$producto['id_producto']; ?>"
-                                            <?php echo $puedeModificarProductos ? '' : 'hidden'; ?>
-                                            title="Modificar Producto" aria-label="Modificar Producto"><i class="fas fa-edit"></i></button>
-                                        <button type="button" class="btn-action btn-delete" data-product-action="delete" data-product-id="<?php echo (int)$producto['id_producto']; ?>"
-                                            <?php echo $puedeEliminarProductos ? '' : 'hidden'; ?>
-                                            title="Eliminar Producto" aria-label="Eliminar Producto"><i class="fas fa-trash"></i></button>
-                                        <button type="button" class="btn-action btn-view" data-product-action="view" data-product-id="<?php echo (int)$producto['id_producto']; ?>" title="Ver Producto" aria-label="Ver Producto"><i class="fas fa-eye"></i></button>
-                                    </div>
-                                </div>
-                            </div>
-                        <?php endforeach; ?>
-                    <?php else: ?>
-                        <div class="no-products">
-                            <i class="fas fa-box-open"></i>
-                            <p>No hay productos registrados en el sistema</p>
-                        </div>
-                    <?php endif; ?>
-                </div>
+            <?php endforeach; ?>
+        <?php else: ?>
+            <div class="no-products">
+                <i class="fas fa-box-open"></i>
+                <p>No hay productos registrados en el sistema</p>
             </div>
+        <?php endif; ?>
+    </div>
+</div>
 
-            <p id="productConsultPermissionMessage" role="status"
-                <?php echo $puedeConsultarProductos ? 'hidden' : ''; ?>>
-                No tienes permiso para consultar la información de productos.
-            </p>
-            <button type="button" id="productIncludeWithoutConsult" class="btn-table-superior btn-incluir"
-                title="Incluir Producto" data-product-action="register"
-                <?php echo !$puedeConsultarProductos && $puedeIncluirProductos ? '' : 'hidden'; ?>
-                <?php echo empty($categoriasDinamicas) ? 'disabled' : ''; ?>>
-                <img src="assets/img/plus.svg" alt="">
-            </button>
+<p id="productConsultPermissionMessage" role="status"
+    <?php echo $puedeConsultarProductos ? 'hidden' : ''; ?>>
+    No tienes permiso para consultar la información de productos.
+</p>
+<button type="button" id="productIncludeWithoutConsult" class="btn-table-superior btn-incluir"
+    title="Incluir Producto" data-product-action="register"
+    <?php echo !$puedeConsultarProductos && $puedeIncluirProductos ? '' : 'hidden'; ?>
+    <?php echo empty($categoriasDinamicas) ? 'disabled' : ''; ?>>
+    <img src="assets/img/plus.svg" alt="">
+</button>
 
 <!-- Modal para Registrar/Editar Producto -->
-<div id="productModal" class="modal" data-categories="<?php echo htmlspecialchars(json_encode($categoriasDinamicas ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8'); ?>" data-products="<?php echo htmlspecialchars(json_encode($productos ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8'); ?>" data-can-consult="<?php echo $puedeConsultarProductos ? 'true' : 'false'; ?>" data-can-include="<?php echo $puedeIncluirProductos ? 'true' : 'false'; ?>" data-can-modify="<?php echo $puedeModificarProductos ? 'true' : 'false'; ?>" data-can-delete="<?php echo $puedeEliminarProductos ? 'true' : 'false'; ?>" data-can-generate-report="<?php echo !empty($permisosProducto['generar reporte']) ? 'true' : 'false'; ?>">
-    <div class="modal-content modal-large">
-        <div class="modal-header">
+<div id="productModal" class="modal modal-container" data-categories="<?php echo htmlspecialchars(json_encode($categoriasDinamicas ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8'); ?>" data-products="<?php echo htmlspecialchars(json_encode($productos ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), ENT_QUOTES, 'UTF-8'); ?>" data-can-consult="<?php echo $puedeConsultarProductos ? 'true' : 'false'; ?>" data-can-include="<?php echo $puedeIncluirProductos ? 'true' : 'false'; ?>" data-can-modify="<?php echo $puedeModificarProductos ? 'true' : 'false'; ?>" data-can-delete="<?php echo $puedeEliminarProductos ? 'true' : 'false'; ?>" data-can-generate-report="<?php echo !empty($permisosProducto['generar reporte']) ? 'true' : 'false'; ?>">
+    <div class="modal-broad">
+        <div class="background-blue">
             <div class="modal-header-content">
-                <div class="modal-icon">
+                <div class="modal-icon background-blue">
                     <i class="fas fa-inbox"></i>
                 </div>
                 <div class="modal-title-content">
-                    <h2 id="modalTitle">Nuevo Producto</h2>
+                    <h2 id="modalTitle">Incluir Producto</h2>
+                    <p>Complete los datos para incluir un nuevo producto</p>
                 </div>
                 <button type="button" class="btn-ayuda-modal btn-ayuda" title="Ayuda para Incluir Producto" data-contexto="producto">
                     <img src="assets/img/info-ayuda.svg">
                 </button>
             </div>
-            <span class="close-modal">&times;</span>
         </div>
         <div class="modal-body">
             <form id="productForm" enctype="multipart/form-data">
@@ -387,17 +390,21 @@ $porcentaje_stock_excedido = $total_productos > 0 ? round(($stock_excedido / $to
                 <input type="hidden" id="productCategoryTable" name="tabla_categoria">
 
                 <div class="form-section">
+                    <div class="section-title">
+                        <i class="fas fa-box-open"></i>
+                        <h3>Información del producto</h3>
+                    </div>
                     <div class="form-row">
-                        <div class="form-group">
+                        <div>
                             <label for="nombre_producto">Nombre del producto*</label>
                             <input type="text" placeholder="Ej: Impresora" maxlength="20" class="input-textnum"
-                            id="nombre_producto" name="nombre_producto" required>
+                            id="nombre_producto" name="nombre_producto">
                             <span class="span-value" id="snombre_producto"></span>
                         </div>
 
-                        <div class="form-group">
+                        <div>
                             <label for="modelo">Modelo/Marca*</label>
-                            <select class="input-select" id="modelo" name="modelo" required>
+                            <select class="input-select" id="modelo" name="modelo">
                             <option value="">Seleccione un modelo</option>
                             <?php foreach ($modelos as $modelo): ?>
                                 <option value="<?= (int)$modelo['id_modelo']; ?>">
@@ -408,137 +415,147 @@ $porcentaje_stock_excedido = $total_productos > 0 ? round(($stock_excedido / $to
                             <span class="span-value" id="smodelo"></span>
                         </div>
                     </div>
-                </div>
+                
+                    <div class="form-row">
+                        <div>
+                            <label for="descripcion_producto">Descripción del producto*</label>
+                            <textarea maxlength="50" class="input-textnum" id="descripcion_producto" name="descripcion_producto"
+                                rows="2" placeholder="Ej: Multifuncional a color con WiFi"></textarea>
+                            <span class="span-value" id="sdescripcion_producto"></span>
+                        </div>
 
-                <div class="form-section">
-                    <div class="form-group">
-                        <label for="productImage">Imagen del producto (JPG, PNG, etc)*</label>
-                        <input type="file" name="imagen" id="productImage" accept="image/*" required>
-                        <span class="span-value" id="simagen"></span>
-                        <div id="productImagePreviewFrame" class="product-image-preview">
-                            <img id="productImagePreview" alt="Vista previa de la imagen seleccionada" hidden>
-                            <span id="productImagePreviewPlaceholder">Seleccione una imagen para previsualizarla</span>
+                        <div>
+                            <label for="Clausula_garantia">Cláusula de garantía*</label>
+                            <textarea class="input-textnum" maxlength="50" id="Clausula_garantia" name="Clausula_garantia" rows="2"
+                                placeholder="Ej: Garantía válida por 6 meses en defectos de fábrica."></textarea>
+                            <span class="span-value" id="sClausula_garantia"></span>
                         </div>
                     </div>
-                </div>
-
-                <div class="form-section">
-                    <div class="form-group">
-                        <label for="descripcion_producto">Descripción del producto*</label>
-                        <textarea maxlength="50" class="text-long" id="descripcion_producto" name="descripcion_producto"
-                            rows="2" placeholder="Ej: Multifuncional a color con WiFi"></textarea>
-                        <span class="span-value" id="sdescripcion_producto"></span>
-                    </div>
-
-                    <div class="form-row" style="display: flex; flex-wrap: wrap; gap: 1rem;">
-                        <div class="form-group">
+                
+                    <div class="form-row stock-fields">
+                        <div>
                             <label for="Stock_Actual">Stock Actual*</label>
-                            <input type="number" class="input-textnum" id="Stock_Actual" name="Stock_Actual" min="1" required
+                            <input type="number" class="input-textnum" id="Stock_Actual" name="Stock_Actual" min="1"
                             placeholder="Ej: 10" maxlength="3">
                             <span class="span-value" id="sStock_Actual"></span>
                         </div>
 
-                        <div class="form-group">
+                        <div>
                             <label for="Stock_Maximo">Stock Máximo*</label>
-                            <input type="number" class="input-textnum" id="Stock_Maximo" name="Stock_Maximo" min="1" required
+                            <input type="number" class="input-textnum" id="Stock_Maximo" name="Stock_Maximo" min="1"
                             placeholder="Ej: 100" maxlength="3">
                             <span class="span-value" id="sStock_Maximo"></span>
                         </div>
 
-                        <div class="form-group">
+                        <div>
                             <label for="Stock_Minimo">Stock Mínimo*</label>
-                            <input type="number" class="input-textnum" id="Stock_Minimo" name="Stock_Minimo" min="1" required
+                            <input type="number" class="input-textnum" id="Stock_Minimo" name="Stock_Minimo" min="1"
                             placeholder="Ej: 5" maxlength="3">
                             <span class="span-value" id="sStock_Minimo"></span>
                         </div>
                     </div>
-
-                    <div class="form-group">
-                        <label for="Clausula_garantia">Cláusula de garantía*</label>
-                        <textarea class="text-long" maxlength="50" id="Clausula_garantia" name="Clausula_garantia" rows="2"
-                            placeholder="Ej: Garantía válida por 6 meses en defectos de fábrica."></textarea>
-                        <span class="span-value" id="sClausula_garantia"></span>
+                </div>
+            <br>
+                <div class="form-section">
+                    <div class="section-title">
+                        <i class="fas fa-image"></i>
+                        <h3>Imagen del producto</h3>
                     </div>
-
-                    <div class="form-group">
-                        <label for="productCategory">Categoría*</label>
-                        <select class="input-select" id="productCategory" name="Categoria" required>
-                            <option value="">Seleccione una categoría</option>
-                            <?php foreach ($categoriasDinamicas as $cat): ?>
-                            
-                            <option value="<?= $cat['tabla'] ?>" data-tabla="<?= $cat['tabla'] ?>">
-                                <?= htmlspecialchars($cat['nombre_categoria']) ?>
-                            </option>
-                            <?php endforeach; ?>
-                        </select>
-                        <span class="span-value" id="sCategoria"></span>
-                    </div>
-                    <div id="productCategoryFields"></div>
-                    
-                    <div class="form-row" style="display: flex; flex-wrap: wrap; gap: 1rem;">
+                    <div class="form-row">
                         <div class="form-group">
+                            <label for="productImage">Imagen del producto (JPG, PNG, etc)*</label>
+                            <input type="file" name="imagen" id="productImage" accept="image/*">
+                            <span class="span-value" id="simagen"></span>
+                        </div>
+                        <div>
+                            <label>Vista previa</label>
+                            <div id="productImagePreviewFrame" class="product-image-preview">
+                                <img id="productImagePreview" alt="Vista previa de la imagen seleccionada" hidden>
+                                <span id="productImagePreviewPlaceholder">Seleccione una imagen para previsualizarla</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            <br>
+                <div class="form-section">
+                    <div class="section-title">
+                        <i class="fas fa-list-check"></i>
+                        <h3>Inventario y clasificación</h3>
+                    </div>
+                    <div class="form-row stock-fields">
+                        <div>
+                            <label for="productCategory">Categoría*</label>
+                            <select class="input-select" id="productCategory" name="Categoria">
+                                <option value="">Seleccione una categoría</option>
+                                <?php foreach ($categoriasDinamicas as $cat): ?>
+                                    <option value="<?= $cat['tabla'] ?>" data-tabla="<?= $cat['tabla'] ?>">
+                                        <?= htmlspecialchars($cat['nombre_categoria']) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                            <span class="span-value" id="sCategoria"></span>
+                        </div>
+                        <div>
                             <label for="Seriales">Código Serial*</label>
-                            <input type="text" class="input-textnum" id="Seriales" name="Seriales" maxlength="10" placeholder="Ej: EPSON1234" required>
+                            <input type="text" class="input-textnum" id="Seriales" name="Seriales" maxlength="10" placeholder="Ej: EPSON1234">
                             <span class="span-value" id="sSeriales"></span>
                         </div>
-
-                        <div class="form-group">
+                        <div>
                             <label for="Precio">Precio ($)*</label>
-                            <input type="number" class="input-textnum" id="Precio" name="Precio" min="0.01" step="0.01" placeholder="Ej: 100.50" required>
+                            <input type="number" class="input-textnum" id="Precio" name="Precio" min="0.01" step="0.01" placeholder="Ej: 100.50">
                             <span class="span-value" id="sPrecio"></span>
                         </div>
+                    </div>
+                    <div id="productCategoryFields" class="form-row"></div>
+
+                    <div class="modal-footer">
+                        <button type="button" class="btn-confirmar btn-cancel">
+                            <i class="fas fa-times"></i> Cancelar
+                        </button>
+                        <button type="submit" class="btn-confirmar btn-save" form="productForm">
+                            <i class="fas fa-check"></i> Incluir
+                        </button>
                     </div>
                 </div>
             </form>
         </div>
-        <div class="modal-footer">
-            <button type="button" class="btm-confirmar btn-clear" data-product-action="clear">
-                <i class="fas fa-trash-alt"></i> Limpiar
-            </button>
-            <button type="submit" class="btm-confirmar btn-save" form="productForm">
-                <i class="fas fa-check"></i> Registrar
-            </button>
-        </div>
     </div>
 </div>
 
-            <div id="productDetailsModal" class="modal" aria-hidden="true">
-                <div class="modal-content modal-large">
-                    <div class="modal-header">
-                        <h2 id="detailProductTitle">Detalles del Producto</h2>
-                        <button type="button" class="close-modal" aria-label="Cerrar detalles">&times;</button>
-                    </div>
-                    <div class="modal-body">
-                        <div class="product-details-layout">
-                            <div class="product-details-image-frame">
-                                <img id="detailProductImage" alt="Imagen completa del producto" hidden>
-                                <div id="detailProductImagePlaceholder" class="image-placeholder">
-                                    <i class="fas fa-box-open" aria-hidden="true"></i>
-                                </div>
-                            </div>
-                            <div class="product-details-grid">
-                                <div class="product-detail"><span>ID</span><strong id="detailProductId">-</strong></div>
-                                <div class="product-detail"><span>Nombre</span><strong id="detailProductName">-</strong></div>
-                                <div class="product-detail"><span>Categoría</span><strong id="detailProductCategory">-</strong></div>
-                                <div class="product-detail"><span>Modelo</span><strong id="detailProductModel">-</strong></div>
-                                <div class="product-detail"><span>Marca</span><strong id="detailProductBrand">-</strong></div>
-                                <div class="product-detail"><span>Precio</span><strong id="detailProductPrice">-</strong></div>
-                                <div class="product-detail"><span>Stock actual</span><strong id="detailProductStock">-</strong></div>
-                                <div class="product-detail"><span>Stock mínimo</span><strong id="detailProductMinStock">-</strong></div>
-                                <div class="product-detail"><span>Stock máximo</span><strong id="detailProductMaxStock">-</strong></div>
-                                <div class="product-detail"><span>Serial</span><strong id="detailProductSerial">-</strong></div>
-                                <div class="product-detail"><span>Estado</span><strong id="detailProductStatus">-</strong></div>
-                                <div class="product-detail product-detail-wide"><span>Descripción</span><strong id="detailProductDescription">-</strong></div>
-                                <div class="product-detail product-detail-wide"><span>Garantía</span><strong id="detailProductWarranty">-</strong></div>
-                                <div id="detailProductCharacteristics" class="product-details-grid product-detail-wide"></div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn-cancel" id="closeProductDetails">Cerrar</button>
+<div id="productDetailsModal" class="modal" aria-hidden="true">
+    <div class="modal-content modal-large">
+        <div class="modal-header">
+            <h2 id="detailProductTitle">Detalles del Producto</h2>
+            <button type="button" class="close-modal" aria-label="Cerrar detalles">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="product-details-layout">
+                <div class="product-details-image-frame">
+                    <img id="detailProductImage" alt="Imagen completa del producto" hidden>
+                    <div id="detailProductImagePlaceholder" class="image-placeholder">
+                        <i class="fas fa-box-open" aria-hidden="true"></i>
                     </div>
                 </div>
+                <div class="product-details-grid">
+                    <div class="product-detail"><span>ID</span><strong id="detailProductId">-</strong></div>
+                    <div class="product-detail"><span>Nombre</span><strong id="detailProductName">-</strong></div>
+                    <div class="product-detail"><span>Categoría</span><strong id="detailProductCategory">-</strong></div>
+                    <div class="product-detail"><span>Modelo</span><strong id="detailProductModel">-</strong></div>
+                    <div class="product-detail"><span>Marca</span><strong id="detailProductBrand">-</strong></div>
+                    <div class="product-detail"><span>Precio</span><strong id="detailProductPrice">-</strong></div>
+                    <div class="product-detail"><span>Stock actual</span><strong id="detailProductStock">-</strong></div>
+                    <div class="product-detail"><span>Stock mínimo</span><strong id="detailProductMinStock">-</strong></div>
+                    <div class="product-detail"><span>Stock máximo</span><strong id="detailProductMaxStock">-</strong></div>
+                    <div class="product-detail"><span>Serial</span><strong id="detailProductSerial">-</strong></div>
+                    <div class="product-detail"><span>Estado</span><strong id="detailProductStatus">-</strong></div>
+                    <div class="product-detail product-detail-wide"><span>Descripción</span><strong id="detailProductDescription">-</strong></div>
+                    <div class="product-detail product-detail-wide"><span>Garantía</span><strong id="detailProductWarranty">-</strong></div>
+                    <div id="detailProductCharacteristics" class="product-details-grid product-detail-wide"></div>
+                </div>
             </div>
+        </div>
+    </div>
+</div>
 
             <style>
                 /* Estilos específicos de Productos */
@@ -1073,29 +1090,6 @@ $porcentaje_stock_excedido = $total_productos > 0 ? round(($stock_excedido / $to
                     display: flex;
                     gap: 12px;
                 }
-/*
-                .btn-filter {
-                    padding: 12px 20px;
-                    border: none;
-                    border-radius: 10px;
-                    cursor: pointer;
-                    font-size: 0.9rem;
-                    font-weight: 600;
-                    display: flex;
-                    align-items: center;
-                    gap: 8px;
-                    transition: all 0.3s ease;
-                }
-
-                .btn-filter {
-                    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-                    color: white;
-                }
-
-                .btn-filter:hover {
-                    transform: translateY(-2px);
-                    box-shadow: 0 8px 20px rgba(33, 150, 243, 0.3);
-                }*/
 
                 #productModal.modal, #productDetailsModal.modal {
                     overflow-y: auto;
@@ -1157,26 +1151,6 @@ $porcentaje_stock_excedido = $total_productos > 0 ? round(($stock_excedido / $to
                     border: 0;
                     background: transparent;
                     color: #fff;
-                }
-
-                #productModal .btn-save, #productModal .btn-cancel,
-                #productDetailsModal .btn-cancel {
-                    min-height: 42px;
-                    padding: 10px 24px;
-                    border: 0;
-                    border-radius: 8px;
-                    color: #fff;
-                    font: inherit;
-                    font-weight: 600;
-                    cursor: pointer;
-                }
-
-                #productModal .btn-save {
-                    background: linear-gradient(135deg, #2196f3 0%, #1976d2 100%);
-                }
-
-                #productModal .btn-cancel, #productDetailsModal .btn-cancel {
-                    background: #6c757d;
                 }
 
                 .product-details-layout {
