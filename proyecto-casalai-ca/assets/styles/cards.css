@@ -75,6 +75,11 @@
     color: white;
 }
 
+.summary-card.star .card-icon {
+    background: linear-gradient(135deg, #ecfe4f 0%, #91aa00 100%);
+    color: white;
+}
+
 .card-content {
     flex: 1;
 }
