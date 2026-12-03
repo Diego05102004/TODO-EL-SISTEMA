@@ -59,13 +59,13 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 $modeloRegistrado = $modelo->obtenerUltimoModelo();
                 echo json_encode([
                     'status' => 'success',
-                    'message' => 'modelo registrado correctamente',
+                    'message' => 'Modelo incluido correctamente',
                     'modelo' => $modeloRegistrado
                 ]);
             } else {
                 echo json_encode([
                     'status' => 'error',
-                    'message' => 'Error al registrar el modelo'
+                    'message' => 'Error al incluir el modelo'
                 ]);
             }
             exit;

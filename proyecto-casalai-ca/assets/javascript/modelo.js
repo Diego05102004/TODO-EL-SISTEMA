@@ -130,7 +130,7 @@
         byId('id_modelo').value = editing ? modelo.id : '';
         brandSelect.value = editing ? modelo.idMarca : '';
         nameInput.value = editing ? modelo.nombre : '';
-        setSaveButtonLabel(editing ? 'Modificar' : 'Registrar');
+        setSaveButtonLabel(editing ? 'Modificar' : 'Incluir');
 
         const helpButton = modeloModal.querySelector('[data-contexto]');
         if (helpButton) {
