@@ -1,526 +1,546 @@
-$(document).ready(function() {
-    console.log('perfil.js cargado correctamente');
-    
-    // Asegurarnos de que el modal esté oculto al cargar la página
-    $('#avatarModal').removeClass('show');
-    
-    // Toggle para edición de información personal
-    $('#btn-edit-personal').click(function() {
-        $('#personal-info-display').hide();
-        $('#personal-edit-form').show();
-    });
-    
-    $('#btn-cancel-personal').click(function() {
-        $('#personal-edit-form').hide();
-        $('#personal-info-display').show();
-        $('#personal-message').empty();
-    });
-    
-    // Toggle para cambio de correo
-    $('#btn-change-email').click(function() {
-        $('#email-change-form').show();
-        $(this).hide();
-    });
-    
-    $('#btn-cancel-email').click(function() {
-        $('#email-change-form').hide();
-        $('#btn-change-email').show();
-        $('#email-message').empty();
-        $('#form-email')[0].reset();
-    });
-    
-    // Toggle para cambio de contraseña
-    $('#btn-change-password').click(function() {
-        $('#password-change-form').show();
-        $(this).hide();
-    });
-    
-    $('#btn-cancel-password').click(function() {
-        $('#password-change-form').hide();
-        $('#btn-change-password').show();
-        $('#password-message').empty();
-        $('#form-password')[0].reset();
-    });
-    
-    // Modal para foto de perfil
-    $('#btn-change-avatar').click(function() {
-        $('#avatarModal').addClass('show');
-    });
-    
-    $('#closeAvatarModal, #cancelAvatarModal').click(function() {
-        $('#avatarModal').removeClass('show');
-        $('#form-avatar')[0].reset();
-        const inicial = $('#avatarPreview').data('inicial') || '';
-        $('#avatarPreview').html(inicial);
-    });
-    
-    // Cerrar modal al hacer clic fuera
-    $(window).click(function(e) {
-        if ($(e.target).is('#avatarModal')) {
-            $('#avatarModal').removeClass('show');
-            $('#form-avatar')[0].reset();
-            const inicial = $('#avatarPreview').data('inicial') || '';
-            $('#avatarPreview').html(inicial);
+(function () {
+    'use strict';
+
+    const endpoint = '?pagina=perfil';
+    const emailPattern = /^[A-Za-z0-9._%+\-ÁÉÍÓÚáéíóúñÑ]+@(gmail\.com|outlook\.com|yahoo\.com|icloud\.com)$/i;
+    const namePattern = /^[a-zA-ZÁÉÍÓÚÑáéíóúüÜ\s]{2,50}$/;
+    const usernamePattern = /^[a-zA-Z0-9_]{4,20}$/;
+    const passwordPattern = /^(?=.*[A-Z])(?=.*[a-z])(?=.*\d).{6,100}$/;
+    const phonePattern = /^\d{4}-\d{3}-\d{4}$/;
+
+    function setError(id, message) {
+        const element = document.getElementById(id);
+        if (element) element.textContent = message || '';
+    }
+
+    function showAlert(options) {
+        if (window.Swal && typeof window.Swal.fire === 'function') {
+            return window.Swal.fire(options);
         }
-    });
+        window.alert(options.text || options.title || 'Ocurrió un error');
+        return Promise.resolve({ isConfirmed: true });
+    }
 
-    // Validaciones (alineadas con usuario.js)
-    $('#nombres').on('keypress', function(e) {
-        validarKeyPress(/^[a-zA-ZÁÉÍÓÚÑáéíóúüÜ\s]*$/, e);
-        let nombre = document.getElementById('nombres');
-        nombre.value = space(nombre.value);
-    }).on('keyup', function() {
-        validarKeyUp(
-            /^[a-zA-ZÁÉÍÓÚÑáéíóúüÜ\s]{2,50}$/,
-            $(this),
-            $('#snombres'),
-            '*Solo letras, de 2 a 50 caracteres*'
-        );
-    });
-    
-    $('#apellidos').on('keypress', function(e) {
-        validarKeyPress(/^[a-zA-ZÁÉÍÓÚÑáéíóúüÜ\s]*$/, e);
-        let apell = document.getElementById('apellidos');
-        apell.value = space(apell.value);
-    }).on('keyup', function() {
-        validarKeyUp(
-            /^[a-zA-ZÁÉÍÓÚÑáéíóúüÜ\s]{2,50}$/,
-            $(this),
-            $('#sapellidos'),
-            '*Solo letras, de 2 a 50 caracteres*'
-        );
-    });
-    
-    $('#username').on('keypress', function(e) {
-        validarKeyPress(/^[a-zA-Z0-9_]*$/, e);
-    }).on('keyup', function() {
-        validarKeyUp(
-            /^[a-zA-Z0-9_]{4,20}$/,
-            $(this),
-            $('#susername'),
-            '*El usuario debe tener entre 4 y 20 caracteres alfanuméricos*'
-        );
-    });
-    
-    $('#new_email').on('keypress', function(e) {
-        validarKeyPress(/^[A-Za-zÁÉÍÓÚáéíóúñÑ0-9._%+\-@\b]*$/, e);
-    }).on('keyup', function() {
-        validarKeyUp(
-            /^[A-Za-z0-9._%+\-ÁÉÍÓÚáéíóúñÑ]+@(gmail\.com|outlook\.com|yahoo\.com|icloud\.com)$/,
-            $(this),
-            $('#snew_email'),
-            '*Debe terminar en @gmail.com, @outlook.com, @yahoo.com o @icloud.com*'
-        );
-    });
-    
-    $('#new_password').on('keypress', function(e) {
-        validarKeyPress(/^[A-Za-z0-9\u00f1\u00d1\u00E0-\u00FC!@#$%^&*()_+\-=\{}\[\]|:;"'<>.,?\/\\\b]*$/, e);
-    }).on('keyup', function () {
-        validarKeyUp(
-            /^(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\{}\[\]|:;"'<>.,?\/\\])[A-Za-z0-9\u00f1\u00d1\u00E0-\u00FC!@#$%^&*()_+\-=\{}\[\]|:;"'<>.,?\/\\]{6,15}$/,
-            $(this),
-            $('#snew_password'),
-            '*6-15 caracteres, con al menos 1 mayúscula, 1 número y 1 caracter especial*'
-        );
-    });
+    function normalizeSpaces(value) {
+        return String(value || '').replace(/\s{2,}/g, ' ').trim();
+    }
 
-    $('#confirm_password').on('keypress', function(e) {
-        validarKeyPress(/^[A-Za-z0-9\u00f1\u00d1\u00E0-\u00FC!@#$%^&*()_+\-=\{}\[\]|:;"'<>.,?\/\\\b]*$/, e);
-    }).on('keyup', function () {
-        validarKeyUp(
-            /^(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=\{}\[\]|:;"'<>.,?\/\\])[A-Za-z0-9\u00f1\u00d1\u00E0-\u00FC!@#$%^&*()_+\-=\{}\[\]|:;"'<>.,?\/\\]{6,15}$/,
-            $(this),
-            $('#sconfirm_password'),
-            '*Debe ingresar la contraseña nuevamente*'
-        );
-    });
+    function validateField(input, pattern, errorId, message, optional) {
+        const value = input.value.trim();
+        const valid = optional && value === '' ? true : pattern.test(value);
+        setError(errorId, valid ? '' : message);
+        return valid;
+    }
 
-    $('#telefono').on('keypress', function (e) {
-        validarKeyPress(/^[0-9-]*$/, e);
-    });
+    function showServerErrors(errors) {
+        if (!errors || typeof errors !== 'object') return;
 
-    $('#telefono').on('keyup', function () {
-        validarKeyUp(
-            /^\d{4}-\d{3}-\d{4}$/,
-            $(this),
-            $('#stelefono'),
-            '*Formato válido: 0400-000-0000*'
-        );
-    });
+        const errorTargets = {
+            username: 'susername',
+            nombre: 'snombres',
+            nombres: 'snombres',
+            apellido: 'sapellidos',
+            apellidos: 'sapellidos',
+            telefono: 'stelefono',
+            correo: 'snew_email',
+            clave: 'snew_password'
+        };
+        Object.keys(errors).forEach((key) => {
+            if (errorTargets[key]) setError(errorTargets[key], errors[key]);
+        });
+    }
 
-    $('#telefono').on('input', function() {
-        let valor = $(this).val().replace(/\D/g, '');
-        if(valor.length > 4 && valor.length <= 7) {
-            valor = valor.slice(0,4) + '-' + valor.slice(4);
-        } else if(valor.length > 7) {
-            valor = valor.slice(0,4) + '-' + valor.slice(4,7) + '-' + valor.slice(7,11);
+    async function postPerfil(formData) {
+        const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            credentials: 'same-origin',
+            body: formData
+        });
+
+        let data;
+        try {
+            data = await response.json();
+        } catch (error) {
+            throw new Error('El servidor devolvió una respuesta inválida.');
         }
-        $(this).val(valor);
-    });
-    
-    
-    
-     $('#foto_perfil').on('change', function(e) {
-        const file = e.target.files[0];
-        if (file) {
-            if (file.size > 2 * 1024 * 1024) {
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Error',
-                    text: 'La imagen debe ser menor a 2MB'
+
+        if (!response.ok || !data || typeof data.status !== 'string') {
+            throw new Error(data && data.message ? data.message : 'No se pudo completar la solicitud.');
+        }
+        return data;
+    }
+
+    let saving = false;
+    async function submitProfile(formData, options) {
+        if (saving) return;
+        saving = true;
+        options = options || {};
+
+        if (window.Swal && typeof window.Swal.fire === 'function') {
+            window.Swal.fire({
+                title: 'Procesando...',
+                text: 'Por favor espere',
+                allowOutsideClick: false,
+                didOpen: () => window.Swal.showLoading()
+            });
+        }
+
+        try {
+            const data = await postPerfil(formData);
+            if (window.Swal && typeof window.Swal.close === 'function') window.Swal.close();
+
+            if (data.status === 'success') {
+                await showAlert({
+                    icon: 'success',
+                    title: '¡Éxito!',
+                    text: data.message || 'Operación completada',
+                    timer: 1800,
+                    showConfirmButton: false
                 });
-                $(this).val('');
+                if (typeof options.onSuccess === 'function') options.onSuccess(data);
+                if (options.reload !== false) window.location.reload();
                 return;
             }
-            
+
+            if (data.status === 'info') {
+                await showAlert({ icon: 'info', title: 'Información', text: data.message || '' });
+                return;
+            }
+
+            showServerErrors(data.errors);
+            await showAlert({
+                icon: 'error',
+                title: 'Error',
+                text: data.message || 'No se pudo completar la operación'
+            });
+        } catch (error) {
+            console.error('Error al actualizar el perfil:', error);
+            if (window.Swal && typeof window.Swal.close === 'function') window.Swal.close();
+            await showAlert({ icon: 'error', title: 'Error', text: error.message });
+        } finally {
+            saving = false;
+        }
+    }
+
+    function askCurrentPassword(title, text) {
+        if (!window.Swal || typeof window.Swal.fire !== 'function') {
+            return Promise.resolve({ isConfirmed: false });
+        }
+        return window.Swal.fire({
+            title,
+            text,
+            input: 'password',
+            inputAttributes: { autocapitalize: 'off', autocorrect: 'off', autocomplete: 'current-password' },
+            showCancelButton: true,
+            confirmButtonText: 'Confirmar',
+            cancelButtonText: 'Cancelar',
+            confirmButtonColor: '#2196F3',
+            cancelButtonColor: '#6c757d',
+            inputValidator: (value) => value ? undefined : 'La contraseña es requerida'
+        });
+    }
+
+    function initializePersonalForm() {
+        const button = document.getElementById('btn-edit-personal');
+        const form = document.getElementById('form-personal');
+        const display = document.getElementById('personal-info-display') ||
+            (button ? button.closest('.info-display') : null);
+        const legacyContainer = document.getElementById('personal-edit-form');
+        const formContainer = legacyContainer || form;
+        const cancel = document.getElementById('btn-cancel-personal');
+        const names = document.getElementById('nombres');
+        const surnames = document.getElementById('apellidos');
+        const phone = document.getElementById('telefono');
+        const username = document.getElementById('username');
+
+        if (!button || !form || !display || !formContainer || !names || !surnames || !phone) return;
+
+        button.addEventListener('click', () => {
+            display.style.display = 'none';
+            formContainer.style.display = 'block';
+            button.style.display = 'none';
+        });
+
+        if (cancel) {
+            cancel.addEventListener('click', () => {
+                form.reset();
+                formContainer.style.display = 'none';
+                display.style.display = '';
+                button.style.display = '';
+                ['susername', 'snombres', 'sapellidos', 'stelefono'].forEach((id) => setError(id, ''));
+            });
+        }
+
+        [names, surnames].forEach((input) => {
+            const errorId = input === names ? 'snombres' : 'sapellidos';
+            input.addEventListener('input', () => {
+                input.value = input.value.replace(/[^a-zA-ZÁÉÍÓÚÑáéíóúüÜ\s]/g, '');
+                input.value = input.value.replace(/\s{2,}/g, ' ');
+                validateField(input, namePattern, errorId, '*Solo letras, de 2 a 50 caracteres*');
+            });
+            input.addEventListener('blur', () => {
+                input.value = normalizeSpaces(input.value);
+                validateField(input, namePattern, errorId, '*Solo letras, de 2 a 50 caracteres*');
+            });
+        });
+
+        phone.addEventListener('input', () => {
+            let digits = phone.value.replace(/\D/g, '').slice(0, 11);
+            if (digits.length > 7) {
+                digits = `${digits.slice(0, 4)}-${digits.slice(4, 7)}-${digits.slice(7)}`;
+            } else if (digits.length > 4) {
+                digits = `${digits.slice(0, 4)}-${digits.slice(4)}`;
+            }
+            phone.value = digits;
+            validateField(phone, phonePattern, 'stelefono', '*Formato válido: 0400-000-0000*', true);
+        });
+        phone.addEventListener('blur', () => {
+            validateField(phone, phonePattern, 'stelefono', '*Formato válido: 0400-000-0000*', true);
+        });
+
+        if (username) {
+            username.addEventListener('input', () => {
+                username.value = username.value.replace(/[^a-zA-Z0-9_]/g, '');
+                validateField(
+                    username,
+                    usernamePattern,
+                    'susername',
+                    '*El usuario debe tener entre 4 y 20 caracteres alfanuméricos*'
+                );
+            });
+        }
+
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const validNames = validateField(names, namePattern, 'snombres', '*Solo letras, de 2 a 50 caracteres*');
+            const validSurnames = validateField(surnames, namePattern, 'sapellidos', '*Solo letras, de 2 a 50 caracteres*');
+            const validPhone = validateField(phone, phonePattern, 'stelefono', '*Formato válido: 0400-000-0000*', true);
+            const validUsername = !username || validateField(
+                username,
+                usernamePattern,
+                'susername',
+                '*El usuario debe tener entre 4 y 20 caracteres alfanuméricos*'
+            );
+
+            if (!validNames || !validSurnames || !validPhone || !validUsername) {
+                await showAlert({ icon: 'error', title: 'Verifique los datos', text: 'Hay campos con formato inválido.' });
+                return;
+            }
+
+            const confirmation = await askCurrentPassword(
+                'Confirmar cambios',
+                'Ingresa tu contraseña actual para confirmar los cambios:'
+            );
+            if (!confirmation.isConfirmed) return;
+
+            const formData = new FormData();
+            formData.append('tipo', 'personal');
+            if (username) formData.append('username', username.value.trim());
+            formData.append('nombres', normalizeSpaces(names.value));
+            formData.append('apellidos', normalizeSpaces(surnames.value));
+            formData.append('telefono', phone.value.trim());
+            formData.append('clave_actual', confirmation.value);
+            await submitProfile(formData);
+        });
+    }
+
+    function initializeEmailForm() {
+        const button = document.getElementById('btn-change-email');
+        const form = document.getElementById('form-email');
+        const legacyContainer = document.getElementById('email-change-form');
+        const formContainer = legacyContainer || form;
+        const cancel = document.getElementById('btn-cancel-email');
+        const newEmail = document.getElementById('new_email');
+        const emailCard = button ? button.closest('.security-item') : null;
+
+        if (!button || !form || !formContainer || !newEmail) return;
+
+        button.addEventListener('click', () => {
+            if (emailCard) emailCard.style.display = 'none';
+            else button.style.display = 'none';
+            formContainer.style.display = 'block';
+            newEmail.focus();
+        });
+
+        if (cancel) {
+            cancel.addEventListener('click', () => {
+                form.reset();
+                formContainer.style.display = 'none';
+                if (emailCard) emailCard.style.display = '';
+                else button.style.display = '';
+                setError('snew_email', '');
+            });
+        }
+
+        newEmail.addEventListener('input', () => {
+            validateField(
+                newEmail,
+                emailPattern,
+                'snew_email',
+                '*Debe ser un correo @gmail.com, @outlook.com, @yahoo.com o @icloud.com*'
+            );
+        });
+
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const password = document.getElementById('password_email');
+            const validEmail = validateField(
+                newEmail,
+                emailPattern,
+                'snew_email',
+                '*Debe ser un correo @gmail.com, @outlook.com, @yahoo.com o @icloud.com*'
+            );
+            if (!validEmail || !password || !password.value) {
+                await showAlert({
+                    icon: 'error',
+                    title: 'Datos incompletos',
+                    text: validEmail ? 'La contraseña actual es obligatoria.' : 'Ingrese un correo válido.'
+                });
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('tipo', 'email');
+            formData.append('new_email', newEmail.value.trim());
+            formData.append('password', password.value);
+            await submitProfile(formData);
+        });
+    }
+
+    function initializePasswordForm() {
+        const button = document.getElementById('btn-change-password');
+        const form = document.getElementById('form-password');
+        const legacyContainer = document.getElementById('password-change-form');
+        const formContainer = legacyContainer || form;
+        const cancel = document.getElementById('btn-cancel-password');
+        const currentPassword = document.getElementById('current_password');
+        const newPassword = document.getElementById('new_password');
+        const confirmPassword = document.getElementById('confirm_password');
+        const passwordCard = button ? button.closest('.security-item') : null;
+
+        if (!button || !form || !formContainer || !currentPassword || !newPassword || !confirmPassword) return;
+
+        function validateNewPassword() {
+            return validateField(
+                newPassword,
+                passwordPattern,
+                'snew_password',
+                '*Debe tener al menos 6 caracteres, una mayúscula, una minúscula y un número*'
+            );
+        }
+
+        function validateConfirmation() {
+            const valid = confirmPassword.value === newPassword.value;
+            setError('sconfirm_password', valid ? '' : '*Las contraseñas no coinciden*');
+            return valid;
+        }
+
+        button.addEventListener('click', () => {
+            if (passwordCard) passwordCard.style.display = 'none';
+            else button.style.display = 'none';
+            formContainer.style.display = 'block';
+            currentPassword.focus();
+        });
+
+        if (cancel) {
+            cancel.addEventListener('click', () => {
+                form.reset();
+                formContainer.style.display = 'none';
+                if (passwordCard) passwordCard.style.display = '';
+                else button.style.display = '';
+                setError('snew_password', '');
+                setError('sconfirm_password', '');
+            });
+        }
+
+        newPassword.addEventListener('input', () => {
+            validateNewPassword();
+            if (confirmPassword.value) validateConfirmation();
+        });
+        confirmPassword.addEventListener('input', validateConfirmation);
+
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            if (!currentPassword.value) {
+                await showAlert({ icon: 'error', title: 'Error', text: 'La contraseña actual es obligatoria.' });
+                currentPassword.focus();
+                return;
+            }
+            if (!validateNewPassword()) {
+                await showAlert({
+                    icon: 'error',
+                    title: 'Contraseña inválida',
+                    text: 'Debe tener al menos 6 caracteres, una mayúscula, una minúscula y un número.'
+                });
+                newPassword.focus();
+                return;
+            }
+            if (!validateConfirmation()) {
+                await showAlert({ icon: 'error', title: 'Error', text: 'Las contraseñas nuevas no coinciden.' });
+                confirmPassword.focus();
+                return;
+            }
+            if (newPassword.value === currentPassword.value) {
+                await showAlert({ icon: 'error', title: 'Error', text: 'La nueva contraseña no puede ser igual a la actual.' });
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('tipo', 'password');
+            formData.append('current_password', currentPassword.value);
+            formData.append('new_password', newPassword.value);
+            formData.append('confirm_password', confirmPassword.value);
+
+            await submitProfile(formData, {
+                reload: false,
+                onSuccess: () => {
+                    form.reset();
+                    formContainer.style.display = 'none';
+                    if (passwordCard) passwordCard.style.display = '';
+                    else button.style.display = '';
+                    setError('snew_password', '');
+                    setError('sconfirm_password', '');
+                }
+            });
+        });
+    }
+
+    function initializeAvatarModal() {
+        const modal = document.getElementById('avatarModal');
+        const openButton = document.getElementById('btn-change-avatar');
+        const closeButton = document.getElementById('closeAvatarModal');
+        const cancelButton = document.getElementById('btn-cancel-avatar');
+        const saveButton = document.getElementById('btn-save-avatar');
+        const form = document.getElementById('form-avatar');
+        const fileInput = document.getElementById('foto_perfil');
+        const preview = document.getElementById('avatarPreview');
+
+        if (!modal || !openButton || !form || !fileInput || !preview) return;
+        const originalPreview = preview.innerHTML;
+
+        function closeModal() {
+            modal.style.display = 'none';
+            form.reset();
+            preview.innerHTML = originalPreview;
+            setError('sfoto_perfil', '');
+        }
+
+        openButton.addEventListener('click', () => {
+            preview.innerHTML = originalPreview;
+            modal.style.display = 'block';
+        });
+        if (closeButton) closeButton.addEventListener('click', closeModal);
+        if (cancelButton) cancelButton.addEventListener('click', closeModal);
+        window.addEventListener('click', (event) => {
+            if (event.target === modal) closeModal();
+        });
+
+        fileInput.addEventListener('change', () => {
+            const file = fileInput.files && fileInput.files[0];
+            setError('sfoto_perfil', '');
+            if (!file) return;
+            if (file.size > 2 * 1024 * 1024) {
+                setError('sfoto_perfil', '*La imagen debe ser menor a 2MB*');
+                fileInput.value = '';
+                return;
+            }
+
             const reader = new FileReader();
-            reader.onload = function(e) {
-                $('#avatarPreview').html('<img src="' + e.target.result + '" alt="Vista previa" class="avatar-preview-img">');
-            }
+            reader.onload = () => {
+                const image = document.createElement('img');
+                image.src = String(reader.result);
+                image.alt = 'Vista previa';
+                image.className = 'avatar-preview-img';
+                preview.replaceChildren(image);
+            };
+            reader.onerror = () => {
+                console.error('No se pudo leer la imagen de perfil.');
+                setError('sfoto_perfil', '*No se pudo cargar la imagen seleccionada*');
+            };
             reader.readAsDataURL(file);
-        }
-    });
-
-    $('#form-personal').submit(function(e) {
-        e.preventDefault();
-        
-        // Validar campos requeridos
-        if (!$('#username').val() || !$('#nombres').val() || !$('#apellidos').val()) {
-            Swal.fire({
-                icon: 'error',
-                title: 'Error',
-                text: 'Todos los campos son obligatorios'
-            });
-            return;
-        }
-        
-        // Solicitar contraseña con SweetAlert
-        Swal.fire({
-            title: 'Confirmar cambios',
-            text: 'Ingresa tu contraseña actual para confirmar los cambios:',
-            input: 'password',
-            inputAttributes: {
-                autocapitalize: 'off',
-                autocorrect: 'off'
-            },
-            showCancelButton: true,
-            confirmButtonText: 'Confirmar',
-            cancelButtonText: 'Cancelar',
-            showLoaderOnConfirm: true,
-            preConfirm: (password) => {
-                if (!password) {
-                    Swal.showValidationMessage('La contraseña es requerida');
-                }
-                return password;
-            }
-        }).then((result) => {
-            if (result.isConfirmed) {
-                const formData = new FormData();
-                formData.append('tipo', 'personal');
-                formData.append('username', $('#username').val());
-                formData.append('nombres', $('#nombres').val());
-                formData.append('apellidos', $('#apellidos').val());
-                formData.append('telefono', $('#telefono').val());
-                formData.append('clave_actual', result.value);
-
-                enviarFormulario('personal', formData);
-            }
         });
-    });
-    
-    // Envío del formulario de cambio de correo
-    $('#form-email').submit(function(e) {
-        e.preventDefault();
-        
-        if (!$('#new_email').val() || !$('#password_email').val()) {
-            Swal.fire({
-                icon: 'error',
-                title: 'Error',
-                text: 'Todos los campos son obligatorios'
-            });
-            return;
-        }
-        
-        const formData = new FormData();
-        formData.append('tipo', 'email');
-        formData.append('new_email', $('#new_email').val());
-        formData.append('password', $('#password_email').val());
 
-        enviarFormulario('email', formData);
-    });
-    
-    // Envío del formulario de cambio de contraseña
-    $('#form-password').submit(function(e) {
-        e.preventDefault();
-        
-        if (!$('#current_password').val() || !$('#new_password').val() || !$('#confirm_password').val()) {
-            Swal.fire({
-                icon: 'error',
-                title: 'Error',
-                text: 'Todos los campos son obligatorios'
-            });
-            return;
-        }
-        
-        if ($('#new_password').val() !== $('#confirm_password').val()) {
-            Swal.fire({
-                icon: 'error',
-                title: 'Error',
-                text: 'Las contraseñas no coinciden'
-            });
-            return;
-        }
-        
-        const formData = new FormData();
-        formData.append('tipo', 'password');
-        formData.append('current_password', $('#current_password').val());
-        formData.append('new_password', $('#new_password').val());
-        formData.append('confirm_password', $('#confirm_password').val());
+        async function saveAvatar() {
+            const file = fileInput.files && fileInput.files[0];
+            if (!file) {
+                setError('sfoto_perfil', '*Debe seleccionar una imagen*');
+                await showAlert({ icon: 'error', title: 'Error', text: 'Debes seleccionar una imagen.' });
+                return;
+            }
 
-        enviarFormulario('password', formData);
-    });
-    
-    // Envío del formulario de foto de perfil
-    $('#form-avatar').submit(function(e) {
-        e.preventDefault();
-        
-        const fileInput = $('#foto_perfil')[0];
-        if (!fileInput.files[0]) {
-            Swal.fire({
-                icon: 'error',
-                title: 'Error',
-                text: 'Debes seleccionar una imagen'
-            });
-            return;
-        }
-        
-        // Solicitar contraseña con SweetAlert
-        Swal.fire({
-            title: 'Confirmar cambio de foto',
-            text: 'Ingresa tu contraseña actual para cambiar la foto de perfil:',
-            input: 'password',
-            inputAttributes: {
-                autocapitalize: 'off',
-                autocorrect: 'off'
-            },
-            showCancelButton: true,
-            confirmButtonText: 'Confirmar',
-            cancelButtonText: 'Cancelar',
-            showLoaderOnConfirm: true,
-            preConfirm: (password) => {
-                if (!password) {
-                    Swal.showValidationMessage('La contraseña es requerida');
-                }
-                return password;
-            }
-        }).then((result) => {
-            if (result.isConfirmed) {
-                const formData = new FormData();
-                formData.append('tipo', 'avatar');
-                formData.append('foto_perfil', fileInput.files[0]);
-                formData.append('clave_actual', result.value);
+            const confirmation = await askCurrentPassword(
+                'Confirmar cambio de foto',
+                'Ingresa tu contraseña actual para cambiar la foto de perfil:'
+            );
+            if (!confirmation.isConfirmed) return;
 
-                enviarFormulario('avatar', formData);
-            }
-        });
-    });
-    
-    // Función para enviar formularios
-    function enviarFormulario(tipo, formData) {
-        console.log('Enviando formulario tipo:', tipo);
-        
-        // Mostrar loader
-        Swal.fire({
-            title: 'Procesando...',
-            text: 'Por favor espera',
-            allowOutsideClick: false,
-            didOpen: () => {
-                Swal.showLoading();
-            }
-        });
-        
-        $.ajax({
-            url: '?pagina=perfil',
-            type: 'POST',
-            data: formData,
-            processData: false,
-            contentType: false,
-            dataType: 'json',
-            success: function(response) {
-                console.log('Respuesta recibida:', response);
-                Swal.close();
-                
-                if (response && response.status === 'success') {
-                    Swal.fire({
-                        icon: 'success',
-                        title: '¡Éxito!',
-                        text: response.message,
-                        timer: 2000,
-                        showConfirmButton: false
-                    }).then(() => {
-                        // Acciones específicas según el tipo
-                        switch(tipo) {
-                            case 'personal':
-                            case 'email':
-                                location.reload();
-                                break;
-                            case 'password':
-                                $('#password-change-form').hide();
-                                $('#btn-change-password').show();
-                                $('#form-password')[0].reset();
-                                $('#snew_password').text('');
-                                $('#sconfirm_password').text('');
-                                break;
-                            case 'avatar':
-                                $('#avatarModal').removeClass('show');
-                                $('#form-avatar')[0].reset();
-                                const inicial = $('#avatarPreview').data('inicial') || '';
-                                $('#avatarPreview').html(inicial);
-                                location.reload();
-                                break;
-                        }
-                    });
-                } else if (response && response.status === 'info') {
-                    Swal.fire({
-                        icon: 'info',
-                        title: 'Información',
-                        text: response.message
-                    });
-                } else {
-                    const errorMsg = response && response.message ? response.message : 'Error desconocido';
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Error',
-                        text: errorMsg
-                    });
-                }
-            },
-            error: function(xhr, status, error) {
-                console.error('Error en la petición:', error);
-                Swal.close();
-                
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Error del servidor',
-                    text: 'Ocurrió un error al procesar la solicitud'
-                });
-            }
+            const formData = new FormData();
+            formData.append('tipo', 'avatar');
+            formData.append('foto_perfil', file);
+            formData.append('clave_actual', confirmation.value);
+            await submitProfile(formData, { reload: true });
+        }
+
+        if (saveButton) saveButton.addEventListener('click', saveAvatar);
+        form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            saveAvatar();
         });
     }
 
-    let modalAyudaInstance = null;
+    function loadHelpResource(type, url) {
+        const selector = type === 'css'
+            ? 'link[href*="ayuda/css/modal.css"]'
+            : 'script[src*="ayuda/js/modal.js"]';
+        if (document.querySelector(selector)) return Promise.resolve();
 
-    // Función para cargar y mostrar el modal de ayuda con contexto específico
-    function cargarYMostrarModalAyuda(contexto = null) {
-        // Cargar CSS si no está cargado
-        if (!$('link[href*="ayuda/css/modal.css"]').length) {
-            $('<link>')
-                .attr({
-                    'rel': 'stylesheet',
-                    'type': 'text/css',
-                    'href': 'assets/public/ayuda/css/modal.css'
-                })
-                .appendTo('head');
+        return new Promise((resolve, reject) => {
+            const resource = document.createElement(type === 'css' ? 'link' : 'script');
+            if (type === 'css') {
+                resource.rel = 'stylesheet';
+                resource.href = url;
+            } else {
+                resource.src = url;
+            }
+            resource.onload = resolve;
+            resource.onerror = () => reject(new Error(`No se pudo cargar ${url}`));
+            document.head.appendChild(resource);
+        });
+    }
+
+    async function openHelpModal() {
+        try {
+            await loadHelpResource('css', 'assets/public/ayuda/css/modal.css');
+            if (!document.getElementById('modalAyuda')) {
+                const response = await fetch('assets/public/ayuda/perfil.php', { credentials: 'same-origin' });
+                if (!response.ok) throw new Error(`No se pudo cargar la ayuda (${response.status}).`);
+                document.body.insertAdjacentHTML('beforeend', await response.text());
+            }
+            await loadHelpResource('js', 'assets/public/ayuda/js/modal.js');
+
+            if (typeof window.inicializarModalAyudaUsuario !== 'function') {
+                throw new Error('La función del modal de ayuda no está disponible.');
+            }
+            const modal = window.inicializarModalAyudaUsuario();
+            document.body.style.overflow = '';
+            modal.openModal();
+        } catch (error) {
+            console.error('Error al cargar la ayuda del perfil:', error);
+            await showAlert({ icon: 'error', title: 'Error', text: 'No se pudo cargar el contenido de ayuda.' });
         }
-
-        // Cargar HTML del modal
-        $.get('assets/public/ayuda/perfil.php')
-            .done(function(html) {
-                // Solo agregar modal si no existe
-                if (!$('#modalAyuda').length) {
-                    $('body').append(html);
-                }
-
-                // Cargar JS del modal si no está cargado
-                if (!$('script[src*="ayuda/js/modal.js"]').length) {
-                    $.getScript('assets/public/ayuda/js/modal.js')
-                        .done(function() {
-                            // Inicializar modal
-                            if (typeof inicializarModalAyudaUsuario === 'function') {
-                                modalAyudaInstance = inicializarModalAyudaUsuario();
-
-                                // Abrir modal con contexto si se proporciona
-                                if (contexto) {
-                                    setTimeout(() => {
-                                        const slideIndex = modalAyudaInstance.mapeoContextos[contexto];
-                                        if (slideIndex !== undefined) {
-                                            modalAyudaInstance.goToSlide(slideIndex);
-                                        }
-                                    }, 300);
-                                }
-
-                                // Abrir modal
-                                modalAyudaInstance.openModal();
-                            } else {
-                                console.error('La función inicializarModalAyudaUsuario no está disponible');
-                            }
-                        })
-                        .fail(function() {
-                            console.error('Error al cargar el JavaScript del modal de ayuda');
-                        });
-                } else {
-                    // Si el JS ya está cargado, solo abrir el modal existente
-                    if (typeof inicializarModalAyudaUsuario === 'function') {
-                        modalAyudaInstance = inicializarModalAyudaUsuario();
-
-                        // Abrir modal con contexto si se proporciona
-                        if (contexto) {
-                            setTimeout(() => {
-                                const slideIndex = modalAyudaInstance.mapeoContextos[contexto];
-                                if (slideIndex !== undefined) {
-                                    modalAyudaInstance.goToSlide(slideIndex);
-                                }
-                            }, 300);
-                        }
-
-                        // Abrir modal
-                        modalAyudaInstance.openModal();
-                    }
-                }
-            })
-            .fail(function() {
-                console.error('Error al cargar el HTML del modal');
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Error',
-                    text: 'No se pudo cargar el contenido de ayuda'
-                });
-            });
     }
 
-    // Botón de ayuda principal
-    $('.btn-ayuda').off('click.ayuda-modal').on('click.ayuda-modal', function(e) {
-        e.preventDefault();
-        console.log('Clic en botón de ayuda detectado');
-        cargarYMostrarModalAyuda(); // Sin contexto específico
-    });
-});
-
-// Helpers de validación (copiados de usuario.js)
-function validarKeyPress(er, e) {
-    key = e.keyCode;
-    tecla = String.fromCharCode(key);
-    a = er.test(tecla);
-
-    if (!a) {
-        e.preventDefault();
+    const helpButton = document.getElementById('btn-ayuda-perfil') || document.querySelector('.btn-ayuda');
+    if (helpButton) {
+        helpButton.addEventListener('click', (event) => {
+            event.preventDefault();
+            openHelpModal();
+        });
     }
-}
 
-function validarKeyUp(er, etiqueta, etiquetamensaje, mensaje) {
-    a = er.test(etiqueta.val());
-
-    if (a) {
-        etiquetamensaje.text("");
-        return 1;
-    } else {
-        etiquetamensaje.text(mensaje);
-        return 0;
-    }
-}
-
-function space(str) {
-    str = (str || "").toString();
-    const regex = /\s{2,}/g;
-    return str.replace(regex, " ");
-}
+    initializePersonalForm();
+    initializeEmailForm();
+    initializePasswordForm();
+    initializeAvatarModal();
+})();
