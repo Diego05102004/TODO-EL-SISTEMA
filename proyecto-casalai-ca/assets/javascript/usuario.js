@@ -589,6 +589,8 @@
                 byId('confirmPasswordGroup').hidden = true;
                 if (title) title.textContent = 'Modificar Usuarios';
                 if (subtitle) subtitle.textContent = 'Actualice los datos del usuario seleccionado';
+                const saveButton = document.querySelector('#userModal .btn-save');
+                if (saveButton) saveButton.innerHTML = '<i class="fas fa-check"></i> Modificar';
                 if (helpButton) {
                     helpButton.dataset.contexto = 'modificar';
                     helpButton.title = 'Ayuda para modificar usuarios';
@@ -604,9 +606,11 @@
             byId('confirmPasswordGroup').hidden = false;
             if (title) title.textContent = 'Incluir Usuarios';
             if (subtitle) subtitle.textContent = 'Complete los datos para incluir un nuevo usuario';
+            const saveButton = document.querySelector('#userModal .btn-save');
+            if (saveButton) saveButton.innerHTML = '<i class="fas fa-check"></i> Incluir';
             if (helpButton) {
                 helpButton.dataset.contexto = 'registrar';
-                helpButton.title = 'Ayuda para registrar usuarios';
+                helpButton.title = 'Ayuda para Incluir Usuarios';
             }
         }
         showModal('userModal');

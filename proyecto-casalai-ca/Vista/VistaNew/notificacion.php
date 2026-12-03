@@ -24,8 +24,8 @@ if (!Auth::validateToken() && isset($_SESSION['id_usuario']) && isset($_SESSION[
 }
 
 // Variables para los componentes reutilizables
-$pagina_actual = 'notificacion';
-$titulo_pagina = 'Notificaciones';
+$pagina_actual = 'Notificaciones';
+$titulo_pagina = 'Consultar Notificaciones';
 
 $notificacionesLista = is_array($notificaciones ?? null) ? array_values($notificaciones) : [];
 
@@ -93,7 +93,7 @@ ob_start();
 <!-- Filtros de Notificaciones -->
 <div class="notifications-filters">
     <div class="section-header">
-        <h2>Mis Notificaciones</h2>
+        <h2>Historial de Notificaciones</h2>
         <div class="section-actions">
             <button class="btn-table-superior btn-more" id="btn-marcar-todas">
                 <i class="fas fa-check"></i> Marcar todas como leídas
