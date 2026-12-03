@@ -71,6 +71,80 @@
 (function () {
     'use strict';
 
+    function protegerSelects(selectores) {
+        const validadores = new WeakMap();
+        Array.from(selectores || []).forEach(function (select) {
+            if (!(select instanceof HTMLSelectElement)) return;
+
+            const opcionesOriginales = Array.from(select.options).map(function (option) {
+                return option.cloneNode(true);
+            });
+            const valoresPermitidos = new Set(opcionesOriginales.map(function (option) {
+                return option.value;
+            }));
+            let ultimoValorValido = valoresPermitidos.has(select.value)
+                ? select.value
+                : (opcionesOriginales[0] ? opcionesOriginales[0].value : '');
+            let restaurando = false;
+
+            function opcionesIntactas() {
+                const opcionesActuales = Array.from(select.options);
+                return opcionesActuales.length === opcionesOriginales.length
+                    && opcionesActuales.every(function (option, index) {
+                        return option.isEqualNode(opcionesOriginales[index]);
+                    });
+            }
+
+            function restaurarOpciones() {
+                if (restaurando) return;
+                restaurando = true;
+                select.replaceChildren.apply(select, opcionesOriginales.map(function (option) {
+                    return option.cloneNode(true);
+                }));
+                select.value = ultimoValorValido;
+                restaurando = false;
+            }
+
+            function validarSeleccion() {
+                if (!opcionesIntactas()) restaurarOpciones();
+                if (!valoresPermitidos.has(select.value)) {
+                    select.value = ultimoValorValido;
+                    return false;
+                }
+                ultimoValorValido = select.value;
+                return true;
+            }
+
+            const observer = new MutationObserver(function () {
+                if (opcionesIntactas()) return;
+                restaurarOpciones();
+                console.warn('Se restauraron las opciones alteradas del selector #' + select.id + '.');
+            });
+            observer.observe(select, {
+                attributes: true,
+                attributeFilter: ['value', 'label', 'disabled', 'selected'],
+                childList: true,
+                characterData: true,
+                subtree: true
+            });
+
+            select.addEventListener('change', function (event) {
+                if (validarSeleccion()) return;
+                event.stopImmediatePropagation();
+                console.warn('Se rechazó un valor no permitido en el selector #' + select.id + '.');
+            }, true);
+
+            validadores.set(select, validarSeleccion);
+        });
+
+        return {
+            isValid: function (select) {
+                const validate = validadores.get(select);
+                return Boolean(validate && validate());
+            }
+        };
+    }
+
     const dataElement = document.getElementById('finanzas-data');
     const tableBody = document.getElementById('tablaReporteBody');
     const financeTable = tableBody ? tableBody.closest('table') : null;
@@ -78,6 +152,11 @@
     const detailModal = document.getElementById('detalleFinanzaModal');
     const detailProducts = document.getElementById('detalleFinanzaProductos');
     if (!dataElement || !tableBody || !financeTable || !chartCanvas || !detailModal || !detailProducts) return;
+    const reportTypeSelect = document.getElementById('tipoConsulta');
+    const chartTypeSelect = document.getElementById('tipoGrafica');
+    const selectProtection = protegerSelects(
+        document.querySelectorAll('#financeReportExport select')
+    );
 
     const moneyFormat = new Intl.NumberFormat('es-VE', {
         minimumFractionDigits: 2,
@@ -548,10 +627,16 @@
     }
 
     function renderReport() {
+        if (!selectProtection.isValid(reportTypeSelect) ||
+            !selectProtection.isValid(chartTypeSelect)) {
+            showError('Filtro inválido', 'Seleccione una opción válida para generar el reporte.');
+            return;
+        }
+
         const startDate = document.getElementById('fechaInicio').value;
         const endDate = document.getElementById('fechaFin').value;
-        const reportType = document.getElementById('tipoConsulta').value;
-        const chartType = document.getElementById('tipoGrafica').value;
+        const reportType = reportTypeSelect.value;
+        const chartType = chartTypeSelect.value;
         if (startDate && endDate && startDate > endDate) {
             showError('Rango de fechas inválido', 'La fecha de inicio no puede ser posterior a la fecha final.');
             return;
@@ -647,8 +732,11 @@
     function initialize() {
         if (!readFinanceData()) return;
         document.getElementById('btnDescargarPDF').addEventListener('click', downloadReportPdf);
-        ['fechaInicio', 'fechaFin', 'tipoGrafica', 'tipoConsulta'].forEach(function (id) {
+        ['fechaInicio', 'fechaFin'].forEach(function (id) {
             document.getElementById(id).addEventListener('change', renderReport);
+        });
+        [reportTypeSelect, chartTypeSelect].forEach(function (select) {
+            select.addEventListener('change', renderReport);
         });
         renderReport();
     }
