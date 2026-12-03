@@ -211,3 +211,114 @@ input[type="file"]::file-selector-button {
     box-shadow: 0 4px 12px rgba(245, 101, 101, 0.479);
     transform: translateY(-2px);
 }
+
+@media (max-width: 991px) {
+    .form-row {
+        justify-content: stretch;
+        margin: 14px 0;
+        gap: 12px;
+    }
+
+    .form-group {
+        width: auto;
+        min-width: 0;
+        flex: 1 1 0;
+    }
+
+    .form-section {
+        padding: 12px 16px;
+    }
+}
+
+@media (max-width: 768px) {
+    .form-row {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        margin: 12px 0;
+    }
+
+    .form-group {
+        width: auto;
+        min-width: 0;
+        height: auto;
+    }
+
+    .form-column {
+        height: auto;
+        min-height: 0;
+        justify-content: flex-start;
+    }
+
+    .form-section {
+        padding: 12px;
+    }
+
+    .section-title {
+        gap: 8px;
+        margin-bottom: 14px;
+        padding-bottom: 10px;
+    }
+
+    .section-title h3 {
+        font-size: 1rem;
+    }
+
+    .modal-footer {
+        flex-wrap: wrap;
+        padding: 10px 12px;
+    }
+
+    .modal-container .modal-footer {
+        padding: 10px 12px;
+    }
+
+    .btn-confirmar {
+        justify-content: center;
+        min-height: 44px;
+    }
+
+    #registrarCompraFisicaModal .bloque-pago {
+        padding-top: 42px;
+    }
+
+    #registrarCompraFisicaModal .bloque-pago .btn-quitar-pago {
+        top: 8px;
+        right: 8px;
+    }
+}
+
+@media (max-width: 480px) {
+    .form-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+    }
+
+    .form-group {
+        width: 100%;
+    }
+
+    .input-textnum,
+    .input-select,
+    input[type="file"] {
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    .modal-footer {
+        justify-content: stretch;
+        gap: 8px;
+    }
+
+    .modal-container .modal-footer {
+        padding: 10px;
+    }
+
+    .modal-footer .btn-confirmar {
+        flex: 1 1 140px;
+        padding: 10px 12px;
+    }
+
+    .span-value {
+        overflow-wrap: anywhere;
+    }
+}

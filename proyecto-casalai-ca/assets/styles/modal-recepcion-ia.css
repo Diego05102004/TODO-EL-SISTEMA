@@ -655,3 +655,92 @@
         margin-top: 31px;
     }
 }
+
+@media (max-width: 1024px) {
+    #recepcionModal .producto-row .producto-metadata {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    #recepcionModal .form-group-cai {
+        width: 100%;
+        max-width: 100%;
+    }
+}
+
+@media (max-width: 768px) {
+    #recepcionModal .form-row-content {
+        gap: 12px;
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+
+    #recepcionModal .form-row-content.cai-section-hidden .cai-recepcion-column,
+    #recepcionModal .form-row-content.cai-section-hidden.cai-card-hover .cai-recepcion-column {
+        flex: 0 0 auto;
+        max-width: none;
+    }
+
+    #recepcionModal .form-row-content.cai-section-hidden .cai-recepcion,
+    #recepcionModal .form-row-content.cai-section-hidden.cai-card-hover .cai-recepcion {
+        width: 100%;
+        height: auto;
+        min-height: 0;
+        flex: 0 0 auto;
+        justify-content: flex-start;
+        gap: 12px;
+        padding: 10px 12px;
+    }
+
+    #recepcionModal .form-row-content.cai-section-hidden .cai-recepcion-content,
+    #recepcionModal .form-row-content.cai-section-hidden.cai-card-hover .cai-recepcion-content {
+        max-width: none;
+        flex: 1 1 auto;
+        opacity: 1;
+        overflow: visible;
+        transition: none;
+    }
+
+    #recepcionModal .producto-row .producto-importes {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    #recepcionModal .total-section {
+        flex-wrap: wrap;
+        padding: 12px 16px;
+    }
+}
+
+@media (max-width: 480px) {
+    #recepcionModal .producto-row .producto-metadata,
+    #recepcionModal .producto-row .producto-importes {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #recepcionModal .producto-row .subtotal-group {
+        grid-column: auto;
+    }
+
+    #recepcionModal .producto-identificacion {
+        justify-content: flex-start;
+        gap: 8px;
+    }
+
+    #recepcionModal .producto-index,
+    #recepcionModal .producto-row .btn-remove-row {
+        margin-top: 0;
+    }
+
+    #recepcionModal .total-section {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    #recepcionModal .total-value {
+        font-size: 1.1rem;
+    }
+
+    #recepcionModal .resumen-factura-item {
+        min-width: 0;
+    }
+}
