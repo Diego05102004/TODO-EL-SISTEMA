@@ -1,48 +1,79 @@
-function protegerSelects(selectIds, interval = 1000) {
-    const originales = {};
+function crearProtectorSelects() {
+    const validadores = new WeakMap();
 
-    // Guardar opciones originales de cada select
-    selectIds.forEach(id => {
-        const select = document.getElementById(id);
-        if (!select) return;
+    function proteger(selectores) {
+        Array.from(selectores || []).forEach(function (select) {
+            if (!(select instanceof HTMLSelectElement) || validadores.has(select)) return;
 
-        originales[id] = Array.from(select.options).map(opt => ({
-            value: opt.value,
-            text: opt.textContent
-        }));
-    });
+            const opcionesOriginales = Array.from(select.options).map(function (option) {
+                return option.cloneNode(true);
+            });
+            const valoresPermitidos = new Set(opcionesOriginales.map(function (option) {
+                return option.value;
+            }));
+            let ultimoValorValido = valoresPermitidos.has(select.value)
+                ? select.value
+                : (opcionesOriginales[0] ? opcionesOriginales[0].value : '');
+            let restaurando = false;
 
-    // Monitorear periódicamente cambios en las opciones
-    setInterval(() => {
-        selectIds.forEach(id => {
-            const select = document.getElementById(id);
-            if (!select) return;
-
-            const opsActuales = Array.from(select.options);
-            const opsOriginales = originales[id];
-            if (!opsOriginales) return;
-
-            const alterado =
-                opsActuales.length !== opsOriginales.length ||
-                opsActuales.some((o, i) =>
-                    !opsOriginales[i] ||
-                    o.value !== opsOriginales[i].value ||
-                    o.textContent !== opsOriginales[i].text
-                );
-
-            if (alterado) {
-                select.innerHTML = "";
-                opsOriginales.forEach(optData => {
-                    const opt = document.createElement("option");
-                    opt.value = optData.value;
-                    opt.textContent = optData.text;
-                    select.appendChild(opt);
-                });
-
-                console.warn(`⚠ Opciones del <select id="${id}"> fueron alteradas. Restauradas automáticamente.`);
+            function opcionesIntactas() {
+                const opcionesActuales = Array.from(select.options);
+                return opcionesActuales.length === opcionesOriginales.length
+                    && opcionesActuales.every(function (option, index) {
+                        return option.isEqualNode(opcionesOriginales[index]);
+                    });
             }
+
+            function restaurarOpciones() {
+                if (restaurando) return;
+                restaurando = true;
+                select.replaceChildren.apply(select, opcionesOriginales.map(function (option) {
+                    return option.cloneNode(true);
+                }));
+                select.value = ultimoValorValido;
+                restaurando = false;
+            }
+
+            function validarSeleccion() {
+                if (!opcionesIntactas()) restaurarOpciones();
+                if (!valoresPermitidos.has(select.value)) {
+                    select.value = ultimoValorValido;
+                    return false;
+                }
+                ultimoValorValido = select.value;
+                return true;
+            }
+
+            const observer = new MutationObserver(function () {
+                if (opcionesIntactas()) return;
+                restaurarOpciones();
+                console.warn('Se restauraron las opciones alteradas del selector #' + select.id + '.');
+            });
+            observer.observe(select, {
+                attributes: true,
+                attributeFilter: ['value', 'label', 'disabled', 'selected'],
+                childList: true,
+                characterData: true,
+                subtree: true
+            });
+
+            select.addEventListener('change', function (event) {
+                if (validarSeleccion()) return;
+                event.stopImmediatePropagation();
+                console.warn('Se rechazó un valor no permitido en el selector #' + select.id + '.');
+            }, true);
+
+            validadores.set(select, validarSeleccion);
         });
-    }, interval);
+    }
+
+    return {
+        proteger: proteger,
+        isValid: function (select) {
+            const validate = validadores.get(select);
+            return Boolean(validate && validate());
+        }
+    };
 }
 
 const valoresValidosCompraFisica = new WeakMap();
@@ -149,8 +180,6 @@ function parsearListaDetalleVenta(valor) {
 }
 
 $(document).ready(function () {
-
-    protegerSelects(['tipo_0', 'cuenta_0']);
 
     // Formatea número a formato 1.000,50
     function formatearNumero(numero, decimales = 2, esMoneda = true) {
@@ -2247,6 +2276,7 @@ function calcularMontoTotalCancelado() {
     let pagosCount = 0;
     let guardando = false;
     const metodosPago = ['Pago Movil', 'Transferencia', 'Efectivo', 'Efectivo en $', 'Zelle'];
+    const selectProtection = crearProtectorSelects();
 
     if (!configElement) {
         console.error('Falta la configuración de cuentas para las ventas presenciales.');
@@ -2429,7 +2459,9 @@ function calcularMontoTotalCancelado() {
     function agregarPago() {
         const container = byId('pagos-container');
         if (!container) return;
-        container.insertAdjacentHTML('beforeend', crearBloquePago(pagosCount));
+        const index = pagosCount;
+        container.insertAdjacentHTML('beforeend', crearBloquePago(index));
+        selectProtection.proteger([byId('tipo_' + index)]);
         pagosCount += 1;
     }
 
@@ -2443,11 +2475,13 @@ function calcularMontoTotalCancelado() {
     }
 
     function mostrarCamposPago(select) {
+        if (!selectProtection.isValid(select)) return;
         const index = select.id.split('_')[1];
         const campos = byId('campos_pago_' + index);
         if (!campos) return;
         limpiarVistasPreviasComprobante(campos);
         campos.innerHTML = crearCamposPago(select.value, index);
+        selectProtection.proteger(campos.querySelectorAll('select'));
         campos.style.display = select.value ? 'block' : 'none';
         if (window.calcularCambio) window.calcularCambio();
     }
@@ -2520,10 +2554,10 @@ function calcularMontoTotalCancelado() {
             valido = /^\d{1,9}$/.test(valor) && Number(valor) >= 1 && Number(valor) <= 999999999;
             mensaje = 'La cantidad debe ser un entero positivo.';
         } else if (field.classList.contains('tipo-pago')) {
-            valido = metodosPago.includes(valor);
+            valido = selectProtection.isValid(field) && metodosPago.includes(valor);
             mensaje = 'Debe seleccionar un tipo de pago.';
         } else if (field.classList.contains('cuenta-pago')) {
-            valido = Boolean(valor);
+            valido = selectProtection.isValid(field) && Boolean(valor);
             mensaje = 'Debe seleccionar una cuenta.';
         } else if (field.classList.contains('pago-referencia')) {
             valido = tipoPago === 'Zelle'

@@ -24,6 +24,84 @@
         return document.getElementById(id);
     }
 
+    function protegerSelects(selectores) {
+        const validadores = new WeakMap();
+        const selects = Array.from(selectores || []).filter(function (select) {
+            return select instanceof HTMLSelectElement;
+        });
+
+        selects.forEach(function (select) {
+            const opcionesOriginales = Array.from(select.options).map(function (option) {
+                return option.cloneNode(true);
+            });
+            const valoresPermitidos = new Set(opcionesOriginales.map(function (option) {
+                return option.value;
+            }));
+            let ultimoValorValido = valoresPermitidos.has(select.value)
+                ? select.value
+                : (opcionesOriginales[0] ? opcionesOriginales[0].value : '');
+            let restaurando = false;
+
+            function opcionesIntactas() {
+                const opcionesActuales = Array.from(select.options);
+                return opcionesActuales.length === opcionesOriginales.length
+                    && opcionesActuales.every(function (option, index) {
+                        return option.isEqualNode(opcionesOriginales[index]);
+                    });
+            }
+
+            function restaurarOpciones() {
+                if (restaurando) return;
+                restaurando = true;
+                select.replaceChildren.apply(select, opcionesOriginales.map(function (option) {
+                    return option.cloneNode(true);
+                }));
+                select.value = ultimoValorValido;
+                restaurando = false;
+            }
+
+            function validarSeleccion() {
+                if (!opcionesIntactas()) restaurarOpciones();
+                if (!valoresPermitidos.has(select.value)) {
+                    select.value = ultimoValorValido;
+                    return false;
+                }
+                ultimoValorValido = select.value;
+                return true;
+            }
+
+            const observer = new MutationObserver(function () {
+                if (opcionesIntactas()) return;
+                restaurarOpciones();
+                console.warn('Se restauraron las opciones alteradas del selector #' + select.id + '.');
+            });
+            observer.observe(select, {
+                attributes: true,
+                attributeFilter: ['value', 'label', 'disabled', 'selected'],
+                childList: true,
+                characterData: true,
+                subtree: true
+            });
+
+            select.addEventListener('change', function (event) {
+                if (validarSeleccion()) return;
+                event.stopImmediatePropagation();
+                console.warn('Se rechazó un valor no permitido en el selector #' + select.id + '.');
+            }, true);
+
+            validadores.set(select, validarSeleccion);
+        });
+
+        return {
+            isValid: function (select) {
+                const validate = validadores.get(select);
+                return Boolean(validate && validate());
+            }
+        };
+    }
+
+    const selectProtection = protegerSelects([brandSelect]);
+
     function getDataTable() {
         const $ = window.jQuery;
         if (!$ || !$.fn || !$.fn.DataTable ||
@@ -45,7 +123,10 @@
     }
 
     function validateBrand() {
-        const message = brandSelect.value ? '' : '*Debe seleccionar una marca*';
+        const selectionIsValid = selectProtection.isValid(brandSelect);
+        const message = !selectionIsValid
+            ? '*Seleccione una marca válida*'
+            : brandSelect.value ? '' : '*Debe seleccionar una marca*';
         setFieldError(brandSelect, brandError, message);
         return !message;
     }
@@ -100,6 +181,7 @@
 
     function resetForm() {
         modeloForm.reset();
+        selectProtection.isValid(brandSelect);
         byId('accionForm').value = 'registrar';
         byId('id_modelo').value = '';
         disallowedNameKey = false;
@@ -129,6 +211,7 @@
             : 'Complete los datos para incluir un nuevo modelo';
         byId('id_modelo').value = editing ? modelo.id : '';
         brandSelect.value = editing ? modelo.idMarca : '';
+        selectProtection.isValid(brandSelect);
         nameInput.value = editing ? modelo.nombre : '';
         setSaveButtonLabel(editing ? 'Modificar' : 'Incluir');
 

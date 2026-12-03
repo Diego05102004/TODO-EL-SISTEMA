@@ -21,6 +21,66 @@ final class CuentaModuleTest extends TestCase
         try { $this->pdo->exec('SET FOREIGN_KEY_CHECKS=1'); } catch (Throwable $e) {}
     }
 
+    private function datosValidosFormularioCuenta(array $sobrescrituras = []): array
+    {
+        return array_replace([
+            'nombre_banco' => 'Banco Uno',
+            'numero_cuenta' => '0100-0000-00-0000000000',
+            'rif_cuenta' => 'J-12345678-9',
+            'telefono_cuenta' => '0400-000-0000',
+            'correo_cuenta' => 'banco@example.com',
+            'tipo_moneda' => 'bs',
+            'metodos_pago' => ['Transferencia']
+        ], $sobrescrituras);
+    }
+
+    public function testValidarRegistroRechazaTipoMonedaManipulado(): void
+    {
+        $cuenta = new Cuentabanco();
+        $errores = $cuenta->validarRegistrarCuenta(
+            $this->datosValidosFormularioCuenta(['tipo_moneda' => 'eur'])
+        );
+
+        $this->assertArrayHasKey('tipo_moneda', $errores);
+    }
+
+    public function testValidarRegistroRechazaMetodoIncompatibleConMoneda(): void
+    {
+        $cuenta = new Cuentabanco();
+        $errores = $cuenta->validarRegistrarCuenta(
+            $this->datosValidosFormularioCuenta(['metodos_pago' => ['Zelle']])
+        );
+
+        $this->assertArrayHasKey('metodos_pago', $errores);
+    }
+
+    public function testValidarModificacionAceptaMetodoUsdPermitido(): void
+    {
+        $cuenta = new Cuentabanco();
+        $errores = $cuenta->validarModificarCuenta(
+            $this->datosValidosFormularioCuenta([
+                'id_cuenta' => 2,
+                'tipo_moneda' => 'usd',
+                'metodos_pago' => ['Zelle']
+            ])
+        );
+
+        $this->assertSame([], $errores);
+    }
+
+    public function testValidarModificacionRechazaMetodoIncompatibleConMoneda(): void
+    {
+        $cuenta = new Cuentabanco();
+        $errores = $cuenta->validarModificarCuenta(
+            $this->datosValidosFormularioCuenta([
+                'id_cuenta' => 2,
+                'metodos_pago' => ['Zelle']
+            ])
+        );
+
+        $this->assertArrayHasKey('metodos_pago', $errores);
+    }
+
     private function crearCuentaBasica(string $nb='Banco Uno', string $num='00011122233344455566'): int
     {
         $c = new Cuentabanco();

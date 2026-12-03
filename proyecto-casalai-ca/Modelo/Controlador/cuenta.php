@@ -54,7 +54,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $cuentabanco->setRifCuenta($_POST['rif_cuenta']);
             $cuentabanco->setTelefonoCuenta($_POST['telefono_cuenta']);
             $cuentabanco->setCorreoCuenta($_POST['correo_cuenta']);
-            $cuentabanco->setMetodosPago($_POST['metodos_pago'] ?? []);
+            $metodosPago = $_POST['metodos_pago'] ?? [];
+            $cuentabanco->setMetodosPago($metodosPago);
             
             // Validar datos de entrada
             $datosValidacion = [
@@ -63,7 +64,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 'rif_cuenta' => $_POST['rif_cuenta'] ?? '',
                 'telefono_cuenta' => $_POST['telefono_cuenta'] ?? '',
                 'correo_cuenta' => $_POST['correo_cuenta'] ?? '',
-                'metodos_pago' => $_POST['metodos_pago'] ?? []
+                'tipo_moneda' => $_POST['tipo_moneda'] ?? '',
+                'metodos_pago' => $metodosPago
             ];
             
             error_log("[CUENTA-CONTROLADOR] Datos a validar: " . json_encode($datosValidacion));
@@ -157,7 +159,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             $cuentabanco->setTelefonoCuenta($_POST['telefono_cuenta']);
             $cuentabanco->setCorreoCuenta($_POST['correo_cuenta']);
             
-            $metodos_procesados = is_array($_POST['metodos_pago']) ? implode(',', $_POST['metodos_pago']) : ($_POST['metodos_pago'] ?? '');
+            $metodosPago = $_POST['metodos_pago'] ?? [];
+            $metodos_procesados = is_array($metodosPago) ? implode(',', $metodosPago) : '';
             $cuentabanco->setMetodosPago($metodos_procesados);
             
             $datosValidacion = [
@@ -167,7 +170,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 'rif_cuenta' => $_POST['rif_cuenta'] ?? '',
                 'telefono_cuenta' => $_POST['telefono_cuenta'] ?? '',
                 'correo_cuenta' => $_POST['correo_cuenta'] ?? '',
-                'metodos_pago' => $_POST['metodos_pago'] ?? []
+                'tipo_moneda' => $_POST['tipo_moneda'] ?? '',
+                'metodos_pago' => $metodosPago
             ];
             
             $errores = $cuentabanco->validarModificarCuenta($datosValidacion);
