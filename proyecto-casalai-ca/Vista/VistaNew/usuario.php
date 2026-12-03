@@ -24,7 +24,7 @@ if (!Auth::validateToken() && isset($_SESSION['id_usuario']) && isset($_SESSION[
 }
 
 // Variables para los componentes reutilizables
-$pagina_actual = 'usuario';
+$pagina_actual = 'Usuarios';
 $titulo_pagina = 'Gestionar Usuarios';
 
 // Iniciar el buffer de contenido

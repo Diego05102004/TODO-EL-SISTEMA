@@ -24,7 +24,7 @@ if (!Auth::validateToken() && isset($_SESSION['id_usuario']) && isset($_SESSION[
 }
 
 // Variables para los componentes reutilizables
-$pagina_actual = 'recepcion';
+$pagina_actual = 'Recepción';
 $titulo_pagina = 'Gestionar Recepción';
 
 // Iniciar el buffer de contenido
@@ -43,7 +43,7 @@ ob_start();
 <!-- Recepciones Section -->
 <div class="table-section">
     <div class="section-header">
-        <h2>Listar Recepciones</h2>
+        <h2>Listar Recepción</h2>
         <div class="section-actions">
             <button class="btn-table-superior btn-ayuda" title="Visualizar Ayuda">
                 <img src="assets/img/info-ayuda.svg">
@@ -94,14 +94,14 @@ ob_start();
                         </td>
                         <td class="action-buttons">
                             <button class="btn-action btn-detallar" 
-                                title="Ver Detalles"
+                                title="Detallar Recepción"
                                 data-correlativo="<?php echo htmlspecialchars((string)($recepcion['correlativo'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>"
                                 data-proveedor="<?php echo htmlspecialchars((string)($recepcion['nombre_proveedor'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>"
                                 data-fecha="<?php echo htmlspecialchars((string)($recepcion['fecha'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>"
                                 onclick="viewRecepcion(this)">
                                 <img src="assets/img/eye.svg">
                             </button>
-                            <?php if (isset($_SESSION['nombre_rol']) && $_SESSION['nombre_rol'] === 'Administrador'): ?>
+                            <?php if (isset($_SESSION['nombre_rol']) && $_SESSION['nombre_rol'] === 'SuperUsuario'): ?>
                                 <button class="btn-action btn-anular" 
                                     title="Anular Recepción"
                                     onclick="anularRecepcion('<?php echo htmlspecialchars($recepcion['correlativo'] ?? ''); ?>')">
@@ -404,7 +404,7 @@ ob_start();
                     <h2>Anular Recepción</h2>
                     <p>Confirmación de anulación de recepción</p>
                 </div>
-                <button type="button" class="btn-help red" title="Ayuda para anular recepciones" data-contexto="anular">
+                <button type="button" class="btn-help red" title="Ayuda para Anular Recepción" data-contexto="anular">
                     <img src="assets/img/info-ayuda.svg" alt="Ayuda">
                 </button>
             </div>

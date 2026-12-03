@@ -210,7 +210,7 @@ function obtenerPanelCAIRecepcion() {
     contenido.className = 'cai-recepcion-content';
     contenido.setAttribute('aria-live', 'polite');
     const nombre = document.createElement('strong');
-    nombre.textContent = 'CAI · Asistente de recepción';
+    nombre.textContent = 'CAI · Agente de Soporte';
     const dialogo = document.createElement('p');
     dialogo.className = 'cai-recepcion-dialogue';
     contenido.append(nombre, dialogo);
