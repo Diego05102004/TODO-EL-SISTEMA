@@ -31,6 +31,10 @@ class Cuentabanco extends BD {
     const MIN_RIF_CUENTA = 9;
     const ESTADOS_PERMITIDOS = ['habilitado', 'inhabilitado'];
     const TIPOS_PAGO_PERMITIDOS = ['Pago Movil', 'Transferencia', 'Zelle', 'Efectivo', 'Efectivo $'];
+    const METODOS_PAGO_POR_MONEDA = [
+        'bs' => ['Pago Movil', 'Transferencia'],
+        'usd' => ['Zelle']
+    ];
 
     public function getIdCuenta() { 
         return $this->id_cuenta; 
@@ -148,6 +152,38 @@ class Cuentabanco extends BD {
         }
     }
     
+    private function validarTipoMonedaYMetodos($datos) {
+        $errores = [];
+        $tipoMoneda = $datos['tipo_moneda'] ?? null;
+        $tipoMonedaValido = is_string($tipoMoneda)
+            && array_key_exists($tipoMoneda, self::METODOS_PAGO_POR_MONEDA);
+
+        if (!$tipoMonedaValido) {
+            $errores['tipo_moneda'] = 'Seleccione un tipo de moneda válido.';
+        }
+
+        $metodosPago = $datos['metodos_pago'] ?? null;
+        if (!is_array($metodosPago) || $metodosPago === []) {
+            $errores['metodos_pago'] = 'Seleccione al menos un método de pago válido.';
+            return $errores;
+        }
+
+        foreach ($metodosPago as $metodo) {
+            if (!is_string($metodo) || !in_array($metodo, self::TIPOS_PAGO_PERMITIDOS, true)) {
+                $errores['metodos_pago'] = 'Se recibió un método de pago no permitido.';
+                break;
+            }
+
+            if ($tipoMonedaValido
+                && !in_array($metodo, self::METODOS_PAGO_POR_MONEDA[$tipoMoneda], true)) {
+                $errores['metodos_pago'] = 'El método de pago no corresponde al tipo de moneda seleccionado.';
+                break;
+            }
+        }
+
+        return $errores;
+    }
+
     private function validarRegistrar($datos) {
         error_log("[CUENTA-BANCO] Iniciando validación de registrar cuenta");
         error_log("[CUENTA-BANCO] Datos recibidos: " . json_encode($datos));
@@ -248,31 +284,7 @@ class Cuentabanco extends BD {
             }
         }
         
-        if (!isset($datos['metodos_pago'])) {
-            error_log("[CUENTA-BANCO] Error: metodos_pago no está definido");
-            $errores['metodos_pago'] = 'Debe seleccionar al menos un método de pago';
-        } else {
-            $metodos_pago = $datos['metodos_pago'];
-            error_log("[CUENTA-BANCO] metodos_pago recibidos: " . json_encode($metodos_pago));
-            
-            if (is_array($metodos_pago)) {
-                $metodos_pago = array_filter($metodos_pago, function($metodo) {
-                    return !empty($metodo);
-                });
-            }
-            if (empty($metodos_pago)) {
-                error_log("[CUENTA-BANCO] Error: metodos_pago está vacío después de filtrar");
-                $errores['metodos_pago'] = 'Debe seleccionar al menos un método de pago válido';
-            } else {
-                foreach ($metodos_pago as $metodo) {
-                    if (!in_array($metodo, self::TIPOS_PAGO_PERMITIDOS)) {
-                        error_log("[CUENTA-BANCO] Error: método de pago no permitido - " . $metodo);
-                        $errores['metodos_pago'] = 'Los métodos de pago permitidos son: ' . implode(', ', self::TIPOS_PAGO_PERMITIDOS);
-                        break;
-                    }
-                }
-            }
-        }
+        $errores = array_merge($errores, $this->validarTipoMonedaYMetodos($datos));
         
         error_log("[CUENTA-BANCO] Validación completada. Errores encontrados: " . json_encode($errores));
         return $errores;
@@ -394,22 +406,7 @@ class Cuentabanco extends BD {
             }
         }
         
-        if (isset($datos['metodos_pago'])) {
-            $metodos_pago = $datos['metodos_pago'];
-            if (is_array($metodos_pago)) {
-                $metodos_pago = array_filter($metodos_pago, function($metodo) {
-                    return !empty($metodo);
-                });
-            }
-            if (!empty($metodos_pago)) {
-                foreach ($metodos_pago as $metodo) {
-                    if (!in_array($metodo, self::TIPOS_PAGO_PERMITIDOS)) {
-                        $errores['metodos_pago'] = 'Los métodos de pago permitidos son: ' . implode(', ', self::TIPOS_PAGO_PERMITIDOS);
-                        break;
-                    }
-                }
-            }
-        }
+        $errores = array_merge($errores, $this->validarTipoMonedaYMetodos($datos));
         
         return $errores;
     }
