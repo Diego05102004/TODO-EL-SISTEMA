@@ -200,7 +200,7 @@ include __DIR__ . '/../NavBar.php';
             <?php if ($esAdmin): ?>
                 <div class="text-end mb-3">
                     <button type="button" class="btn btn-primary" id="nuevo_combo">
-                        <i class="bi bi-plus-circle"></i> Nuevo Combo
+                        <i class="bi bi-plus-circle"></i> Crear Combo
                     </button>
                 </div>
             <?php endif; ?>
@@ -354,7 +354,7 @@ include __DIR__ . '/../NavBar.php';
                                     <div class="d-flex justify-content-between mt-3">
                                         <button class="btn btn-sm btn-outline-primary btn-editar-combo"
                                                 data-id-combo="<?= $combo['id_combo'] ?>">
-                                            <i class="bi bi-pencil"></i> Editar
+                                            <i class="bi bi-pencil"></i> Modificar
                                         </button>
                                         <button class="btn btn-sm btn-outline-danger btn-eliminar-combo"
                                                 data-id-combo="<?= $combo['id_combo'] ?>">
@@ -390,7 +390,7 @@ include __DIR__ . '/../NavBar.php';
                     <button type="button" class="btn-ayuda-modal" title="Ayuda para Combo" data-contexto="registrar" onclick="cargarYMostrarModalAyuda(this.getAttribute('data-contexto'))">
                         <img src="assets/img/info-ayuda.svg" alt="Ayuda" width="18" height="18">
                     </button>
-                        <h5 class="titulo-form" id="comboModalLabel">Crear Nuevo Combo</h5>
+                        <h5 class="titulo-form" id="comboModalLabel">Crear Combo</h5>
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
@@ -472,7 +472,7 @@ include __DIR__ . '/../NavBar.php';
                     <div class="modal-footer">
                         <button type="button" class="boton-reset btn-primary" data-bs-dismiss="modal">Cancelar</button>
                         <button type="button" class="boton-form btn-primary" style="width: 160px;" id="guardar_combo">
-                            Nuevo Combo
+                            Guardar Combo
                         </button>
                     </div>
                 </div>

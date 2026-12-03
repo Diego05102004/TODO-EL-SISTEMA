@@ -718,7 +718,7 @@ function confirmarCantidad() {
 
     // Mostrar modal para nuevo combo
     function mostrarModalNuevoCombo() {
-        $('#comboModalLabel').text('Crear Nuevo Combo');
+        $('#comboModalLabel').text('Modificar Combo');
         $('#id_combo').val('');
         $('#nombre_combo').val('');
         $('#descripcion').val('');
@@ -756,7 +756,7 @@ function editarCombo() {
         success: function(response) {
                 if (response.status === 'success') {
                     // Actualizar el formulario con los datos del combo
-                    $('#comboModalLabel').text('Editar Combo: ' + response.combo.nombre_combo);
+                    $('#comboModalLabel').text('Modificar Combo: ' + response.combo.nombre_combo);
                     $('#id_combo').val(idCombo);
                     $('#nombre_combo').val(response.combo.nombre_combo);
                     $('#descripcion').val(response.combo.descripcion);

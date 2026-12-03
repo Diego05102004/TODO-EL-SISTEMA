@@ -98,7 +98,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             } else {
                 echo json_encode([
                     'status' => 'error', 
-                    'message' => 'Error al registrar el Cliente',
+                    'message' => 'Error al incluir el Cliente',
                     'debug' => 'La función ingresarclientes() retornó false'
                 ]);
             }
