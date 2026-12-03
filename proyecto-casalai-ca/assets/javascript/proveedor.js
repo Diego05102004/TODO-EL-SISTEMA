@@ -1,1427 +1,923 @@
-$(document).ready(function () {
+(function () {
+    'use strict';
 
-    // Función para manejar errores específicos del backend
-    function manejarErroresBackend(respuesta, esModificacion = false) {
-        if (respuesta.field_errors && typeof respuesta.field_errors === 'object') {
-            // Limpiar todos los spans de error primero
-            if (esModificacion) {
-                $("#smnombre_proveedor, #smrif_proveedor, #smnombre_representante, #smrif_representante, #scorreo_proveedor, #smdireccion_proveedor, #smtelefono_1, #smtelefono_2, #smobservacion").text('');
-            } else {
-                $("#snombre_proveedor, #srif_proveedor, #snombre_representante, #srif_representante, #scorreo_proveedor, #sdireccion_proveedor, #stelefono_1, #stelefono_2, #sobservacion").text('');
-            }
+    const form = document.getElementById('providerForm');
+    const tableElement = document.getElementById('tabla-proveedores');
+    if (!form || !tableElement) return;
 
-            // Mapeo de campos del backend a spans del frontend
-            const mapeoCampos = esModificacion ? {
-                'nombre_proveedor': '#smnombre_proveedor',
-                'rif_proveedor': '#smrif_proveedor', 
-                'nombre_representante': '#smnombre_representante',
-                'rif_representante': '#smrif_representante',
-                'correo_proveedor': '#scorreo_proveedor',
-                'direccion_proveedor': '#smdireccion_proveedor',
-                'telefono_1': '#smtelefono_1',
-                'telefono_2': '#smtelefono_2',
-                'observacion': '#smobservacion'
-            } : {
-                'nombre_proveedor': '#snombre_proveedor',
-                'rif_proveedor': '#srif_proveedor',
-                'nombre_representante': '#snombre_representante', 
-                'rif_representante': '#srif_representante',
-                'correo_proveedor': '#scorreo_proveedor',
-                'direccion_proveedor': '#sdireccion_proveedor',
-                'telefono_1': '#stelefono_1',
-                'telefono_2': '#stelefono_2',
-                'observacion': '#sobservacion'
-            };
-
-            // Mensajes personalizados para errores comunes
-            const mensajesPersonalizados = {
-                'El nombre del proveedor ya existe': '*Este nombre de proveedor ya está registrado*',
-                'El RIF del proveedor ya está registrado': '*Este RIF ya está registrado*',
-                'El RIF del representante ya está registrado': '*Este RIF de representante ya está registrado*',
-                'El nombre del proveedor debe tener entre 2 y 200 caracteres': '*El nombre debe tener entre 2 y 200 caracteres*',
-                'El RIF debe tener entre 5 y 20 caracteres': '*El RIF debe tener entre 5 y 20 caracteres*',
-                'El nombre del representante debe tener entre 2 y 200 caracteres': '*El nombre debe tener entre 2 y 200 caracteres*',
-                'El RIF del representante debe tener entre 5 y 20 caracteres': '*El RIF debe tener entre 5 y 20 caracteres*',
-                'El correo no debe exceder los 255 caracteres': '*El correo es demasiado largo*',
-                'El correo debe tener formato usuario@dominio.extensión': '*Formato de correo inválido*',
-                'El teléfono debe tener entre 7 y 20 caracteres': '*El teléfono debe tener entre 7 y 20 caracteres*',
-                'La dirección no debe exceder los 500 caracteres': '*La dirección es demasiado larga*',
-                'La observación no debe exceder los 1000 caracteres': '*La observación es demasiado larga*'
-            };
-
-            // Iterar sobre los errores y mostrarlos en los spans correspondientes
-            Object.keys(respuesta.field_errors).forEach(function(campo) {
-                const spanSelector = mapeoCampos[campo];
-                const mensajeError = respuesta.field_errors[campo];
-                
-                if (spanSelector) {
-                    // Buscar mensaje personalizado
-                    let mensajeMostrar = mensajeError;
-                    Object.keys(mensajesPersonalizados).forEach(function(errorOriginal) {
-                        if (mensajeError.includes(errorOriginal)) {
-                            mensajeMostrar = mensajesPersonalizados[errorOriginal];
-                        }
-                    });
-                    
-                    $(spanSelector).text(mensajeMostrar);
-                }
-            });
-
-            // Mostrar mensaje general solo si hay errores
-            Swal.fire({
-                icon: 'error',
-                title: 'Error de validación',
-                text: 'Por favor, corrija los campos marcados',
-                showConfirmButton: true
-            });
-        } else {
-            // Si no hay errores específicos, mostrar el mensaje genérico
-            Swal.fire({
-                icon: 'error',
-                title: 'Error',
-                text: respuesta.message || 'Error en la validación de datos'
-            });
+    const modalIds = [
+        'providerModal',
+        'providerDetailsModal',
+        'providerDeleteModal',
+        'providerStatusModal'
+    ];
+    const requiredFields = new Set([
+        'nombre_proveedor',
+        'rif_proveedor',
+        'nombre_representante',
+        'rif_representante'
+    ]);
+    const fieldRules = {
+        nombre_proveedor: {
+            pattern: /^[a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ\s\-.&']{2,200}$/,
+            message: 'Ingrese entre 2 y 200 caracteres válidos.',
+            keypress: /^[a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ\s\-.&']$/
+        },
+        rif_proveedor: {
+            pattern: /^[a-zA-Z0-9-]{5,20}$/,
+            message: 'El RIF debe contener entre 5 y 20 letras, números o guiones.',
+            keypress: /^[a-zA-Z0-9-]$/
+        },
+        nombre_representante: {
+            pattern: /^[a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ\s\-.&']{2,200}$/,
+            message: 'Ingrese entre 2 y 200 caracteres válidos.',
+            keypress: /^[a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ\s\-.&']$/
+        },
+        rif_representante: {
+            pattern: /^[a-zA-Z0-9-]{5,20}$/,
+            message: 'El RIF debe contener entre 5 y 20 letras, números o guiones.',
+            keypress: /^[a-zA-Z0-9-]$/
+        },
+        correo_proveedor: {
+            pattern: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+            message: 'Ingrese un correo con formato válido.',
+            keypress: /^[A-Za-z0-9._%+\-@]$/
+        },
+        telefono_1: {
+            pattern: /^[0-9+\-()\s]{7,20}$/,
+            message: 'El teléfono debe tener entre 7 y 20 caracteres válidos.',
+            keypress: /^[0-9+\-()\s]$/
+        },
+        telefono_2: {
+            pattern: /^[0-9+\-()\s]{7,20}$/,
+            message: 'El teléfono debe tener entre 7 y 20 caracteres válidos.',
+            keypress: /^[0-9+\-()\s]$/
         }
+    };
+
+    let providerPermissions = readInitialPermissions();
+    let activeProvider = null;
+    let helpModalInstance = null;
+    let helpLoadPromise = null;
+    let permissionPollTimer = null;
+    let accessRevoked = false;
+
+    function byId(id) {
+        return document.getElementById(id);
     }
 
-    var $tabla = $('#tablaConsultas');
-    if ($tabla.length) {
-        var tablaProveedores;
-        if (!$.fn.DataTable.isDataTable('#tablaConsultas')) {
-            tablaProveedores = $tabla.DataTable({
-                language: {
-                    url: 'assets/public/js/es-ES.json'
-                },
-
-                scrollX: true,
-                scrollCollapse: true,
-                order: [[0, 'desc']],
-                initComplete: function () {
-                    var api = this.api();
-                    var $wrapper = $(api.table().container());
-
-                    api.columns.adjust();
-
-                    var $filter = $wrapper.find('.dataTables_filter');
-                    if (!$filter.length) return;
-
-                    // Evitar duplicar el botón si ya existe
-                    if ($filter.find('#btnIncluirProveedor').length) return;
-
-                    // Estilos flex para alinear label + buscador + botón
-                    $filter.css({
-                        display: 'flex',
-                        'align-items': 'center',
-                        'justify-content': 'flex-end',
-                        gap: '10px'
-                    });
-
-                    $filter.find('label').css({ 'margin-bottom': '0' });
-
-                    var $btnWrapper = $('<div>', { 'class': 'space-btn-incluir' });
-                    var $btn = $('<button>', {
-                        id: 'btnIncluirProveedor',
-                        'class': 'btn-incluir',
-                        type: 'button',
-                        title: 'Incluir Proveedor'
-                    }).append($('<img>', { src: 'assets/img/plus.svg' }));
-
-                    $btnWrapper.append($btn);
-                    $filter.append($btnWrapper);
-                }
-            });
-        } else {
-            tablaProveedores = $tabla.DataTable();
+    function readInitialPermissions() {
+        const config = byId('providerPermissionConfig');
+        if (!config) {
+            throw new Error('No se encontró la configuración inicial de permisos de Proveedores.');
         }
-
-        // Filtro de estatus (Todos / habilitado / inhabilitado)
-        var estatusColIndex = $tabla.find('thead th').filter(function () {
-            return $(this).text().trim().toLowerCase() === 'estatus';
-        }).index();
-        if (estatusColIndex < 0) estatusColIndex = 6;
-
-        if (!$tabla.data('estatusFilterAdded')) {
-            $.fn.dataTable.ext.search.push(function (settings, data, dataIndex) {
-                if (!settings.nTable || settings.nTable !== $tabla.get(0)) return true;
-                var desired = ($tabla.data('estatusFilterValue') || 'todos').toLowerCase();
-                if (desired === 'todos') return true;
-                var row = settings.aoData && settings.aoData[dataIndex];
-                var cell = row && row.anCells ? row.anCells[estatusColIndex] : null;
-                var text = cell ? $(cell).text().trim().toLowerCase() : '';
-                return text === desired;
-            });
-            $tabla.data('estatusFilterAdded', true);
-        }
-
-        var $filtroEstatus = $('#filtro-estatus-proveedores');
-        if ($filtroEstatus.length) {
-            $filtroEstatus.off('change.estatus').on('change.estatus', function () {
-                var val = ($(this).val() || 'todos').toLowerCase();
-                $tabla.data('estatusFilterValue', val);
-                if (!tablaProveedores) {
-                    tablaProveedores = $tabla.DataTable();
-                }
-                tablaProveedores.draw();
-            });
-
-            $tabla.data('estatusFilterValue', ($filtroEstatus.val() || 'todos').toLowerCase());
-            if (!tablaProveedores) {
-                tablaProveedores = $tabla.DataTable();
-            }
-            tablaProveedores.draw();
-        }
-    }
-
-    if($.trim($("#mensajes").text()) != ""){
-        mensajes("warning", "Atención", $("#mensajes").html());
-    }
-
-    $("#nombre_proveedor").on("keypress", function (e) {
-        validarKeyPress(/^[a-zA-ZÁÉÍÓÚñÑáéíóúüÜ\s]*$/, e);
-        let nombre_p = document.getElementById("nombre_proveedor");
-        nombre_p.value = space(nombre_p.value);
-    });
-    $("#nombre_proveedor").on("keyup", function () {
-        validarKeyUp(
-        /^[a-zA-ZÁÉÍÓÚñÑáéíóúüÜ\s]{2,50}$/,
-        $(this),
-        $("#snombre_proveedor"),
-        "*Solo letras, de 2 a 50 caracteres*"
-        );
-    });
-
-    $("#rif_proveedor").on("keypress", function(e){
-        validarKeyPress(/^[vejpg0-9-\b]*$/i, e);
-    });
-    $("#rif_proveedor").on("keyup", function(){
-        validarKeyUp(
-            /^[VEJPG]-\d{8}-\d$/,
-            $(this),
-            $("#srif_proveedor"),
-            "*Formato válido: (VEJPG)-12345678-9*"
-        );
-    });
-    $("#rif_proveedor").on("input", function() {
-        let valor_rp = $(this).val().toUpperCase().replace(/[^A-Z0-9]/g, '');
-
-        let resultado_rp = '';
-        if (valor_rp.length > 0) {
-            let letra_rp = valor_rp.charAt(0);
-            if ('VEJPG'.includes(letra_rp)) {
-                resultado_rp = letra_rp;
-            } else {
-                resultado_rp = '';
-            }
-
-            let numeros_rp = valor_rp.substring(1).replace(/\D/g, '');
-
-            if (numeros_rp.length > 0) {
-                resultado_rp += '-' + numeros_rp.substring(0, 8);
-                if (numeros_rp.length > 8) {
-                    resultado_rp += '-' + numeros_rp.substring(8, 9);
-                }
-            }
-        }
-        $(this).val(resultado_rp);
-    });
-
-    $("#nombre_representante").on("keypress", function (e) {
-        validarKeyPress(/^[a-zA-ZÁÉÍÓÚñÑáéíóúüÜ\s]*$/, e);
-        let nombre_r = document.getElementById("nombre_representante");
-        nombre_r.value = space(nombre_r.value);
-    });
-    $("#nombre_representante").on("keyup", function () {
-        validarKeyUp(
-        /^[a-zA-ZÁÉÍÓÚñÑáéíóúüÜ\s]{2,50}$/,
-        $(this),
-        $("#snombre_representante"),
-        "*Solo letras, de 2 a 50 caracteres*"
-        );
-    });
-
-    $("#rif_representante").on("keypress", function(e){
-        validarKeyPress(/^[VEJPG0-9-\b]*$/i, e);
-    });
-    $("#rif_representante").on("keyup", function(){
-        validarKeyUp(
-            /^[VEJPG]-\d{8}-\d$/,
-            $(this),
-            $("#srif_representante"),
-            "*Formato válido: (VEJPG)-12345678-9*"
-        );
-    });
-    $("#rif_representante").on("input", function() {
-        let valor_rr = $(this).val().toUpperCase().replace(/[^A-Z0-9]/g, '');
-
-        let resultado_rr = '';
-        if (valor_rr.length > 0) {
-            let letra_rr = valor_rr.charAt(0);
-            if ('VEJPG'.includes(letra_rr)) {
-                resultado_rr = letra_rr;
-            } else {
-                resultado_rr = '';
-            }
-
-            let numeros_rr = valor_rr.substring(1).replace(/\D/g, '');
-
-            if (numeros_rr.length > 0) {
-                resultado_rr += '-' + numeros_rr.substring(0, 8);
-                if (numeros_rr.length > 8) {
-                    resultado_rr += '-' + numeros_rr.substring(8, 9);
-                }
-            }
-        }
-        $(this).val(resultado_rr);
-    });
-
-    $("#correo_proveedor").on("keypress", function (e) {
-        validarKeyPress(/^[A-Za-zÁÉÍÓÚáéíóúñÑ0-9._%+\-@\b]*$/, e);
-    });
-    $("#correo_proveedor").on("keyup", function(){
-        validarKeyUp(
-            /^[A-Za-z0-9._%+\-ÁÉÍÓÚáéíóúñÑ]+@(gmail\.com|outlook\.com|yahoo\.com|icloud\.com)$/,
-            $(this),
-            $("#scorreo_proveedor"),
-            "*Debe terminar en @gmail.com, @outlook.com, @yahoo.com o @icloud.com*"
-        );
-    });
-
-    $("#direccion_proveedor").on("keypress", function(e){
-        validarKeyPress(/^[a-zA-ZÁÉÍÓÚñÑáéíóúüÜ0-9,.-\s\b]*$/, e);
-        let direccion = document.getElementById("direccion_proveedor");
-        direccion.value = space(direccion.value);
-    });
-    $("#direccion_proveedor").on("keyup", function(){
-        validarKeyUp(
-            /^[a-zA-ZÁÉÍÓÚñÑáéíóúüÜ0-9,.-\s\b]{2,100}$/,
-            $(this),
-            $("#sdireccion_proveedor"),
-            "*El formato permite letras y números*"
-        );
-    });
-
-    $("#telefono_1").on("keypress", function(e){
-        validarKeyPress(/^[0-9-]*$/, e);
-    });
-    $("#telefono_1").on("keyup", function(){
-        validarKeyUp(
-            /^\d{4}-\d{3}-\d{4}$/,
-            $(this),
-            $("#stelefono_1"),
-            "*Formato válido: 0200-000-0000*"
-        );
-    });
-    $("#telefono_1").on("input", function() {
-        let valor_t1 = $(this).val().replace(/\D/g, '');
-        if(valor_t1.length > 4 && valor_t1.length <= 7)
-            valor_t1 = valor_t1.slice(0,4) + '-' + valor_t1.slice(4);
-        else if(valor_t1.length > 7)
-            valor_t1 = valor_t1.slice(0,4) + '-' + valor_t1.slice(4,7) + '-' + valor_t1.slice(7,11);
-        $(this).val(valor_t1);
-    });
-
-    $("#telefono_2").on("keypress", function(e){
-        validarKeyPress(/^[0-9-]*$/, e);
-    });
-    $("#telefono_2").on("keyup", function(){
-        validarKeyUp(
-            /^\d{4}-\d{3}-\d{4}$/,
-            $(this),
-            $("#stelefono_2"),
-            "*Formato válido: 0400-000-0000*"
-        );
-    });
-    $("#telefono_2").on("input", function() {
-        let valor_t2 = $(this).val().replace(/\D/g, '');
-        if(valor_t2.length > 4 && valor_t2.length <= 7)
-            valor_t2 = valor_t2.slice(0,4) + '-' + valor_t2.slice(4);
-        else if(valor_t2.length > 7)
-            valor_t2 = valor_t2.slice(0,4) + '-' + valor_t2.slice(4,7) + '-' + valor_t2.slice(7,11);
-        $(this).val(valor_t2);
-    });
-
-    $("#observacion").on("keypress", function(e){
-        validarKeyPress(/^[a-zA-ZÁÉÍÓÚñÑáéíóúüÜ0-9,.-\s\b]*$/, e);
-        let observacion = document.getElementById("observacion");
-        observacion.value = space(observacion.value);
-    });
-    $("#observacion").on("keyup", function(){
-        validarKeyUp(
-            /^[a-zA-ZÁÉÍÓÚñÑáéíóúüÜ0-9,.-\s\b]{2,100}$/,
-            $(this),
-            $("#sobservacion"),
-            "*El formato permite letras y números*"
-        );
-    });
-
-function verificarPermisosEnTiempoRealProveedores() {
-    var datos = new FormData();
-    datos.append('accion', 'permisos_tiempo_real');
-    enviarAjax(datos, function(permisos) {
-        // Si no tiene permiso de consultar
-        if (!permisos.consultar) {
-            $('#tablaConsultas').hide();
-            $('.space-btn-incluir').hide();
-            if ($('#mensaje-permiso').length === 0) {
-                $('.contenedor-tabla').prepend('<div id="mensaje-permiso" style="color:red; text-align:center; margin:20px 0;">No tiene permiso para consultar los registros.</div>');
-            }
-            return;
-        } else {
-            $('#tablaConsultas').show();
-            $('.space-btn-incluir').show();
-            $('#mensaje-permiso').remove();
-        }
-
-        // Mostrar/ocultar botón de incluir
-        if (permisos.incluir) {
-            $('#btnIncluirProveedor').show();
-        } else {
-            $('#btnIncluirProveedor').hide();
-        }
-
-        // Mostrar/ocultar botones de modificar/eliminar
-        $('.btn-modificar').each(function() {
-            if (permisos.modificar) {
-                $(this).show();
-            } else {
-                $(this).hide();
-            }
-        });
-        $('.btn-eliminar').each(function() {
-            if (permisos.eliminar) {
-                $(this).show();
-            } else {
-                $(this).hide();
-            }
-        });
-
-        // Ocultar columna Acciones si ambos permisos son falsos
-        if (!permisos.modificar && !permisos.eliminar) {
-            $('#tablaConsultas th:first-child, #tablaConsultas td:first-child').hide();
-        } else {
-            $('#tablaConsultas th:first-child, #tablaConsultas td:first-child').show();
-        }
-    });
-}
-
-// Llama la función al cargar la página y luego cada 10 segundos
-$(document).ready(function() {
-    verificarPermisosEnTiempoRealProveedores();
-    setInterval(verificarPermisosEnTiempoRealProveedores, 10000); // 10 segundos
-});
-
-    function validarEnvioProveedor(){
-        // Nombre del proveedor
-        let nombre_p = $("#nombre_proveedor");
-        nombre_p.val(space(nombre_p.val()).trim());
-        const nombreProvVal = nombre_p.val();
-        if (nombreProvVal === "") {
-            $("#snombre_proveedor").text("*Este campo es obligatorio*");
-            mensajes('error','Verifique el nombre del proveedor','El campo está vacío.');
-            return false;
-        }
-        if (nombreProvVal.length < 2) {
-            $("#snombre_proveedor").text("*Mínimo 2 caracteres*");
-            mensajes('error','Verifique el nombre del proveedor','Debe tener mínimo 2 caracteres.');
-            return false;
-        }
-
-        // RIF del proveedor
-        let rif_p = $("#rif_proveedor");
-        const rifProvVal = rif_p.val().trim();
-        if (rifProvVal === "") {
-            $("#srif_proveedor").text("*Este campo es obligatorio*");
-            mensajes('error','Verifique el RIF del proveedor','El campo está vacío.');
-            return false;
-        }
-        if (!/^[VEJPG]-\d{8}-\d$/.test(rifProvVal)) {
-            $("#srif_proveedor").text("*Formato válido: (VEJPG)-12345678-9*");
-            mensajes('error','Verifique el RIF del proveedor','Formato inválido.');
-            return false;
-        }
-
-        // Nombre del representante
-        let nombre_r = $("#nombre_representante");
-        nombre_r.val(space(nombre_r.val()).trim());
-        const nombreRepVal = nombre_r.val();
-        if (nombreRepVal === "") {
-            $("#snombre_representante").text("*Este campo es obligatorio*");
-            mensajes('error','Verifique el nombre del representante','El campo está vacío.');
-            return false;
-        }
-        if (nombreRepVal.length < 2) {
-            $("#snombre_representante").text("*Mínimo 2 caracteres*");
-            mensajes('error','Verifique el nombre del representante','Debe tener mínimo 2 caracteres.');
-            return false;
-        }
-
-        // RIF del representante
-        let rif_r = $("#rif_representante");
-        const rifRepVal = rif_r.val().trim();
-        if (rifRepVal === "") {
-            $("#srif_representante").text("*Este campo es obligatorio*");
-            mensajes('error','Verifique el RIF del representante','El campo está vacío.');
-            return false;
-        }
-        if (!/^[VEJPG]-\d{8}-\d$/.test(rifRepVal)) {
-            $("#srif_representante").text("*Formato válido: (VEJPG)-12345678-9*");
-            mensajes('error','Verifique el RIF del representante','Formato inválido.');
-            return false;
-        }
-
-        // Correo
-        let correo = $("#correo_proveedor");
-        const correoVal = correo.val().trim();
-        if (correoVal === "") {
-            $("#scorreo_proveedor").text("*Este campo es obligatorio*");
-            mensajes('error','Verifique el correo electrónico','El campo está vacío.');
-            return false;
-        }
-        if (!/^[A-Za-z0-9._%+\-ÁÉÍÓÚáéíóúñÑ]+@(gmail\.com|outlook\.com|yahoo\.com|icloud\.com)$/.test(correoVal)) {
-            $("#scorreo_proveedor").text("*Debe terminar en @gmail.com, @outlook.com, @yahoo.com o @icloud.com*");
-            mensajes('error','Verifique el correo electrónico','Formato inválido.');
-            return false;
-        }
-
-        // Dirección
-        let direccion = $("#direccion_proveedor");
-        direccion.val(space(direccion.val()).trim());
-        const dirVal = direccion.val();
-        if (dirVal === "") {
-            $("#sdireccion_proveedor").text("*Este campo es obligatorio*");
-            mensajes('error','Verifique la dirección','El campo está vacío.');
-            return false;
-        }
-        if (dirVal.length < 2) {
-            $("#sdireccion_proveedor").text("*Mínimo 2 caracteres*");
-            mensajes('error','Verifique la dirección','Debe tener mínimo 2 caracteres.');
-            return false;
-        }
-
-        // Teléfono principal
-        let tel1 = $("#telefono_1");
-        const tel1Val = tel1.val().trim();
-        if (tel1Val === "") {
-            $("#stelefono_1").text("*Este campo es obligatorio*");
-            mensajes('error','Verifique el teléfono principal','El campo está vacío.');
-            return false;
-        }
-        if (!/^\d{4}-\d{3}-\d{4}$/.test(tel1Val)) {
-            $("#stelefono_1").text("*Formato válido: 0200-000-0000*");
-            mensajes('error','Verifique el teléfono principal','Formato inválido.');
-            return false;
-        }
-
-        // Teléfono secundario
-        let tel2 = $("#telefono_2");
-        const tel2Val = tel2.val().trim();
-        if (tel2Val === "") {
-            $("#stelefono_2").text("*Este campo es obligatorio*");
-            mensajes('error','Verifique el teléfono secundario','El campo está vacío.');
-            return false;
-        }
-        if (!/^\d{4}-\d{3}-\d{4}$/.test(tel2Val)) {
-            $("#stelefono_2").text("*Formato válido: 0400-000-0000*");
-            mensajes('error','Verifique el teléfono secundario','Formato inválido.');
-            return false;
-        }
-
-        // Observación
-        let observacion = $("#observacion");
-        observacion.val(space(observacion.val()).trim());
-        const obsVal = observacion.val();
-        if (obsVal === "") {
-            $("#sobservacion").text("*Este campo es obligatorio*");
-            mensajes('error','Verifique la observación','El campo está vacío.');
-            return false;
-        }
-        if (obsVal.length < 2) {
-            $("#sobservacion").text("*Mínimo 2 caracteres*");
-            mensajes('error','Verifique la observación','Debe tener mínimo 2 caracteres.');
-            return false;
-        }
-
-        return true;
-    }
-
-    function agregarFilaProveedor(proveedor) {
-        const tabla = $('#tablaConsultas').DataTable();
-        const nuevaFila = [
-            `<span class="campo-nombres">${proveedor.nombre_proveedor}</span>`,
-            `<span class="campo-tex-num">${proveedor.rif_proveedor}</span>`,
-            `<span class="campo-nombres">${proveedor.nombre_representante}</span>`,
-            `<span class="campo-tex-num">${proveedor.correo_proveedor}</span>`,
-            `<span class="campo-nombres">${proveedor.direccion_proveedor}</span>`,
-            `<span class="campo-numeros">${proveedor.telefono_1}</span>`,
-            `<span class="campo-estatus ${proveedor.estado === "habilitado" ? "habilitado" : "inhabilitado"}"
-                data-id="${proveedor.id_proveedor}" 
-                style="cursor: pointer;">
-                ${proveedor.estado}
-            </span>`,
-            `<ul>
-                <button class="btn-detalle" title="Detallar"
-                    data-id="${proveedor.id_proveedor}"
-                    data-nombre_proveedor="${proveedor.nombre_proveedor}"
-                    data-rif_proveedor="${proveedor.rif_proveedor}"
-                    data-nombre_representante="${proveedor.nombre_representante}"
-                    data-rif_representante="${proveedor.rif_representante || ''}"
-                    data-correo_proveedor="${proveedor.correo_proveedor}"
-                    data-direccion_proveedor="${proveedor.direccion_proveedor}"
-                    data-telefono_1="${proveedor.telefono_1}"
-                    data-telefono_2="${proveedor.telefono_2 || ''}"
-                    data-observacion="${proveedor.observacion || ''}">
-                    <img src="assets/img/eye.svg">
-                </button>
-                <button class="btn-modificar" id="btnModificarProveedor"
-                    data-id="${proveedor.id_proveedor}"
-                    data-nombre-proveedor="${proveedor.nombre_proveedor}"
-                    data-rif-proveedor="${proveedor.rif_proveedor}"
-                    data-nombre-representante="${proveedor.nombre_representante}"
-                    data-rif-representante="${proveedor.rif_representante || ''}"
-                    data-correo-proveedor="${proveedor.correo_proveedor}"
-                    data-direccion-proveedor="${proveedor.direccion_proveedor}"
-                    data-telefono-1="${proveedor.telefono_1}"
-                    data-telefono-2="${proveedor.telefono_2 || ''}"
-                    data-observacion="${proveedor.observacion || ''}">
-                    <img src="assets/img/pencil.svg">
-                </button>
-                <button class="btn-eliminar" data-id="${proveedor.id_proveedor}">
-                    <img src="assets/img/circle-x.svg">
-                </button>
-            </ul>`
-        ];
-        const rowNode = tabla.row.add(nuevaFila).draw(false).node();
-        $(rowNode).attr('data-id', proveedor.id_proveedor);
-    }
-
-    function resetProveedor() {
-        $("#nombre_proveedor").val('');
-        $("#rif_proveedor").val('');
-        $("#nombre_representante").val('');
-        $("#rif_representante").val('');
-        $("#correo_proveedor").val('');
-        $("#direccion_proveedor").val('');
-        $("#telefono_1").val('');
-        $("#telefono_2").val('');
-        $("#observacion").val('');
-        $("#snombre_proveedor").text('');
-        $("#srif_proveedor").text('');
-        $("#snombre_representante").text('');
-        $("#srif_representante").text('');
-        $("#scorreo_proveedor").text('');
-        $("#sdireccion_proveedor").text('');
-        $("#stelefono_1").text('');
-        $("#stelefono_2").text('');
-        $("#sobservacion").text('');
-    }
-
-    $(document).on('click', '#btnIncluirProveedor', function () {
-        $('#incluirproveedor')[0].reset();
-        $("#snombre_proveedor").text('');
-        $("#srif_proveedor").text('');
-        $("#snombre_representante").text('');
-        $("#srif_representante").text('');
-        $("#scorreo_proveedor").text('');
-        $("#sdireccion_proveedor").text('');
-        $("#stelefono_1").text('');
-        $("#stelefono_2").text('');
-        $("#sobservacion").text('');
-        $('#registrarProveedorModal').modal('show');
-    });
-
-    $('#incluirproveedor').on('submit', function(e) {
-        e.preventDefault();
-
-        if(validarEnvioProveedor()){
-            var datos = new FormData(this);
-            datos.append('accion', 'registrar');
-            enviarAjax(datos, function(respuesta){
-                if(respuesta.status === "success" || respuesta.resultado === "success"){
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'Éxito',
-                        text: respuesta.message || respuesta.msg || 'Proveedor registrado correctamente'
-                    });
-                    agregarFilaProveedor(respuesta.proveedor);
-                    resetProveedor();
-                } else {
-                    manejarErroresBackend(respuesta, false);
-                }
-            });
-        }
-    });
-
-    $(document).on('click', '#registrarProveedorModal .close', function() {
-        $('#registrarProveedorModal').modal('hide');
-    });
-
-    function enviarAjax(datos, callback) {
-        $.ajax({
-            url: '',
-            type: 'POST',
-            data: datos,
-            contentType: false,
-            processData: false,
-            cache: false,
-            success: function (respuesta) {
-                if (typeof respuesta === "string") {
-                    respuesta = JSON.parse(respuesta);
-                }
-                if(callback) callback(respuesta);
-            },
-            error: function () {
-                Swal.fire('Error', 'Error en la solicitud AJAX', 'error');
-            }
-        });
-    }
-
-    $("#modificar_nombre_proveedor").on("keypress", function (e) {
-        validarKeyPress(/^[a-zA-ZÁÉÍÓÚñÑáéíóúüÜ0-9\s]*$/, e);
-        let nombre_p = document.getElementById("modificar_nombre_proveedor");
-        nombre_p.value = space(nombre_p.value);
-    });
-    $("#modificar_nombre_proveedor").on("keyup", function () {
-        validarKeyUp(
-        /^[a-zA-ZÁÉÍÓÚñÑáéíóúüÜ0-9\s]{2,50}$/,
-        $(this),
-        $("#smnombre_proveedor"),
-        "*Solo letras, de 2 a 50 caracteres*"
-        );
-    });
-
-    $("#modificar_rif_proveedor").on("keypress", function(e){
-        validarKeyPress(/^[vejpg0-9-\b]*$/i, e);
-    });
-    $("#modificar_rif_proveedor").on("keyup", function(){
-        validarKeyUp(
-            /^[VEJPG]-\d{8}-\d$/,
-            $(this),
-            $("#smrif_proveedor"),
-            "*Formato válido: J-12345678-9*"
-        );
-    });
-    $("#modificar_rif_proveedor").on("input", function() {
-        let valor_rp = $(this).val().toUpperCase().replace(/[^A-Z0-9]/g, '');
-
-        let resultado_rp = '';
-        if (valor_rp.length > 0) {
-            let letra_rp = valor_rp.charAt(0);
-            if ('VEJPG'.includes(letra_rp)) {
-                resultado_rp = letra_rp;
-            } else {
-                resultado_rp = '';
-            }
-
-            let numeros_rp = valor_rp.substring(1).replace(/\D/g, '');
-
-            if (numeros_rp.length > 0) {
-                resultado_rp += '-' + numeros_rp.substring(0, 8);
-                if (numeros_rp.length > 8) {
-                    resultado_rp += '-' + numeros_rp.substring(8, 9);
-                }
-            }
-        }
-        $(this).val(resultado_rp);
-    });
-
-    $("#modificar_nombre_representante").on("keypress", function (e) {
-        validarKeyPress(/^[a-zA-ZÁÉÍÓÚñÑáéíóúüÜ\s]*$/, e);
-        let nombre_r = document.getElementById("modificar_nombre_representante");
-        nombre_r.value = space(nombre_r.value);
-    });
-    $("#modificar_nombre_representante").on("keyup", function () {
-        validarKeyUp(
-        /^[a-zA-ZÁÉÍÓÚñÑáéíóúüÜ\s]{2,50}$/,
-        $(this),
-        $("#smnombre_representante"),
-        "*Solo letras, de 2 a 50 caracteres*"
-        );
-    });
-
-    $("#modificar_rif_representante").on("keypress", function(e){
-        validarKeyPress(/^[VEJPG0-9-\b]*$/i, e);
-    });
-    $("#modificar_rif_representante").on("keyup", function(){
-        validarKeyUp(
-            /^[VEJPG]-\d{8}-\d$/,
-            $(this),
-            $("#smrif_representante"),
-            "*Formato válido: J-12345678-9*"
-        );
-    });
-    $("#modificar_rif_representante").on("input", function() {
-        let valor_rr = $(this).val().toUpperCase().replace(/[^A-Z0-9]/g, '');
-
-        let resultado_rr = '';
-        if (valor_rr.length > 0) {
-            let letra_rr = valor_rr.charAt(0);
-            if ('VEJPG'.includes(letra_rr)) {
-                resultado_rr = letra_rr;
-            } else {
-                resultado_rr = '';
-            }
-
-            let numeros_rr = valor_rr.substring(1).replace(/\D/g, '');
-
-            if (numeros_rr.length > 0) {
-                resultado_rr += '-' + numeros_rr.substring(0, 8);
-                if (numeros_rr.length > 8) {
-                    resultado_rr += '-' + numeros_rr.substring(8, 9);
-                }
-            }
-        }
-        $(this).val(resultado_rr);
-    });
-
-    $("#modificar_correo_proveedor").on("keypress", function (e) {
-        validarKeyPress(/^[a-zA-ZñÑ_0-9@,.\b]*$/, e);
-    });
-    $("#modificar_correo_proveedor").on("keyup", function(){
-        validarKeyUp(
-            /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-            $(this),
-            $("#scorreo_proveedor"),
-            "*Formato válido: ejemplo@gmail.com*"
-        );
-    });
-
-    $("#modificar_direccion_proveedor").on("keypress", function(e){
-        validarKeyPress(/^[a-zA-ZÁÉÍÓÚñÑáéíóúüÜ0-9,.-\s\b]*$/, e);
-        let direccion = document.getElementById("modificar_direccion_proveedor");
-        direccion.value = space(direccion.value);
-    });
-    $("#modificar_direccion_proveedor").on("keyup", function(){
-        validarKeyUp(
-            /^[a-zA-ZÁÉÍÓÚñÑáéíóúüÜ0-9,.-\s\b]{2,100}$/,
-            $(this),
-            $("#smdireccion_proveedor"),
-            "*El formato permite letras y números*"
-        );
-    });
-
-    $("#modificar_telefono_1").on("keypress", function(e){
-        validarKeyPress(/^[0-9-]*$/, e);
-    });
-    $("#modificar_telefono_1").on("keyup", function(){
-        validarKeyUp(
-            /^\d{4}-\d{3}-\d{4}$/,
-            $(this),
-            $("#smtelefono_1"),
-            "*Formato válido: 0400-000-0000*"
-        );
-    });
-    $("#modificar_telefono_1").on("input", function() {
-        let valor_t1 = $(this).val().replace(/\D/g, '');
-        if(valor_t1.length > 4 && valor_t1.length <= 7)
-            valor_t1 = valor_t1.slice(0,4) + '-' + valor_t1.slice(4);
-        else if(valor_t1.length > 7)
-            valor_t1 = valor_t1.slice(0,4) + '-' + valor_t1.slice(4,7) + '-' + valor_t1.slice(7,11);
-        $(this).val(valor_t1);
-    });
-
-    $("#modificar_telefono_2").on("keypress", function(e){
-        validarKeyPress(/^[0-9-]*$/, e);
-    });
-    $("#modificar_telefono_2").on("keyup", function(){
-        validarKeyUp(
-            /^\d{4}-\d{3}-\d{4}$/,
-            $(this),
-            $("#smtelefono_2"),
-            "*Formato válido: 0400-000-0000*"
-        );
-    });
-    $("#modificar_telefono_2").on("input", function() {
-        let valor_t2 = $(this).val().replace(/\D/g, '');
-        if(valor_t2.length > 4 && valor_t2.length <= 7)
-            valor_t2 = valor_t2.slice(0,4) + '-' + valor_t2.slice(4);
-        else if(valor_t2.length > 7)
-            valor_t2 = valor_t2.slice(0,4) + '-' + valor_t2.slice(4,7) + '-' + valor_t2.slice(7,11);
-        $(this).val(valor_t2);
-    });
-
-    $("#modificar_observacion").on("keypress", function(e){
-        validarKeyPress(/^[a-zA-ZÁÉÍÓÚñÑáéíóúüÜ0-9,-\s\b]*$/, e);
-        let observacion = document.getElementById("modificar_observacion");
-        observacion.value = space(observacion.value);
-    });
-    $("#modificar_observacion").on("keyup", function(){
-        validarKeyUp(
-            /^[a-zA-ZÁÉÍÓÚñÑáéíóúüÜ0-9,-\s\b]{2,100}$/,
-            $(this),
-            $("#smobservacion"),
-            "*El formato permite letras y números*"
-        );
-    });
-
-    function validarProveedor(datos) {
-        let errores = [];
-        if (!/^[a-zA-ZÁÉÍÓÚñÑáéíóúüÜ0-9\s]{2,50}$/.test(datos.nombre_proveedor)) {
-            errores.push("El nombre debe tener letras y/o números.");
-        }
-        if (!/^[VEJPG]-\d{8}-\d$/.test(datos.rif_proveedor)) {
-            errores.push("Formato válido: (VEJPG)-12345678-9.");
-        }
-        if (!/^[a-zA-ZÁÉÍÓÚñÑáéíóúüÜ\s]{2,50}$/.test(datos.nombre_representante)) {
-            errores.push("El nombre debe tener solo letras.");
-        }
-        if (!/^[VEJPG]-\d{8}-\d$/.test(datos.rif_representante)) {
-            errores.push("Formato válido: (VEJPG)-12345678-9.");
-        }
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(datos.correo_proveedor)) {
-            errores.push("Formato válido: ejemplo@gmail.com.");
-        }
-        if (!/^[a-zA-ZÁÉÍÓÚñÑáéíóúüÜ0-9,-\s\b]{2,100}$/.test(datos.direccion_proveedor)) {
-            errores.push("La dirección debe tener letras y/o números.");
-        }
-        if (!/^\d{4}-\d{3}-\d{4}$/.test(datos.telefono_1)) {
-            errores.push("Formato válido: 0200-000-0000.");
-        }
-        if (!/^\d{4}-\d{3}-\d{4}$/.test(datos.telefono_2)) {
-            errores.push("Formato válido: 0400-000-0000.");
-        }
-        if (!/^[a-zA-ZÁÉÍÓÚñÑáéíóúüÜ0-9,-\s\b]{2,100}$/.test(datos.observacion)) {
-            errores.push("La observación debe tener letras y/o números.");
-        }
-        return errores;
-    }
-
-    $(document).on('click', '#btnModificarProveedor', function () {
-        $('#modificar_id_proveedor').val($(this).data('id'));
-        $('#modificar_nombre_proveedor').val($(this).data('nombre-proveedor'));
-        $('#modificar_rif_proveedor').val($(this).data('rif-proveedor'));
-        $('#modificar_nombre_representante').val($(this).data('nombre-representante'));
-        $('#modificar_rif_representante').val($(this).data('rif-representante'));
-        $('#modificar_correo_proveedor').val($(this).data('correo-proveedor'));
-        $('#modificar_direccion_proveedor').val($(this).data('direccion-proveedor'));
-        $('#modificar_telefono_1').val($(this).data('telefono-1'));
-        $('#modificar_telefono_2').val($(this).data('telefono-2'));
-        $('#modificar_observacion').val($(this).data('observacion'));
-        
-        $('#smnombre_proveedor').text('');
-        $('#smrif_proveedor').text('');
-        $('#smnombre_representante').text('');
-        $('#smrif_representante').text('');
-        $('#smcorreo_proveedor').text('');
-        $('#smdireccion_proveedor').text('');
-        $('#smtelefono_1').text('');
-        $('#smtelefono_2').text('');
-        $('#smobservacion').text('');
-        $('#modificarProveedorModal').modal('show');
-    });
-
-    $('#FormModificarProveedor').on('submit', function(e) {
-        e.preventDefault();
-
-        const datos = {
-            nombre_proveedor: $('#modificar_nombre_proveedor').val(),
-            rif_proveedor: $('#modificar_rif_proveedor').val(),
-            nombre_representante: $('#modificar_nombre_representante').val(),
-            rif_representante: $('#modificar_rif_representante').val(),
-            correo_proveedor: $('#modificar_correo_proveedor').val(),
-            direccion_proveedor: $('#modificar_direccion_proveedor').val(),
-            telefono_1: $('#modificar_telefono_1').val(),
-            telefono_2: $('#modificar_telefono_2').val(),
-            observacion: $('#modificar_observacion').val()
+        return {
+            ingresar: config.dataset.ingresar === 'true',
+            consultar: config.dataset.consultar === 'true',
+            incluir: config.dataset.incluir === 'true',
+            modificar: config.dataset.modificar === 'true',
+            eliminar: config.dataset.eliminar === 'true'
         };
+    }
 
-        const errores = validarProveedor(datos);
+    function normalizePermissions(permissions) {
+        const source = permissions && typeof permissions === 'object' ? permissions : {};
+        function isAllowed(value) {
+            return value === true || value === 1 || value === '1' || value === 'true';
+        }
+        return {
+            ingresar: isAllowed(source.ingresar),
+            consultar: isAllowed(source.consultar),
+            incluir: isAllowed(source.incluir),
+            modificar: isAllowed(source.modificar),
+            eliminar: isAllowed(source.eliminar)
+        };
+    }
 
-        if (errores.length > 0) {
-            Swal.fire({
+    function getDataTable() {
+        const $ = window.jQuery;
+        if (!$ || !$.fn || !$.fn.DataTable || !$.fn.DataTable.isDataTable(tableElement)) {
+            return null;
+        }
+        return $(tableElement).DataTable();
+    }
+
+    function getProviderRows() {
+        const dataTable = getDataTable();
+        return dataTable
+            ? dataTable.rows().nodes().toArray()
+            : Array.from(tableElement.tBodies[0].querySelectorAll('tr[data-id]'));
+    }
+
+    function showModal(id) {
+        const modal = byId(id);
+        if (!modal) return;
+        modal.style.display = 'block';
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('modal-open');
+    }
+
+    function closeModal(id) {
+        const modal = byId(id);
+        if (modal) {
+            modal.style.display = 'none';
+            modal.setAttribute('aria-hidden', 'true');
+        }
+        if (!modalIds.some(function (modalId) {
+            const element = byId(modalId);
+            return element && element.style.display === 'block';
+        })) {
+            document.body.classList.remove('modal-open');
+        }
+    }
+
+    function escapeHtml(value) {
+        return String(value == null ? '' : value).replace(/[&<>"']/g, function (character) {
+            return {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[character];
+        });
+    }
+
+    function displayValue(value) {
+        const text = value == null ? '' : String(value).trim();
+        return text ? escapeHtml(text) : '-';
+    }
+
+    function normalizeStatus(status) {
+        return String(status || '').trim().toLowerCase() === 'habilitado'
+            ? 'habilitado'
+            : 'inhabilitado';
+    }
+
+    function formatStatus(status) {
+        return normalizeStatus(status) === 'habilitado' ? 'Habilitado' : 'Inhabilitado';
+    }
+
+    function getActionButtons() {
+        const actions = [];
+        if (providerPermissions.consultar) {
+            actions.push(
+                '<button type="button" class="btn-action btn-detallar" data-provider-action="details" title="Detallar Proveedor" aria-label="Detallar Proveedor"><img src="assets/img/eye.svg" alt=""></button>'
+            );
+        }
+        if (providerPermissions.modificar) {
+            actions.push(
+                '<button type="button" class="btn-action btn-modificar" data-provider-action="edit" title="Modificar Proveedor" aria-label="Modificar Proveedor"><img src="assets/img/pencil.svg" alt=""></button>'
+            );
+        }
+        if (providerPermissions.eliminar) {
+            actions.push(
+                '<button type="button" class="btn-action btn-eliminar" data-provider-action="delete" title="Eliminar Proveedor" aria-label="Eliminar Proveedor"><img src="assets/img/circle-x.svg" alt=""></button>'
+            );
+        }
+        return '<div class="action-buttons">' + actions.join('') + '</div>';
+    }
+
+    function getProviderCells(provider) {
+        const status = normalizeStatus(provider.estado);
+        const statusAction = providerPermissions.modificar
+            ? ' data-provider-action="status" title="Cambiar estatus" role="button" tabindex="0"'
+            : ' data-provider-action="status"';
+        return [
+            '<span class="campo-texto">' + displayValue(provider.nombre_proveedor) + '</span>',
+            '<span class="campo-texto">' + displayValue(provider.rif_proveedor) + '</span>',
+            '<span class="campo-texto">' + displayValue(provider.nombre_representante) + '</span>',
+            '<span class="campo-texto">' + displayValue(provider.correo_proveedor) + '</span>',
+            '<span class="campo-texto">' + displayValue(provider.direccion_proveedor) + '</span>',
+            '<span class="campo-texto">' + displayValue(provider.telefono_1) + '</span>',
+            '<span class="status ' + (status === 'habilitado' ? 'active' : 'inactive') + '"' +
+                statusAction + '>' + formatStatus(status) + '</span>',
+            getActionButtons()
+        ];
+    }
+
+    function updateSummaryCards() {
+        let active = 0;
+        let inactive = 0;
+        getProviderRows().forEach(function (row) {
+            const status = row.querySelector('.status');
+            if (!status) return;
+            if (normalizeStatus(status.textContent) === 'habilitado') active += 1;
+            else inactive += 1;
+        });
+
+        const total = active + inactive;
+        const activePercentage = total ? Math.round((active / total) * 100) : 0;
+        const inactivePercentage = total ? Math.round((inactive / total) * 100) : 0;
+
+        if (byId('totalProvidersCount')) byId('totalProvidersCount').textContent = String(total);
+        if (byId('activeProvidersCount')) byId('activeProvidersCount').textContent = String(active);
+        if (byId('inactiveProvidersCount')) byId('inactiveProvidersCount').textContent = String(inactive);
+        if (byId('activeProvidersPercentage')) {
+            byId('activeProvidersPercentage').textContent = activePercentage + '%';
+        }
+        if (byId('inactiveProvidersPercentage')) {
+            byId('inactiveProvidersPercentage').textContent = inactivePercentage + '%';
+        }
+        if (byId('activeProvidersCircle')) {
+            byId('activeProvidersCircle').setAttribute('stroke-dasharray', activePercentage + ', 100');
+        }
+        if (byId('inactiveProvidersCircle')) {
+            byId('inactiveProvidersCircle').setAttribute('stroke-dasharray', inactivePercentage + ', 100');
+        }
+    }
+
+    function applyProviderFilters() {
+        const dataTable = getDataTable();
+        if (!dataTable) return;
+        const value = byId('filtro-estatus').value;
+        const pattern = value ? '^\\s*' + value + '\\s*$' : '';
+        dataTable.column(6).search(pattern, Boolean(value), false, true).draw();
+    }
+
+    function renderProviderPermissions() {
+        const section = byId('providerTableSection');
+        const summaryCards = byId('providerSummaryCards');
+        const filters = section && section.querySelector('.filters-section');
+        const tableWrapper = tableElement.closest('.dataTables_wrapper, .dt-container');
+        const permissionMessage = byId('providerPermissionMessage');
+        const includeButton = byId('btn-incluir-proveedor');
+
+        if (summaryCards) summaryCards.hidden = !providerPermissions.consultar;
+        if (filters) filters.hidden = !providerPermissions.consultar;
+        if (tableWrapper) tableWrapper.hidden = !providerPermissions.consultar;
+        tableElement.hidden = !providerPermissions.consultar;
+        if (permissionMessage) permissionMessage.hidden = providerPermissions.consultar;
+        if (includeButton) includeButton.hidden = !providerPermissions.incluir;
+
+        tableElement.querySelectorAll('[data-provider-action="details"]').forEach(function (element) {
+            element.hidden = !providerPermissions.consultar;
+        });
+        tableElement.querySelectorAll('[data-provider-action="edit"]').forEach(function (element) {
+            element.hidden = !providerPermissions.modificar;
+        });
+        tableElement.querySelectorAll('.status[data-provider-action="status"]').forEach(function (element) {
+            if (providerPermissions.modificar) {
+                element.setAttribute('role', 'button');
+                element.setAttribute('tabindex', '0');
+                element.title = 'Cambiar estatus';
+            } else {
+                element.removeAttribute('role');
+                element.removeAttribute('tabindex');
+                element.removeAttribute('title');
+            }
+        });
+        tableElement.querySelectorAll('[data-provider-action="delete"]').forEach(function (element) {
+            element.hidden = !providerPermissions.eliminar;
+        });
+    }
+
+    function clearProviderRecords() {
+        const dataTable = getDataTable();
+        if (dataTable) dataTable.clear().draw();
+        else tableElement.tBodies[0].replaceChildren();
+        updateSummaryCards();
+    }
+
+    function findProviderRow(providerId) {
+        const expectedId = String(Number(providerId));
+        return getProviderRows().find(function (row) {
+            return row.dataset.id === expectedId;
+        }) || null;
+    }
+
+    function saveProviderRow(provider) {
+        const providerId = Number(provider && provider.id_proveedor);
+        if (!providerId) {
+            throw new Error('El servidor no devolvió los datos necesarios para actualizar la lista.');
+        }
+
+        const dataTable = getDataTable();
+        const selector = 'tr[data-id="' + providerId + '"]';
+        const cells = getProviderCells(provider);
+        if (dataTable) {
+            const existing = dataTable.row(selector);
+            if (existing.length) {
+                existing.data(cells).draw(false);
+                existing.node().setAttribute('data-id', String(providerId));
+            } else {
+                const row = dataTable.row.add(cells).draw(false).node();
+                row.setAttribute('data-id', String(providerId));
+            }
+        } else {
+            let row = tableElement.querySelector(selector);
+            if (!row) {
+                row = tableElement.tBodies[0].insertRow();
+                row.dataset.id = String(providerId);
+            }
+            row.innerHTML = cells.map(function (cell) {
+                return '<td>' + cell + '</td>';
+            }).join('');
+        }
+        updateSummaryCards();
+        applyProviderFilters();
+        renderProviderPermissions();
+    }
+
+    function updateProviderStatus(providerId, status) {
+        const row = findProviderRow(providerId);
+        const badge = row && row.querySelector('.status');
+        if (!badge) {
+            throw new Error('No se encontró el proveedor para actualizar su estatus.');
+        }
+        const normalizedStatus = normalizeStatus(status);
+        badge.textContent = formatStatus(normalizedStatus);
+        badge.classList.toggle('active', normalizedStatus === 'habilitado');
+        badge.classList.toggle('inactive', normalizedStatus !== 'habilitado');
+        const dataTable = getDataTable();
+        if (dataTable) dataTable.row(row).invalidate('dom').draw(false);
+        updateSummaryCards();
+        applyProviderFilters();
+    }
+
+    function removeProviderRow(providerId) {
+        const row = findProviderRow(providerId);
+        if (!row) {
+            throw new Error('No se encontró el proveedor para quitarlo de la lista.');
+        }
+        const dataTable = getDataTable();
+        if (dataTable) dataTable.row(row).remove().draw(false);
+        else row.remove();
+        updateSummaryCards();
+    }
+
+    async function postProviderAction(action, values) {
+        const formData = new FormData();
+        formData.append('accion', action);
+        Object.entries(values || {}).forEach(function (entry) {
+            formData.append(entry[0], entry[1] == null ? '' : String(entry[1]));
+        });
+
+        const response = await fetch(window.location.href.split('#')[0], {
+            method: 'POST',
+            body: formData,
+            credentials: 'same-origin',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        });
+        let result;
+        try {
+            result = await response.json();
+        } catch (error) {
+            throw new Error('El servidor respondió con un formato inesperado. Intente nuevamente.');
+        }
+        if (!response.ok || !result || result.status === 'error') {
+            if (result && result.field_errors) showServerFieldErrors(result.field_errors);
+            const serverErrors = result && (result.field_errors || result.errors);
+            const errorText = serverErrors && typeof serverErrors === 'object'
+                ? Object.values(serverErrors).join('\n')
+                : '';
+            throw new Error(errorText || (result && result.message) || 'La operación no pudo completarse.');
+        }
+        return result;
+    }
+
+    function clearValidation() {
+        form.querySelectorAll('.span-value').forEach(function (span) {
+            span.textContent = '';
+        });
+        form.querySelectorAll('.is-valid, .is-invalid').forEach(function (field) {
+            field.classList.remove('is-valid', 'is-invalid');
+            field.removeAttribute('aria-invalid');
+        });
+    }
+
+    function setFieldState(field, message) {
+        const span = byId('s' + field.id);
+        const isValid = !message;
+        field.classList.toggle('is-valid', isValid);
+        field.classList.toggle('is-invalid', !isValid);
+        field.setAttribute('aria-invalid', String(!isValid));
+        if (span) span.textContent = message || '';
+        return isValid;
+    }
+
+    function validateField(field) {
+        const value = field.value.trim();
+        let message = '';
+        if (!value && requiredFields.has(field.name)) {
+            message = '*Este campo es obligatorio.*';
+        } else if (value && fieldRules[field.name] && !fieldRules[field.name].pattern.test(value)) {
+            message = fieldRules[field.name].message;
+        } else if (field.name === 'direccion_proveedor' && value.length > 500) {
+            message = 'La dirección no puede exceder 500 caracteres.';
+        } else if (field.name === 'observacion' && value.length > 1000) {
+            message = 'La observación no puede exceder 1000 caracteres.';
+        }
+        return setFieldState(field, message);
+    }
+
+    function validateForm() {
+        let firstInvalidField = null;
+        form.querySelectorAll('input[name], textarea[name]').forEach(function (field) {
+            if (field.name === 'id_proveedor') return;
+            if (!validateField(field) && !firstInvalidField) firstInvalidField = field;
+        });
+        return { valid: !firstInvalidField, firstInvalidField: firstInvalidField };
+    }
+
+    function showServerFieldErrors(errors) {
+        Object.entries(errors).forEach(function (entry) {
+            const field = form.elements.namedItem(entry[0]);
+            if (!(field instanceof HTMLElement) || !field.id) return;
+            const message = Array.isArray(entry[1]) ? entry[1].join(' ') : String(entry[1]);
+            setFieldState(field, message);
+        });
+    }
+
+    function showError(title, error) {
+        return window.Swal.fire({
+            icon: 'error',
+            title: title,
+            text: error && error.message ? error.message : 'Intente nuevamente.',
+            confirmButtonText: 'Entendido'
+        });
+    }
+
+    function getProviderName(row) {
+        return row && row.cells[0] ? row.cells[0].textContent.trim() : '';
+    }
+
+    function setHelpContext(context) {
+        const helpButton = document.querySelector('#providerModal [data-contexto]');
+        if (helpButton) {
+            helpButton.dataset.contexto = context;
+            helpButton.title = context === 'modificar'
+                ? 'Ayuda para Modificar Proveedor'
+                : 'Ayuda para Incluir Proveedor';
+        }
+    }
+
+    function resetProviderForm() {
+        form.reset();
+        byId('providerId').value = '';
+        clearValidation();
+        const title = byId('providerModalTitle');
+        const subtitle = byId('providerModalSubtitle');
+        const saveButton = byId('btn-save-provider');
+        if (title) title.textContent = 'Incluir Proveedor';
+        if (subtitle) subtitle.textContent = 'Complete los datos del proveedor.';
+        if (saveButton) saveButton.innerHTML = '<i class="fas fa-check"></i> Incluir';
+        setHelpContext('registrar');
+    }
+
+    function setProviderForm(provider) {
+        byId('providerId').value = provider.id_proveedor || '';
+        [
+            'nombre_proveedor',
+            'rif_proveedor',
+            'nombre_representante',
+            'rif_representante',
+            'correo_proveedor',
+            'telefono_1',
+            'telefono_2',
+            'direccion_proveedor',
+            'observacion'
+        ].forEach(function (fieldName) {
+            const field = form.elements.namedItem(fieldName);
+            if (field) field.value = provider[fieldName] || '';
+        });
+        clearValidation();
+    }
+
+    function isEditing() {
+        return Boolean(byId('providerId').value);
+    }
+
+    async function fetchProvider(providerId) {
+        const result = await postProviderAction('obtener_proveedor', { id_proveedor: providerId });
+        if (!result.proveedor || !result.proveedor.id_proveedor) {
+            throw new Error('No se encontró el proveedor solicitado.');
+        }
+        return result.proveedor;
+    }
+
+    async function openProviderModal(editing, providerId) {
+        if (editing && !providerPermissions.modificar) return;
+        if (!editing && !providerPermissions.incluir) return;
+
+        resetProviderForm();
+        if (editing) {
+            try {
+                const provider = await fetchProvider(providerId);
+                setProviderForm(provider);
+                byId('providerModalTitle').textContent = 'Modificar Proveedor';
+                byId('providerModalSubtitle').textContent = 'Actualice los datos del proveedor seleccionado.';
+                byId('btn-save-provider').innerHTML = '<i class="fas fa-check"></i> Modificar';
+                setHelpContext('modificar');
+            } catch (error) {
+                await showError('No se pudo consultar el proveedor', error);
+                return;
+            }
+        }
+        showModal('providerModal');
+        const firstField = byId('nombre_proveedor');
+        if (firstField) firstField.focus();
+    }
+
+    async function viewProvider(providerId) {
+        if (!providerPermissions.consultar) return;
+        try {
+            const provider = await fetchProvider(providerId);
+            const details = {
+                detailProviderName: provider.nombre_proveedor,
+                detailProviderRif: provider.rif_proveedor,
+                detailProviderRepresentative: provider.nombre_representante,
+                detailProviderRepRif: provider.rif_representante,
+                detailProviderEmail: provider.correo_proveedor,
+                detailProviderPhone1: provider.telefono_1,
+                detailProviderPhone2: provider.telefono_2,
+                detailProviderAddress: provider.direccion_proveedor,
+                detailProviderObservation: provider.observacion,
+                detailProviderStatus: formatStatus(provider.estado)
+            };
+            Object.entries(details).forEach(function (entry) {
+                const element = byId(entry[0]);
+                if (element) element.textContent = entry[1] || '-';
+            });
+            showModal('providerDetailsModal');
+        } catch (error) {
+            await showError('No se pudo consultar el proveedor', error);
+        }
+    }
+
+    async function saveProvider(event) {
+        if (event) event.preventDefault();
+        const editing = isEditing();
+        if ((editing && !providerPermissions.modificar) ||
+            (!editing && !providerPermissions.incluir)) return;
+
+        const validation = validateForm();
+        if (!validation.valid) {
+            validation.firstInvalidField.focus();
+            await window.Swal.fire({
                 icon: 'error',
-                title: 'Error de validación',
-                html: errores.join('<br>')
+                title: 'Revisa los datos del proveedor',
+                text: 'Corrige los campos señalados antes de continuar.',
+                confirmButtonText: 'Entendido'
             });
             return;
         }
 
-        var formData = new FormData(this);
-        formData.append('accion', 'modificar');
-        $.ajax({
-            url: '',
-            type: 'POST',
-            data: formData,
-            processData: false,
-            contentType: false,
-            dataType: 'json',
-            success: function(response) {
-                if (response.status === 'success') {
-                    $('#modificarProveedorModal').modal('hide');
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'Modificado',
-                        text: 'El proveedor se ha modificado correctamente'
-                    });
-
-                    const tabla = $("#tablaConsultas").DataTable();
-                    const id = $("#modificar_id_proveedor").val();
-                    const fila = tabla.row(`tr[data-id="${id}"]`);
-                    const proveedor = response.proveedor;
-
-                    if (fila.length) {
-                        fila.data([
-                            `<span class="campo-nombres">${proveedor.nombre_proveedor}</span>`,
-                            `<span class="campo-tex-num">${proveedor.rif_proveedor}</span>`,
-                            `<span class="campo-nombres">${proveedor.nombre_representante}</span>`,
-                            `<span class="campo-tex-num">${proveedor.correo_proveedor}</span>`,
-                            `<span class="campo-nombres">${proveedor.direccion_proveedor}</span>`,
-                            `<span class="campo-numeros">${proveedor.telefono_1}</span>`,
-                            `<span class="campo-estatus ${proveedor.estado === "habilitado" ? "habilitado" : "inhabilitado"}"
-                                data-id="${proveedor.id_proveedor}" 
-                                style="cursor: pointer;">
-                                ${proveedor.estado}
-                            </span>`,
-                            `<ul>
-                                <button class="btn-detalle" title="Detallar"
-                                    data-id="${proveedor.id_proveedor}"
-                                    data-nombre_proveedor="${proveedor.nombre_proveedor}"
-                                    data-rif_proveedor="${proveedor.rif_proveedor}"
-                                    data-nombre_representante="${proveedor.nombre_representante}"
-                                    data-rif_representante="${proveedor.rif_representante || ''}"
-                                    data-correo_proveedor="${proveedor.correo_proveedor}"
-                                    data-direccion_proveedor="${proveedor.direccion_proveedor}"
-                                    data-telefono_1="${proveedor.telefono_1}"
-                                    data-telefono_2="${proveedor.telefono_2 || ''}"
-                                    data-observacion="${proveedor.observacion || ''}">
-                                    <img src="assets/img/eye.svg">
-                                </button>
-                                <button class="btn-modificar"
-                                    id="btnModificarProveedor"
-                                    data-id="${proveedor.id_proveedor}"
-                                    data-nombre-proveedor="${proveedor.nombre_proveedor}"
-                                    data-rif-proveedor="${proveedor.rif_proveedor}"
-                                    data-nombre-representante="${proveedor.nombre_representante}"
-                                    data-rif-representante="${proveedor.rif_representante || ''}"
-                                    data-correo-proveedor="${proveedor.correo_proveedor}"
-                                    data-direccion-proveedor="${proveedor.direccion_proveedor}"
-                                    data-telefono-1="${proveedor.telefono_1}"
-                                    data-telefono-2="${proveedor.telefono_2 || ''}"
-                                    data-observacion="${proveedor.observacion || ''}">
-                                    <img src="assets/img/pencil.svg">
-                                </button>
-                                <button class="btn-eliminar"
-                                    data-id="${proveedor.id_proveedor}">
-                                    <img src="assets/img/circle-x.svg">
-                                </button>
-                            </ul>`
-                        ]).draw(false);
-
-                        const filaNode = fila.node();
-                        $(filaNode).attr('data-id', proveedor.id_proveedor);
-                        const botonModificar = $(filaNode).find(".btn-modificar");
-                        botonModificar.data('nombre_proveedor', proveedor.nombre_proveedor);
-                        botonModificar.data('rif_proveedor', proveedor.rif_proveedor);
-                        botonModificar.data('nombre_representante', proveedor.nombre_representante);
-                        botonModificar.data('rif_representante', proveedor.rif_representante);
-                        botonModificar.data('correo_proveedor', proveedor.correo_proveedor);
-                        botonModificar.data('direccion_proveedor', proveedor.direccion_proveedor);
-                        botonModificar.data('telefono_1', proveedor.telefono_1);
-                        botonModificar.data('telefono_2', proveedor.telefono_2);
-                        botonModificar.data('observacion', proveedor.observacion);
-                    }
-                } else {
-                    manejarErroresBackend(response, true);
-                }
-            },
-            error: function(jqXHR, textStatus, errorThrown) {
-                console.error('Error al modificar el porveedor:', textStatus, errorThrown);
-                muestraMensaje('Error al modificar el proveedor.');
+        const button = byId('btn-save-provider');
+        if (button) button.disabled = true;
+        try {
+            const formData = new FormData(form);
+            formData.set('accion', editing ? 'modificar' : 'registrar');
+            const response = await fetch(window.location.href.split('#')[0], {
+                method: 'POST',
+                body: formData,
+                credentials: 'same-origin',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            let result;
+            try {
+                result = await response.json();
+            } catch (error) {
+                throw new Error('El servidor respondió con un formato inesperado. Intente nuevamente.');
             }
-        });
-    });
-
-    $(document).on('click', '#modificarProveedorModal .close', function() {
-        $('#modificarProveedorModal').modal('hide');
-    });
-
-    $(document).on('click', '.btn-eliminar', function (e) {
-        e.preventDefault();
-        const btnEliminar = this;
-        Swal.fire({
-            title: '¿Está seguro?',
-            text: "¡No podrás revertir esto!",
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#3085d6',
-            cancelButtonColor: '#d33',
-            confirmButtonText: 'Sí, eliminarla!'
-        }).then((result) => {
-            if (result.isConfirmed) {
-                var id_proveedor = $(btnEliminar).data('id');
-                var datos = new FormData();
-                datos.append('accion', 'eliminar');
-                datos.append('id_proveedor', id_proveedor);
-                enviarAjax(datos, function(respuesta){
-                    const status = (respuesta && respuesta.status) ? String(respuesta.status).toLowerCase() : '';
-                    const ok = status === 'success' || status === 'ok' || respuesta.resultado === 'success' || respuesta.success === true;
-                    if (ok) {
-                        Swal.fire(
-                            'Eliminada!',
-                            'El proveedor ha sido eliminada.',
-                            'success'
-                        );
-                        const tabla = $('#tablaConsultas').DataTable();
-                        const $tr = $(btnEliminar).closest('tr');
-                        if ($tr.length) {
-                            const $parent = $tr.hasClass('child') ? $tr.prev('tr') : $tr;
-                            tabla.row($parent).remove().draw(false);
-                            eliminarFilaProveedor(id_proveedor);
-                        }
-                    } else {
-                        Swal.fire('Error', respuesta.message, 'error');
-                    }
-                });
+            if (!response.ok || !result || result.status !== 'success') {
+                if (result && result.field_errors) showServerFieldErrors(result.field_errors);
+                const serverErrors = result && (result.field_errors || result.errors);
+                const errorText = serverErrors && typeof serverErrors === 'object'
+                    ? Object.values(serverErrors).join('\n')
+                    : '';
+                throw new Error(errorText || (result && result.message) || 'No se pudo guardar el proveedor.');
             }
-        });
-    });
-
-    function eliminarFilaProveedor(id_proveedor) {
-        const tabla = $('#tablaConsultas').DataTable();
-        const fila = $(`#tablaConsultas tbody tr[data-id="${id_proveedor}"]`);
-        if (fila.length) {
-            tabla.row(fila).remove().draw(false);
+            if (providerPermissions.consultar) saveProviderRow(result.proveedor);
+            closeModal('providerModal');
+            resetProviderForm();
+            await window.Swal.fire({
+                icon: 'success',
+                title: editing ? 'Proveedor modificado' : 'Proveedor registrado',
+                text: result.message || 'Los datos del proveedor se guardaron correctamente.',
+                confirmButtonText: 'Entendido'
+            });
+        } catch (error) {
+            await showError('No se pudo guardar el proveedor', error);
+        } finally {
+            if (button) button.disabled = false;
         }
     }
 
-    $(document).on('click', '.campo-estatus', function() {
-        const id_proveedor = $(this).data('id');
-        cambiarEstatus(id_proveedor);
-    });
-
-    function cambiarEstatus(id_proveedor) {
-        const span = $(`span.campo-estatus[data-id="${id_proveedor}"]`);
-        const estatusActualTexto = span.text().trim();
-        const estatusActual = estatusActualTexto.toLowerCase();
-        const nuevoEstatus = estatusActual === 'habilitado' ? 'inhabilitado' : 'habilitado';
-
-        span.addClass('cambiando');
-            
-        $.ajax({
-            url: '',
-            type: 'POST',
-            dataType: 'json',
-            data: {
-                accion: 'cambiar_estado',
-                id_proveedor: id_proveedor,
-                nuevo_estatus: nuevoEstatus
-            },
-            success: function(data) {
-                span.removeClass('cambiando');
-                if (data.status === 'success') {
-                    span.text(nuevoEstatus);
-                    span.removeClass('habilitado inhabilitado').addClass(nuevoEstatus);
-
-                    Swal.fire({
-                        icon: 'success',
-                        title: '¡Estatus actualizado!',
-                        showConfirmButton: false,
-                        timer: 2000
-                    });
-                    var table = $('#tablaConsultas').DataTable();
-                    // Releer los datos desde el DOM actualizado para que DataTables
-                    // no reemplace el nuevo estatus con el valor antiguo en memoria
-                    table.row(span.closest('tr')).invalidate('dom');
-                    table.draw(false);
-                } else {
-                    span.text(estatusActualTexto);
-                    span.removeClass('habilitado inhabilitado').addClass(estatusActual);
-
-                    Swal.fire('Error', data.message || 'Error al cambiar el estatus', 'error');
-                }
-            },
-            error: function(xhr, status, error) {
-                span.removeClass('cambiando');
-                span.text(estatusActualTexto);
-                span.removeClass('habilitado inhabilitado').addClass(estatusActual);
-
-                Swal.fire('Error', 'Error en la conexión', 'error');
-            }
-        });
+    function openDeleteProvider(providerId, row) {
+        if (!providerPermissions.eliminar) return;
+        activeProvider = {
+            id: Number(providerId),
+            row: row,
+            name: getProviderName(row)
+        };
+        byId('deleteProviderName').textContent = activeProvider.name || '-';
+        showModal('providerDeleteModal');
     }
 
-    $(document).on('click', '#btnPedidoProducto', function() {
-        var boton = $(this);
-    
-        $('#modificarIdProducto').val(boton.data('id'));
-        $('#modificarNombreProducto').val(boton.data('nombre'));
-        $('#modificarModelo').val(boton.data('modelo'));
-        $('#modificarStockMinimo').val(boton.data('stockminimo'));
-    
-        $('#PedidoProductoModal').modal('show');
-    });
-
-    document.addEventListener('DOMContentLoaded', function () {
-        const modal = document.getElementById('PedidoProductoModal');
-        modal.addEventListener('show.bs.modal', function (event) {
-            const button = event.relatedTarget;
-
-            // Obtener datos del botón
-            const id = button.getAttribute('data-id');
-            const nombre = button.getAttribute('data-nombre');
-            const modelo = button.closest('tr').children[2].textContent; // Usa la celda de la tabla
-
-            // Llenar el modal
-            document.getElementById('modificarIdProducto').value = id;
-            document.getElementById('modificarNombreProducto').value = nombre;
-            document.getElementById('modificarModelo').value = modelo;
-        });
-    });
-
-    // Enviar datos de modificación por AJAX al controlador PHP
-    $('#FormPedidoProducto').on('submit', function(e) {
-        e.preventDefault();
-
-        // Crear un objeto FormData con los datos del formulario
-        var formData = new FormData(this);
-        formData.append('accion', 'modificar');
-
-        // Enviar la solicitud AJAX al controlador PHP
-        $.ajax({
-            url: '',
-            type: 'POST',
-            processData: false,
-            contentType: false,
-            cache: false,
-            data: formData,
-            success: function(response) {
-                response = JSON.parse(response);
-                if (response.status === 'success') {
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'Modificado',
-                        text: 'El pedido se realizó correctamente'
-                    }).then(function() {
-                        
-                        if (response.proveedor) {
-                            actualizarFilaProveedor(response.proveedor);
-                        }
-                        $('#modificar_usuario_modal').modal('hide');
-                        $('.modal-backdrop').remove();
-                        $('body').removeClass('modal-open');
-                        $('body').css('padding-right', '');
-                    });
-                } else {
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Error',
-                        text: response.message || 'No se pudo realizar el pedido al proveedor'
-                    });
-                }
-            },
-            error: function(jqXHR, textStatus, errorThrown) {
-                console.error('Error al realizar el pedido:', textStatus, errorThrown);
-                muestraMensaje('Error al realizar el pedido.');
-            }
-        });
-    });
-
-    $(document).on('click', '#PedidoProductoModal .close', function() {
-        $('#PedidoProductoModal').modal('hide');
-    });
-
-    function mensajes(icono, titulo, mensaje){
-        Swal.fire({
-            icon: icono,
-            title: titulo,
-            text: mensaje,
-            showConfirmButton: true,
-            confirmButtonText: 'Aceptar',
-        });
-    }
-
-    function validarKeyPress(er, e) {
-        key = e.keyCode;
-        tecla = String.fromCharCode(key);
-        a = er.test(tecla);
-
-        if (!a) {
-            e.preventDefault();
+    async function confirmDeleteProvider() {
+        if (!providerPermissions.eliminar || !activeProvider) return;
+        const button = byId('confirmDeleteProvider');
+        if (button) button.disabled = true;
+        try {
+            const result = await postProviderAction('eliminar', {
+                id_proveedor: activeProvider.id
+            });
+            removeProviderRow(activeProvider.id);
+            closeModal('providerDeleteModal');
+            activeProvider = null;
+            await window.Swal.fire({
+                icon: 'success',
+                title: 'Proveedor eliminado',
+                text: result.message || 'El proveedor se eliminó correctamente.',
+                confirmButtonText: 'Entendido'
+            });
+        } catch (error) {
+            await showError('No se pudo eliminar el proveedor', error);
+        } finally {
+            if (button) button.disabled = false;
         }
     }
 
-    function validarKeyUp(er, etiqueta, etiquetamensaje, mensaje) {
-        a = er.test(etiqueta.val());
+    function openProviderStatus(providerId, statusElement, row) {
+        if (!providerPermissions.modificar) return;
+        const currentStatus = normalizeStatus(statusElement.textContent);
+        activeProvider = {
+            id: Number(providerId),
+            row: row,
+            name: getProviderName(row),
+            status: currentStatus,
+            nextStatus: currentStatus === 'habilitado' ? 'inhabilitado' : 'habilitado'
+        };
+        byId('providerStatusName').textContent = activeProvider.name || '-';
+        byId('providerStatusNext').textContent = formatStatus(activeProvider.nextStatus);
+        showModal('providerStatusModal');
+    }
 
-        if (a) {
-            etiquetamensaje.text("");
-            return 1;
-        } else {
-            etiquetamensaje.text(mensaje);
-            return 0;
+    async function confirmProviderStatus() {
+        if (!providerPermissions.modificar || !activeProvider) return;
+        const button = byId('confirmProviderStatus');
+        if (button) button.disabled = true;
+        try {
+            const result = await postProviderAction('cambiar_estado', {
+                id_proveedor: activeProvider.id,
+                nuevo_estatus: activeProvider.nextStatus
+            });
+            updateProviderStatus(activeProvider.id, activeProvider.nextStatus);
+            closeModal('providerStatusModal');
+            activeProvider = null;
+            await window.Swal.fire({
+                icon: 'success',
+                title: 'Estatus actualizado',
+                text: result.message || 'El estatus del proveedor se actualizó correctamente.',
+                timer: 2000,
+                showConfirmButton: false
+            });
+        } catch (error) {
+            await showError('No se pudo cambiar el estatus', error);
+        } finally {
+            if (button) button.disabled = false;
         }
     }
 
-    function space(str) {
-        const regex = /\s{2,}/g;
-        var str = str.replace(regex, ' ');
-        return str;
+    function goToHelpContext(context) {
+        const helpContext = context === 'estado' ? 'estatus' : context;
+        const slide = helpModalInstance.getSlideIndex(helpContext);
+        if (slide > 0) helpModalInstance.goToSlide(slide);
     }
-});
 
-// Modal de Ayuda - Integración para Proveedores
-$(document).ready(function() {
-    console.log('Inicializando modal de ayuda...');
-    
-    // Cargar CSS del modal de ayuda
-    if (!$('link[href*="ayuda/css/modal.css"]').length) {
-        $('<link>')
-            .attr({
-                'rel': 'stylesheet',
-                'type': 'text/css',
-                'href': 'assets/public/ayuda/css/modal.css'
-            })
-            .appendTo('head');
-    }
-    
-    // Variable global para el modal
-    let modalAyudaInstance = null;
-    
-    // Función para cargar y mostrar el modal de ayuda
-    function cargarYMostrarModalAyuda(contexto = null) {
-        console.log('Cargando modal de ayuda...', contexto);
-        
-        if (modalAyudaInstance) {
-            console.log('Modal ya existe, abriendo...');
-            modalAyudaInstance.openModal();
-            
-            // Si hay contexto, ir a la sección específica
-            if (contexto) {
-                setTimeout(() => {
-                    if (contexto === 'registrar') {
-                        modalAyudaInstance.goToSlide(1); // Ir a "Registrar"
-                    } else if (contexto === 'modificar') {
-                        modalAyudaInstance.goToSlide(3); // Ir a "Modificar"
-                    }
+    function loadHelpModal(context) {
+        if (helpModalInstance) {
+            helpModalInstance.openModal();
+            if (context) {
+                window.setTimeout(function () {
+                    goToHelpContext(context);
                 }, 300);
             }
-            return;
+            return Promise.resolve();
         }
-        
-        // Cargar HTML del modal
-        $.get('assets/public/ayuda/proveedor.php')
-            .done(function(html) {
-                // Solo agregar modal si no existe
-                if (!$('#modalAyuda').length) {
-                    $('body').append(html);
+        if (helpLoadPromise) return helpLoadPromise;
+
+        helpLoadPromise = fetch('assets/public/ayuda/proveedor.php')
+            .then(function (response) {
+                if (!response.ok) throw new Error('No se pudo cargar el contenido de ayuda.');
+                return response.text();
+            })
+            .then(function (html) {
+                if (!byId('modalAyuda')) {
+                    const container = document.createElement('div');
+                    container.innerHTML = html;
+                    while (container.firstChild) document.body.appendChild(container.firstChild);
                 }
-                
-                // Cargar JS del modal si no está cargado
-                if (!$('script[src*="ayuda/js/modal.js"]').length) {
-                    $.getScript('assets/public/ayuda/js/modal.js')
-                        .done(function() {
-                            // Inicializar modal
-                            if (typeof inicializarModalAyudaUsuario === 'function') {
-                                modalAyudaInstance = inicializarModalAyudaUsuario();
-                                
-                                // Abrir modal con contexto si se proporciona
-                                if (contexto) {
-                                    setTimeout(() => {
-                                        const slideIndex = modalAyudaInstance.mapeoContextos[contexto];
-                                        if (slideIndex !== undefined) {
-                                            modalAyudaInstance.goToSlide(slideIndex);
-                                        }
-                                    }, 300);
-                                }
-                               
-                                // Abrir modal
-                                modalAyudaInstance.openModal();
-                            } else {
-                                console.error('La función inicializarModalAyudaUsuario no está disponible');
-                            }
-                        })
-                        .fail(function() {
-                            console.error('Error al cargar el JavaScript del modal de ayuda');
-                        });
-                } else {
-                    // Si el JS ya está cargado, solo abrir el modal existente
-                    if (typeof inicializarModalAyudaUsuario === 'function') {
-                        modalAyudaInstance = inicializarModalAyudaUsuario();
-                        
-                        // Abrir modal con contexto si se proporciona
-                        if (contexto) {
-                            setTimeout(() => {
-                                const slideIndex = modalAyudaInstance.mapeoContextos[contexto];
-                                if (slideIndex !== undefined) {
-                                    modalAyudaInstance.goToSlide(slideIndex);
-                                }
-                            }, 300);
-                        }
-                        
-                        // Abrir modal
-                        modalAyudaInstance.openModal();
+                if (!document.querySelector('link[data-provider-help-style]')) {
+                    const style = document.createElement('link');
+                    style.rel = 'stylesheet';
+                    style.href = 'assets/public/ayuda/css/modal.css';
+                    style.dataset.providerHelpStyle = 'true';
+                    document.head.appendChild(style);
+                }
+                return new Promise(function (resolve, reject) {
+                    if (typeof window.inicializarModalAyudaUsuario === 'function') {
+                        resolve();
+                        return;
                     }
+                    const script = document.createElement('script');
+                    script.src = 'assets/public/ayuda/js/modal.js';
+                    script.onload = resolve;
+                    script.onerror = function () {
+                        reject(new Error('No se pudo cargar el comportamiento del modal de ayuda.'));
+                    };
+                    document.body.appendChild(script);
+                });
+            })
+            .then(function () {
+                if (typeof window.inicializarModalAyudaUsuario !== 'function') {
+                    throw new Error('El modal de ayuda no se pudo inicializar.');
+                }
+                helpModalInstance = window.inicializarModalAyudaUsuario();
+                if (!helpModalInstance) {
+                    throw new Error('No se pudo crear el modal de ayuda.');
+                }
+                helpModalInstance.openModal();
+                if (context) {
+                    window.setTimeout(function () {
+                        goToHelpContext(context);
+                    }, 300);
                 }
             })
-            .fail(function() {
-                console.error('Error al cargar el HTML del modal de proveedor');
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Error',
-                    text: 'No se pudo cargar el contenido de ayuda'
-                });
+            .catch(async function (error) {
+                helpLoadPromise = null;
+                await showError('No se pudo abrir la ayuda', error);
             });
+        return helpLoadPromise;
     }
-    
-    // Botón de ayuda principal (si existe)
-    $('.btn-ayuda').off('click.ayuda').on('click.ayuda', function(e) {
-        e.preventDefault();
-        console.log('Clic en botón de ayuda detectado');
-        cargarYMostrarModalAyuda(); // Sin contexto específico
-    });
-    
-    // Botón de ayuda dentro de modales
-    $(document).on('click.ayuda', '.btn-ayuda-modal', function(e) {
-        e.preventDefault();
-        const contexto = $(this).data('contexto');
-        console.log('Clic en botón de ayuda modal con contexto:', contexto);
-        cargarYMostrarModalAyuda(contexto);
-    });
-});
 
-$(document).on('click', '.btn-detalle', function() {
-    const d = this.dataset;
-    const nombreProveedor = d.nombre_proveedor || d.nombreproveedordtl || '';
-    const rifProveedor = d.rif_proveedor || d.rifproveedordtl || '';
-    const nombreRepresentante = d.nombre_representante || d.nombrerepresentantedtl || '';
-    const rifRepresentante = d.rif_representante || d.rifrepresentantedtl || '';
-    const correo = d.correo_proveedor || d.correodtl || '';
-    const direccion = d.direccion_proveedor || d.direcciondtl || '';
-    const telefono1 = d.telefono_1 || d.telefono1dtl || '';
-    const telefono2 = d.telefono_2 || d.telefono2dtl || '';
-    const observacion = d.observacion || d.observaciondtl || '';
-
-    $('#detalle-nombre-proveedor').text(nombreProveedor);
-    $('#detalle-rif-proveedor').text(rifProveedor);
-    $('#detalle-nombre-representante').text(nombreRepresentante);
-    $('#detalle-rif-representante').text(rifRepresentante);
-    $('#detalle-correo').text(correo);
-    $('#detalle-direccion').text(direccion);
-    $('#detalle-telefono-1').text(telefono1);
-    $('#detalle-telefono-2').text(telefono2);
-    $('#detalle-observacion').text(observacion);
-
-    const modal = document.getElementById('modalDetallesProveedor');
-    if (modal) {
-        modal.classList.add('mostrar');
+    function initializeValidation() {
+        form.querySelectorAll('input[name], textarea[name]').forEach(function (field) {
+            if (field.name === 'id_proveedor') return;
+            const rule = fieldRules[field.name];
+            if (rule && rule.keypress) {
+                field.addEventListener('keypress', function (event) {
+                    if (event.ctrlKey || event.metaKey || event.altKey || event.key.length !== 1) return;
+                    if (!rule.keypress.test(event.key)) event.preventDefault();
+                });
+            } else {
+                field.addEventListener('keypress', function (event) {
+                    if (event.ctrlKey || event.metaKey || event.altKey || event.key.length !== 1) return;
+                    if (/[\u0000-\u001f\u007f]/.test(event.key)) event.preventDefault();
+                });
+            }
+            field.addEventListener('keyup', function () {
+                validateField(field);
+            });
+            field.addEventListener('input', function () {
+                if (field.name === 'rif_proveedor' || field.name === 'rif_representante') {
+                    field.value = field.value.toUpperCase();
+                }
+                validateField(field);
+            });
+        });
     }
-});
 
-$('#cerrarModalDetalles').on('click', function() {
-    const modal = document.getElementById('modalDetallesProveedor');
-    if (modal) modal.classList.remove('mostrar');
-});
-
-$(window).on('click', function(e){
-    const modal = document.getElementById('modalDetallesProveedor');
-    if (modal && e.target === modal) {
-        modal.classList.remove('mostrar');
+    function blockProviderViewForRevokedAccess() {
+        if (accessRevoked) return;
+        accessRevoked = true;
+        if (permissionPollTimer !== null) window.clearInterval(permissionPollTimer);
+        modalIds.forEach(closeModal);
+        window.Swal.fire({
+            icon: 'warning',
+            title: 'Acceso revocado',
+            text: 'Ya no tienes permiso para ingresar a esta vista. Serás redirigido al panel principal.',
+            allowOutsideClick: false,
+            allowEscapeKey: false,
+            confirmButtonText: 'Ir al panel'
+        }).then(function () {
+            window.location.replace('?pagina=dashboard');
+        });
     }
-});
 
-function muestraMensaje(mensaje) {
-    Swal.fire({
-        icon: 'error',
-        title: 'Oops...',
-        text: mensaje
-    });
-}
+    function applyProviderPermissions(nextPermissions) {
+        if (accessRevoked) return;
+        if (!nextPermissions.ingresar) {
+            blockProviderViewForRevokedAccess();
+            return;
+        }
+        const previousPermissions = providerPermissions;
+        const lostConsult = previousPermissions.consultar && !nextPermissions.consultar;
+        const gainedConsult = !previousPermissions.consultar && nextPermissions.consultar;
+        providerPermissions = nextPermissions;
+
+        if (lostConsult) {
+            closeModal('providerDetailsModal');
+            closeModal('providerDeleteModal');
+            closeModal('providerStatusModal');
+            if (byId('providerModal').style.display === 'block') closeModal('providerModal');
+            clearProviderRecords();
+        }
+        if (gainedConsult) {
+            window.location.reload();
+            return;
+        }
+        if (previousPermissions.incluir && !nextPermissions.incluir &&
+            byId('providerModal').style.display === 'block' && !isEditing()) {
+            closeModal('providerModal');
+        }
+        if (previousPermissions.modificar && !nextPermissions.modificar) {
+            if (byId('providerModal').style.display === 'block' && isEditing()) {
+                closeModal('providerModal');
+            }
+            closeModal('providerStatusModal');
+        }
+        if (previousPermissions.eliminar && !nextPermissions.eliminar) {
+            closeModal('providerDeleteModal');
+        }
+        renderProviderPermissions();
+    }
+
+    async function verifyProviderPermissions() {
+        try {
+            const permissions = await postProviderAction('permisos_tiempo_real');
+            applyProviderPermissions(normalizePermissions(permissions));
+        } catch (error) {
+            console.error('No se pudieron verificar los permisos de Proveedores en tiempo real.', error);
+        }
+    }
+
+    function initializeEvents() {
+        form.addEventListener('submit', saveProvider);
+
+        const includeButton = byId('btn-incluir-proveedor');
+        if (includeButton) {
+            includeButton.addEventListener('click', function () {
+                openProviderModal(false);
+            });
+        }
+        byId('confirmDeleteProvider').addEventListener('click', confirmDeleteProvider);
+        byId('confirmProviderStatus').addEventListener('click', confirmProviderStatus);
+        byId('filtro-estatus').addEventListener('change', applyProviderFilters);
+
+        tableElement.addEventListener('click', function (event) {
+            if (!(event.target instanceof Element)) return;
+            const actionElement = event.target.closest('[data-provider-action]');
+            if (!actionElement) return;
+            const row = actionElement.closest('tr[data-id]');
+            if (!row) return;
+            const providerId = Number(row.dataset.id);
+            const action = actionElement.dataset.providerAction;
+            if (action === 'details' && providerPermissions.consultar) {
+                viewProvider(providerId);
+            } else if (action === 'edit' && providerPermissions.modificar) {
+                openProviderModal(true, providerId);
+            } else if (action === 'delete' && providerPermissions.eliminar) {
+                openDeleteProvider(providerId, row);
+            } else if (action === 'status' && providerPermissions.modificar) {
+                openProviderStatus(providerId, actionElement, row);
+            }
+        });
+
+        tableElement.addEventListener('keydown', function (event) {
+            if (!(event.target instanceof Element) ||
+                !event.target.matches('.status[data-provider-action="status"]') ||
+                (event.key !== 'Enter' && event.key !== ' ')) return;
+            event.preventDefault();
+            event.target.click();
+        });
+
+        document.addEventListener('click', function (event) {
+            if (!(event.target instanceof Element)) return;
+            const closeButton = event.target.closest('[data-close-modal]');
+            if (closeButton) {
+                closeModal(closeButton.dataset.closeModal);
+                return;
+            }
+            const helpButton = event.target.closest('.btn-ayuda, .btn-help');
+            if (helpButton && !helpButton.closest('#modalAyuda')) {
+                event.preventDefault();
+                loadHelpModal(helpButton.dataset.contexto || '');
+                return;
+            }
+            const modal = event.target.classList.contains('modal') ? event.target : null;
+            if (modal && modalIds.includes(modal.id)) closeModal(modal.id);
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') modalIds.forEach(closeModal);
+        });
+    }
+
+    function initialize() {
+        renderProviderPermissions();
+        initializeValidation();
+        initializeEvents();
+        updateSummaryCards();
+        applyProviderFilters();
+        verifyProviderPermissions();
+        permissionPollTimer = window.setInterval(verifyProviderPermissions, 10000);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initialize, { once: true });
+    } else {
+        initialize();
+    }
+})();
