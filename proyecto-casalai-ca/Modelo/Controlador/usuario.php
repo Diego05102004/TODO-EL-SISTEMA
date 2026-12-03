@@ -183,7 +183,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     
                     echo json_encode([
                         'status' => 'success',
-                        'message' => 'Usuario registrado correctamente',
+                        'message' => 'Usuario incluido correctamente',
                         'usuario' => $usuarioRegistrado
                     ]);
                 } else {

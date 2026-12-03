@@ -335,7 +335,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 if ($jsonManifiesto === false || file_put_contents($rutaManifiestoFactura, $jsonManifiesto, LOCK_EX) === false) {
                     unlink($rutaFacturaResguardada);
                     http_response_code(500);
-                    echo json_encode(['status' => 'error', 'message' => 'No se pudo registrar el manifiesto de la factura.']);
+                    echo json_encode(['status' => 'error', 'message' => 'No se pudo incluir el manifiesto de la factura.']);
                     exit;
                 }
             }
@@ -365,7 +365,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     $resultado = false;
                 }
             } catch (Throwable $e) {
-                error_log('Error al registrar recepción mediante SP: ' . $e->getMessage());
+                error_log('Error al incluir recepción mediante SP: ' . $e->getMessage());
                 $recepcionRegistrada = null;
                 $resultado = false;
             }
@@ -491,7 +491,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                 if ($rutaManifiestoFactura !== null && is_file($rutaManifiestoFactura)) unlink($rutaManifiestoFactura);
                 echo json_encode([
                     'status' => 'error',
-                    'message' => 'Error al registrar la recepción'
+                    'message' => 'Error al incluir la recepción'
                 ]);
             }
             break;
