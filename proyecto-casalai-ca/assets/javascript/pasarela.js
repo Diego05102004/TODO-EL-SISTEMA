@@ -84,14 +84,17 @@ function actualizarResumenPagos() {
     });
 }
 
-function aplicarFiltroPagos() {
+function aplicarFiltroPagos(preservarPagina = false) {
     const tabla = document.getElementById('tablaPagos');
     const filtro = document.getElementById('statusFilter');
     if (!tabla || !filtro) return;
 
     const estatusObjetivo = estadosFiltroPagos[filtro.value] || '';
     if ($.fn && $.fn.DataTable && $.fn.DataTable.isDataTable(tabla)) {
-        $(tabla).DataTable().column(columnaEstatusPago).search(estatusObjetivo, false, true).draw();
+        const dataTable = $(tabla).DataTable();
+        dataTable.column(columnaEstatusPago).search(estatusObjetivo, false, true);
+        if (preservarPagina) dataTable.draw(false);
+        else dataTable.draw();
     } else {
         const normalizado = normalizarEstatusPago(estatusObjetivo);
         Array.from(tabla.tBodies[0] ? tabla.tBodies[0].rows : []).forEach(function (fila) {
@@ -739,7 +742,7 @@ function actualizarFilaPago(pago) {
     if ($.fn.DataTable && $.fn.DataTable.isDataTable(table)) {
         $(table).DataTable().row(row).invalidate('dom').draw(false);
     }
-    aplicarFiltroPagos();
+    aplicarFiltroPagos(true);
     actualizarResumenPagos();
     return true;
 }
