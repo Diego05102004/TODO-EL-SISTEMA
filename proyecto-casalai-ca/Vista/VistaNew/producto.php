@@ -384,7 +384,7 @@ $porcentaje_stock_excedido = $total_productos > 0 ? round(($stock_excedido / $to
             </div>
         </div>
         <div class="modal-body">
-            <form id="productForm" enctype="multipart/form-data">
+            <form id="productForm" enctype="multipart/form-data" novalidate>
                 <input type="hidden" id="productId" name="id_producto">
                 <input type="hidden" name="accion" id="productAction" value="ingresar">
                 <input type="hidden" id="productCategoryTable" name="tabla_categoria">

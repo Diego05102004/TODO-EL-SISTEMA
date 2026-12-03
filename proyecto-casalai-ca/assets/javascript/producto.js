@@ -220,14 +220,19 @@ function validarImagenCampo(campoConfig, requerida = true) {
     return error;
 }
 
-function validarNumeroNoNegativo(campoConfig) {
+function validarNumeroNoNegativo(campoConfig, reglas = {}) {
     const { $campo, $span } = obtenerCampoConfig(campoConfig);
     const valor = $campo.val().trim();
-    const numero = parseInt(valor, 10);
+    const numero = Number(valor);
+    const minimo = Number.isFinite(reglas.minimo) ? reglas.minimo : 0;
+    const requiereEntero = reglas.entero === true;
 
-    if (valor === '' || isNaN(numero) || numero < 0) {
-        marcarCampoInvalido($campo, $span, '*Ingrese un valor válido (0 o mayor)*');
-        return `El ${campoConfig.label} debe ser un número válido (0 o mayor)`;
+    if (valor === '' || !Number.isFinite(numero) || numero < minimo || (requiereEntero && !Number.isInteger(numero))) {
+        const mensaje = requiereEntero
+            ? `*Ingrese un número entero (${minimo} o mayor)*`
+            : `*Ingrese un valor válido (${minimo} o mayor)*`;
+        marcarCampoInvalido($campo, $span, mensaje);
+        return `El ${campoConfig.label} debe ser ${requiereEntero ? 'un número entero' : 'un número válido'} (${minimo} o mayor)`;
     }
 
     marcarCampoValido($campo, $span);
@@ -235,7 +240,7 @@ function validarNumeroNoNegativo(campoConfig) {
 }
 
 function validarStockCampo(campoConfig, extra = {}) {
-    const resultado = validarNumeroNoNegativo(campoConfig);
+    const resultado = validarNumeroNoNegativo(campoConfig, extra);
 
     if (typeof resultado === 'string') {
         return resultado;
@@ -340,9 +345,14 @@ function validarCaracteristicasProducto(config, errores = null) {
         const numero = parseFloat(valor);
         const $span = $('#s' + $input.attr('id'));
 
-        if (valor === '' || isNaN(numero) || numero < 0) {
+        const requiereEntero = $input.attr('step') !== 'any';
+        if (valor === '' || isNaN(numero) || numero < 0 || (requiereEntero && !Number.isInteger(numero))) {
             $input.removeClass('is-valid').addClass('is-invalid');
-            if ($span.length) $span.text('*Ingrese un valor válido (0 o mayor)*');
+            if ($span.length) {
+                $span.text(requiereEntero
+                    ? '*Ingrese un número entero válido (0 o mayor)*'
+                    : '*Ingrese un valor válido (0 o mayor)*');
+            }
             numerosInvalidos = true;
         } else {
             $input.removeClass('is-invalid').addClass('is-valid');
@@ -409,17 +419,18 @@ function validarFormularioProducto(config) {
     }
 
     if (campos.stockActual) {
-        const error = validarStockCampo(campos.stockActual);
+        const error = validarStockCampo(campos.stockActual, config.reglasStock || {});
         if (error) errores.push(error);
     }
 
     if (campos.stockMinimo) {
-        const error = validarStockCampo(campos.stockMinimo);
+        const error = validarStockCampo(campos.stockMinimo, config.reglasStock || {});
         if (error) errores.push(error);
     }
 
     if (campos.stockMaximo) {
         const error = validarStockCampo(campos.stockMaximo, {
+            ...(config.reglasStock || {}),
             compare: (valorActual) => {
                 const minimo = parseInt($(campos.stockMinimo.selector).val(), 10);
                 if (!isNaN(minimo) && valorActual <= minimo) {
@@ -1620,6 +1631,7 @@ function eliminarFilaProducto(id_producto) {
                 seriales: { selector: '#Seriales', span: '#sSeriales', label: 'seriales' },
                 precio: { selector: '#Precio', span: '#sPrecio', label: 'precio' }
             },
+            reglasStock: { minimo: 1, entero: true },
             caracteristicasContenedor: '#productCategoryFields',
             tablaCategoriaHidden: '#productCategoryTable'
         };
@@ -1627,16 +1639,26 @@ function eliminarFilaProducto(id_producto) {
         protegerSelects(['modelo', 'productCategory']);
 
         function validateProductForm() {
-            if (!allowedModelValues.has(productForm.querySelector('#modelo').value)) {
-                Swal.fire({ icon: 'error', title: 'Modelo no válido', text: 'Selecciona un modelo disponible.' });
-                return false;
-            }
-            if (!allowedCategoryValues.has(productCategory.value)) {
-                Swal.fire({ icon: 'error', title: 'Categoría no válida', text: 'Selecciona una categoría disponible.' });
-                return false;
-            }
             const result = validarFormularioProducto(productFormConfig);
-            if (!result.valido) {
+            let valido = result.valido;
+            const modelValue = productForm.querySelector('#modelo').value;
+            const categoryValue = productCategory.value;
+
+            if (modelValue && !allowedModelValues.has(modelValue)) {
+                const { $campo, $span } = obtenerCampoConfig(productFormConfig.campos.modelo);
+                marcarCampoInvalido($campo, $span, '*Seleccione un modelo válido*');
+                result.errores.push('Seleccione un modelo válido');
+                valido = false;
+            }
+
+            if (categoryValue && !allowedCategoryValues.has(categoryValue)) {
+                const { $campo, $span } = obtenerCampoConfig(productFormConfig.campos.categoria);
+                marcarCampoInvalido($campo, $span, '*Seleccione una categoría válida*');
+                result.errores.push('Seleccione una categoría válida');
+                valido = false;
+            }
+
+            if (!valido) {
                 const firstInvalid = productForm.querySelector('.is-invalid');
                 if (firstInvalid) firstInvalid.focus();
                 Swal.fire({
@@ -1645,7 +1667,7 @@ function eliminarFilaProducto(id_producto) {
                     text: result.errores.join('. ')
                 });
             }
-            return result.valido;
+            return valido;
         }
 
         const textInputRules = [
@@ -1674,9 +1696,10 @@ function eliminarFilaProducto(id_producto) {
                 if (config === productFormConfig.campos.precio) {
                     validarPrecioCampo(config);
                 } else {
-                    validarStockCampo(config);
+                    validarStockCampo(config, productFormConfig.reglasStock);
                     if (config === productFormConfig.campos.stockMinimo) {
                         validarStockCampo(productFormConfig.campos.stockMaximo, {
+                            ...productFormConfig.reglasStock,
                             compare: maximo => maximo <= Number(input.value)
                                 ? { spanMensaje: '*Debe ser mayor al stock mínimo*', errorMensaje: 'El stock máximo debe ser mayor al stock mínimo' }
                                 : null
@@ -1686,7 +1709,7 @@ function eliminarFilaProducto(id_producto) {
             });
             input.addEventListener('blur', () => {
                 if (config === productFormConfig.campos.precio) validarPrecioCampo(config);
-                else validarStockCampo(config);
+                else validarStockCampo(config, productFormConfig.reglasStock);
             });
         });
 
@@ -1765,7 +1788,10 @@ function eliminarFilaProducto(id_producto) {
                     input.value = valores[caracteristica.nombre] ?? '';
                 }
 
-                group.append(label, input);
+                const error = document.createElement('span');
+                error.id = `s${input.id}`;
+                error.className = 'span-value';
+                group.append(label, input, error);
                 productCategoryFields.appendChild(group);
             });
         }
@@ -2067,7 +2093,7 @@ function eliminarFilaProducto(id_producto) {
 
         productForm.addEventListener('submit', async function (event) {
             event.preventDefault();
-            if (!validateProductForm() || !productForm.reportValidity()) return;
+            if (!validateProductForm()) return;
 
             productCategoryTable.value = productCategory.value;
             const datos = new FormData(productForm);
