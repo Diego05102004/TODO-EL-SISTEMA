@@ -20,8 +20,8 @@ if (!Auth::validateToken() && isset($_SESSION['id_usuario']) && isset($_SESSION[
     }
 }
 
-$pagina_actual = 'proveedor';
-$titulo_pagina = 'Gestión de Proveedores';
+$pagina_actual = 'Proveedor';
+$titulo_pagina = 'Gestionar Proveedores';
 $proveedoresLista = is_array($proveedores ?? null) ? array_values($proveedores) : [];
 $permisosProveedor = is_array($permisosUsuario ?? null) ? $permisosUsuario : [];
 $puedeIngresarProveedores = !empty($permisosProveedor['ingresar']);
