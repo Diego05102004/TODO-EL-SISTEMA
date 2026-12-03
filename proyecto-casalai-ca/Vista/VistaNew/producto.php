@@ -39,16 +39,28 @@ ob_start();
 <?php
 // Cálculos previos para summary cards
 $productos = is_array($productos ?? null) ? $productos : [];
+$stock_bajo = 0;
+$stock_estable = 0;
+$stock_excedido = 0;
 foreach ($productos as &$producto) {
     $producto['stock_actual'] = (int)($producto['stock_actual'] ?? $producto['stock'] ?? 0);
     $producto['stock_minimo'] = (int)($producto['stock_minimo'] ?? 0);
+    $producto['stock_maximo'] = (int)($producto['stock_maximo'] ?? 0);
+
+    if ($producto['stock_actual'] <= $producto['stock_minimo']) {
+        $producto['estado_stock'] = 'low';
+        $stock_bajo++;
+    } elseif ($producto['stock_actual'] >= $producto['stock_maximo']) {
+        $producto['estado_stock'] = 'exceeded';
+        $stock_excedido++;
+    } else {
+        $producto['estado_stock'] = 'stable';
+        $stock_estable++;
+    }
 }
 unset($producto);
 
 $total_productos = count($productos ?? []);
-$stock_bajo = count(array_filter($productos, function($p) { return $p['stock_actual'] <= $p['stock_minimo']; }));
-$stock_estable = count(array_filter($productos, function($p) { return $p['stock_actual'] > $p['stock_minimo'] && $p['stock_actual'] < $p['stock_maximo']; }));
-$stock_excedido = count(array_filter($productos, function($p) { return $p['stock_actual'] >= $p['stock_maximo']; }));
 
 
 // Calcular porcentajes
@@ -323,14 +335,9 @@ $porcentaje_stock_excedido = $total_productos > 0 ? round(($stock_excedido / $to
                                 <?php echo $puedeModificarProductos ? 'hidden' : ''; ?>>
                                 <?php echo $estadoProducto === 'habilitado' ? 'Habilitado' : 'Inhabilitado'; ?>
                             </span>
-                        <div class="product-stock">
+                        <div class="product-stock <?php echo htmlspecialchars($producto['estado_stock']); ?>">
                             <span class="stock-label">Stock:</span>
-                            <span class="stock-value <?php 
-                                if ($stock_actual <= $stock_minimo) echo 'low';
-                                elseif ($stock_actual < 10) echo 'critical';
-                                elseif ($stock_actual > 30) echo 'high';
-                                else echo 'medium';
-                            ?>">
+                            <span class="stock-value">
                                 <?php echo $stock_actual; ?> unidades
                             </span>
                         </div>
@@ -936,32 +943,29 @@ $porcentaje_stock_excedido = $total_productos > 0 ? round(($stock_excedido / $to
                     border-radius: 8px;
                 }
 
+                .product-stock.low .stock-label,
+                .product-stock.low .stock-value {
+                    color: #c91313;
+                }
+
+                .product-stock.stable .stock-label,
+                .product-stock.stable .stock-value {
+                    color: #1976D2;
+                }
+
+                .product-stock.exceeded .stock-label,
+                .product-stock.exceeded .stock-value {
+                    color: #00aa17;
+                }
+
                 .stock-label {
                     font-size: 0.8rem;
-                    color: #718096;
                     font-weight: 600;
                 }
 
                 .stock-value {
                     font-size: 0.85rem;
                     font-weight: 700;
-                    color: #2d3748;
-                }
-
-                .stock-value.high {
-                    color: #48bb78;
-                }
-
-                .stock-value.medium {
-                    color: #ed8936;
-                }
-
-                .stock-value.low {
-                    color: #ecc94b;
-                }
-
-                .stock-value.critical {
-                    color: #f56565;
                 }
 
                 .product-actions {
