@@ -87,7 +87,7 @@ def read_root():
 
 @router.post("/api/v1/auditar", dependencies=[Depends(validar_token_auditor)])
 @limiter.limit("10/minute")
-async def auditar_documento(request: Request, file: UploadFile = File(...)):
+def auditar_documento(request: Request, file: UploadFile = File(...)):
     """
     Endpoint principal para recibir facturas/documentos, 
     procesarlos mediante OCR y aplicar las reglas de auditoría.
@@ -131,7 +131,7 @@ async def auditar_documento(request: Request, file: UploadFile = File(...)):
         if file_path.exists():
             file_path.unlink()
 
-@router.post("/feedback")
+@router.post("/feedback", dependencies=[Depends(validar_token_auditor)])
 def registrar_feedback(payload: FeedbackPayload):
     """
     Registra las correcciones manuales del operador (Ground Truth) 
@@ -151,7 +151,7 @@ def registrar_feedback(payload: FeedbackPayload):
         logger.error(f"Error al almacenar el feedback: {str(e)}")
         raise HTTPException(status_code=500, detail=f"No se pudo guardar el feedback: {str(e)}")
 
-@router.post("/modelo/recargar")
+@router.post("/modelo/recargar", dependencies=[Depends(validar_token_auditor)])
 def recargar_modelo():
     """
     Recarga el modelo que utiliza el auditor sin reiniciar FastAPI.
@@ -170,7 +170,7 @@ def recargar_modelo():
 # Endpoints compatibles con el proxy PHP original
 @router.post("/fase1/extraer", dependencies=[Depends(validar_token_auditor)])
 @limiter.limit("10/minute")
-async def fase1_extraer(request: Request, imagen: UploadFile = File(...)):
+def fase1_extraer(request: Request, imagen: UploadFile = File(...)):
     """
     Endpoint compatible con el proxy PHP original para extraer datos de factura.
     """
@@ -248,7 +248,7 @@ def fase1_verificar(request: Request, datos: dict):
 
 @router.post("/fase1/comparar-directo", dependencies=[Depends(validar_token_auditor)])
 @limiter.limit("10/minute")
-async def fase1_comparar_directo(request: Request, imagen: UploadFile = File(...), datos_json: str = Form(...)):
+def fase1_comparar_directo(request: Request, imagen: UploadFile = File(...), datos_json: str = Form(...)):
     """
     Endpoint compatible con el proxy PHP original para comparación directa.
     """
@@ -291,7 +291,7 @@ async def fase1_comparar_directo(request: Request, imagen: UploadFile = File(...
         if file_path.exists():
             file_path.unlink()
 
-@router.get("/fase1/estadisticas")
+@router.get("/fase1/estadisticas", dependencies=[Depends(validar_token_auditor)])
 def fase1_estadisticas():
     """
     Endpoint compatible con el proxy PHP original para estadísticas.

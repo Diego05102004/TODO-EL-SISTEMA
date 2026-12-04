@@ -722,3 +722,43 @@
 2026-10-26 04:36:48,644 - modelo.auditor_recepcion - INFO - Tesseract encontrado en: C:\Program Files\Tesseract-OCR\tesseract.exe
 2026-10-26 04:37:02,584 - modelo.auditor_recepcion - INFO - Modelo ML cargado exitosamente desde modelo_actual.pkl
 2026-10-26 04:37:02,584 - modelo.auditor_recepcion - INFO - AuditorRecepcion inicializado - Fase 1: Verificación Asistida
+2026-12-04 00:49:40,743 - modelo.auditor_recepcion - INFO - Tesseract encontrado en: C:\Program Files\Tesseract-OCR\tesseract.exe
+2026-12-04 00:49:40,746 - modelo.auditor_recepcion - WARNING - No se encontró C:\xampp\htdocs\TODO-EL-SISTEMA\proyecto-casalai-ca\microservicio\conocimiento_externo\patrones_factura.yaml, usando patrones por defecto
+2026-12-04 00:49:40,747 - modelo.auditor_recepcion - WARNING - No se encontró C:\xampp\htdocs\TODO-EL-SISTEMA\proyecto-casalai-ca\microservicio\conocimiento_externo\reglas_validacion.yaml, usando reglas por defecto
+2026-12-04 00:49:40,747 - modelo.auditor_recepcion - INFO - Adaptador CSV creado: C:\xampp\htdocs\TODO-EL-SISTEMA\proyecto-casalai-ca\microservicio\conocimiento_externo\catalogo_productos.csv
+2026-12-04 00:49:40,748 - modelo.auditor_recepcion - WARNING - No se encontró C:\xampp\htdocs\TODO-EL-SISTEMA\proyecto-casalai-ca\microservicio\conocimiento_externo\configuracion_ml.yaml, usando configuración por defecto
+2026-12-04 00:49:52,846 - modelo.auditor_recepcion - INFO - Modelo ML cargado o actualizado desde modelo_actual.pkl
+2026-12-04 00:49:52,847 - modelo.auditor_recepcion - INFO - AuditorRecepcion inicializado - Fase 3: Automatización Completa (El Piloto)
+2026-12-04 00:49:52,849 - modelo.auditor_recepcion - INFO - Base de conocimiento cargada: 10 campos, 0 productos, 0 proveedores
+2026-12-04 00:50:55,739 - modelo.auditor_recepcion - INFO - Tesseract encontrado en: C:\Program Files\Tesseract-OCR\tesseract.exe
+2026-12-04 00:50:55,739 - modelo.auditor_recepcion - WARNING - No se encontró C:\xampp\htdocs\TODO-EL-SISTEMA\proyecto-casalai-ca\microservicio\conocimiento_externo\patrones_factura.yaml, usando patrones por defecto
+2026-12-04 00:50:55,740 - modelo.auditor_recepcion - WARNING - No se encontró C:\xampp\htdocs\TODO-EL-SISTEMA\proyecto-casalai-ca\microservicio\conocimiento_externo\reglas_validacion.yaml, usando reglas por defecto
+2026-12-04 00:50:55,740 - modelo.auditor_recepcion - INFO - Adaptador CSV creado: C:\xampp\htdocs\TODO-EL-SISTEMA\proyecto-casalai-ca\microservicio\conocimiento_externo\catalogo_productos.csv
+2026-12-04 00:50:55,741 - modelo.auditor_recepcion - WARNING - No se encontró C:\xampp\htdocs\TODO-EL-SISTEMA\proyecto-casalai-ca\microservicio\conocimiento_externo\configuracion_ml.yaml, usando configuración por defecto
+2026-12-04 00:50:58,475 - modelo.auditor_recepcion - INFO - Modelo ML cargado o actualizado desde modelo_actual.pkl
+2026-12-04 00:50:58,475 - modelo.auditor_recepcion - INFO - AuditorRecepcion inicializado - Fase 3: Automatización Completa (El Piloto)
+2026-12-04 00:50:58,476 - modelo.auditor_recepcion - INFO - Base de conocimiento cargada: 10 campos, 0 productos, 0 proveedores
+2026-12-04 02:21:50,691 - modelo.auditor_recepcion - INFO - Tesseract encontrado en: C:\Program Files\Tesseract-OCR\tesseract.exe
+2026-12-04 02:21:50,691 - modelo.auditor_recepcion - WARNING - No se encontró C:\xampp\htdocs\TODO-EL-SISTEMA\proyecto-casalai-ca\microservicio\conocimiento_externo\patrones_factura.yaml, usando patrones por defecto
+2026-12-04 02:21:50,691 - modelo.auditor_recepcion - WARNING - No se encontró C:\xampp\htdocs\TODO-EL-SISTEMA\proyecto-casalai-ca\microservicio\conocimiento_externo\reglas_validacion.yaml, usando reglas por defecto
+2026-12-04 02:21:50,692 - modelo.auditor_recepcion - INFO - Adaptador CSV creado: C:\xampp\htdocs\TODO-EL-SISTEMA\proyecto-casalai-ca\microservicio\conocimiento_externo\catalogo_productos.csv
+2026-12-04 02:21:50,692 - modelo.auditor_recepcion - WARNING - No se encontró C:\xampp\htdocs\TODO-EL-SISTEMA\proyecto-casalai-ca\microservicio\conocimiento_externo\configuracion_ml.yaml, usando configuración por defecto
+2026-12-04 02:21:54,215 - modelo.auditor_recepcion - INFO - Modelo ML cargado o actualizado desde modelo_actual.pkl
+2026-12-04 02:21:54,216 - modelo.auditor_recepcion - INFO - AuditorRecepcion inicializado - Fase 3: Automatización Completa (El Piloto)
+2026-12-04 02:21:54,217 - modelo.auditor_recepcion - INFO - Base de conocimiento cargada: 10 campos, 0 productos, 0 proveedores
+2026-12-04 02:47:09,248 - modelo.auditor_recepcion - INFO - Tesseract encontrado en: C:\Program Files\Tesseract-OCR\tesseract.exe
+2026-12-04 02:47:09,248 - modelo.auditor_recepcion - WARNING - No se encontró C:\xampp\htdocs\TODO-EL-SISTEMA\proyecto-casalai-ca\microservicio\conocimiento_externo\patrones_factura.yaml, usando patrones por defecto
+2026-12-04 02:47:09,249 - modelo.auditor_recepcion - WARNING - No se encontró C:\xampp\htdocs\TODO-EL-SISTEMA\proyecto-casalai-ca\microservicio\conocimiento_externo\reglas_validacion.yaml, usando reglas por defecto
+2026-12-04 02:47:09,249 - modelo.auditor_recepcion - INFO - Adaptador CSV creado: C:\xampp\htdocs\TODO-EL-SISTEMA\proyecto-casalai-ca\microservicio\conocimiento_externo\catalogo_productos.csv
+2026-12-04 02:47:09,249 - modelo.auditor_recepcion - WARNING - No se encontró C:\xampp\htdocs\TODO-EL-SISTEMA\proyecto-casalai-ca\microservicio\conocimiento_externo\configuracion_ml.yaml, usando configuración por defecto
+2026-12-04 02:47:20,373 - modelo.auditor_recepcion - INFO - Modelo ML cargado o actualizado desde modelo_actual.pkl
+2026-12-04 02:47:20,373 - modelo.auditor_recepcion - INFO - AuditorRecepcion inicializado - Fase 3: Automatización Completa (El Piloto)
+2026-12-04 02:47:20,374 - modelo.auditor_recepcion - INFO - Base de conocimiento cargada: 10 campos, 0 productos, 0 proveedores
+2026-12-04 02:47:48,819 - modelo.auditor_recepcion - INFO - Tesseract encontrado en: C:\Program Files\Tesseract-OCR\tesseract.exe
+2026-12-04 02:47:48,820 - modelo.auditor_recepcion - WARNING - No se encontró C:\xampp\htdocs\TODO-EL-SISTEMA\proyecto-casalai-ca\microservicio\conocimiento_externo\patrones_factura.yaml, usando patrones por defecto
+2026-12-04 02:47:48,820 - modelo.auditor_recepcion - WARNING - No se encontró C:\xampp\htdocs\TODO-EL-SISTEMA\proyecto-casalai-ca\microservicio\conocimiento_externo\reglas_validacion.yaml, usando reglas por defecto
+2026-12-04 02:47:48,821 - modelo.auditor_recepcion - INFO - Adaptador CSV creado: C:\xampp\htdocs\TODO-EL-SISTEMA\proyecto-casalai-ca\microservicio\conocimiento_externo\catalogo_productos.csv
+2026-12-04 02:47:48,821 - modelo.auditor_recepcion - WARNING - No se encontró C:\xampp\htdocs\TODO-EL-SISTEMA\proyecto-casalai-ca\microservicio\conocimiento_externo\configuracion_ml.yaml, usando configuración por defecto
+2026-12-04 02:47:52,485 - modelo.auditor_recepcion - INFO - Modelo ML cargado o actualizado desde modelo_actual.pkl
+2026-12-04 02:47:52,485 - modelo.auditor_recepcion - INFO - AuditorRecepcion inicializado - Fase 3: Automatización Completa (El Piloto)
+2026-12-04 02:47:52,486 - modelo.auditor_recepcion - INFO - Base de conocimiento cargada: 10 campos, 0 productos, 0 proveedores

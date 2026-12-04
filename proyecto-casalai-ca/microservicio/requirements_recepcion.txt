@@ -1,0 +1,26 @@
+# Dependencias del servicio FastAPI de Recepcion/OCR
+fastapi>=0.104.0
+uvicorn>=0.24.0
+pydantic-settings>=2.0.0
+python-dotenv>=1.0.0
+
+# Carga de comprobantes e imagenes (servidor sin interfaz grafica)
+Pillow>=10.4.0
+pytesseract>=0.3.10
+opencv-python-headless>=4.8.1
+pdf2image>=1.16.3
+python-multipart>=0.0.6
+
+# Modelo de confiabilidad y configuracion del auditor.
+# scikit-learn instala SciPy como dependencia transitiva.
+numpy>=1.26.0
+scikit-learn>=1.3.0
+joblib>=1.3.0
+pyyaml>=6.0
+
+# API y limitacion de solicitudes
+pydantic>=2.5.0
+slowapi>=0.1.9
+
+# Descomentar solo si BD_TIPO=mysql en el entorno del microservicio.
+# mysql-connector-python>=8.0.0

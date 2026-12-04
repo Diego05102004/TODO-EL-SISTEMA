@@ -8,7 +8,8 @@ namespace Usuario\ProyectoCasalaiCa\Config;
  * en la raíz del proyecto para facilitar la configuración en desarrollo.
  * 
  * En producción, se recomienda usar variables de entorno del sistema operativo
- * en lugar de este archivo para mayor seguridad.
+ * en lugar de este archivo. AUDITOR_RECEPCION_TOKEN es una excepción: cuando
+ * existe en el .env privado del proyecto, ese valor es autoritativo para PHP.
  */
 
 class EnvLoader {
@@ -96,7 +97,9 @@ class EnvLoader {
     }
     
     private static function setEnvVar($name, $value) {
-        if (getenv($name) !== false || array_key_exists($name, $_ENV) || array_key_exists($name, $_SERVER)) {
+        $tokenDesdeArchivoEsAutoritativo = $name === 'AUDITOR_RECEPCION_TOKEN';
+        if (!$tokenDesdeArchivoEsAutoritativo &&
+            (getenv($name) !== false || array_key_exists($name, $_ENV) || array_key_exists($name, $_SERVER))) {
             return;
         }
 
@@ -110,6 +113,10 @@ class EnvLoader {
         
         // Convertir \n a saltos de línea reales (para claves RSA)
         $value = str_replace('\\n', "\n", $value);
+
+        if ($tokenDesdeArchivoEsAutoritativo && trim($value) === '') {
+            return;
+        }
         
         // Establecer variable de entorno
         putenv("$name=$value");

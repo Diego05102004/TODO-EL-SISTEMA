@@ -23,7 +23,9 @@ microservicio/
 ├── temp_uploads/                 # Uploads temporales
 ├── factura_cache/                # Cache de facturas
 ├── logs_metricas/                # Logs y métricas
+├── main_recepcion.py             # Aplicación FastAPI solo para recepción/OCR
 ├── requirements.txt
+├── requirements_recepcion.txt    # Dependencias para recepción/OCR separada
 └── README.md
 ```
 
@@ -57,6 +59,25 @@ pip install -r requirements.txt
 uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
+### Despliegue separado: Recepción/OCR
+
+Para ejecutar solo Recepción/OCR, crea un entorno virtual e instala
+`requirements_recepcion.txt`. El archivo omite pandas, que solo usa el logger
+compartido y las herramientas de reentrenamiento; si se configura `BD_TIPO=mysql`,
+habilita también `mysql-connector-python` en ese archivo.
+
+```bash
+mkdir -p ~/venvs
+python -m venv ~/venvs/recepcion
+~/venvs/recepcion/bin/python -m pip install --no-cache-dir -r requirements_recepcion.txt
+~/venvs/recepcion/bin/python -m uvicorn main_recepcion:app --host :: --port 8300
+```
+
+En Alwaysdata, configura el comando como servicio persistente solo si el plan
+incluye **Advanced → Services**; el plan Free no ofrece esa función. Usa el host
+y puerto asignados por el panel. Instala Tesseract y Poppler por separado para
+que el procesamiento OCR de imágenes y PDFs funcione.
+
 ## 🔌 API Endpoints
 
 | Método | Endpoint | Descripción |
@@ -74,11 +95,18 @@ uvicorn main:app --host 127.0.0.1 --port 8000
 
 El módulo PHP invoca estos endpoints a través de `Modelo/Servicio/RecepcionIAProxy.php`; PHP debe tener habilitada la extensión cURL. La URL base se configura con `RECEPCION_IA_URL` y por defecto es `http://127.0.0.1:8000`. El proxy aplica timeout total de 7,5 segundos, un reintento limitado para fallos de conexión/HTTP transitorios y un circuit breaker compartido en el host PHP: tres fallos consecutivos abren el circuito por dos minutos. El frontend aplica además un timeout de 8 segundos y activa el registro manual cuando detecta indisponibilidad.
 
-Para Auditoría de Recepción, configura `AUDITOR_RECEPCION_TOKEN` una sola vez (32–256 caracteres) en el `.env` privado de la raíz del proyecto. PHP y FastAPI usan ese mismo valor; `microservicio/.env` queda reservado para las demás opciones del servicio. En producción, configura el mismo secreto como variable de entorno de los procesos PHP y FastAPI. Reinicia ambos procesos después de cambiarlo. Todos los operadores usan el proxy PHP, que agrega el encabezado secreto; no configures ni distribuyas el token en JavaScript, navegadores ni variables `EXPO_PUBLIC_`. Un token por usuario no aplica: es una credencial servicio-a-servicio.
+En desarrollo local, PHP lee las URLs y los tokens compartidos desde el `.env` privado de la raíz del proyecto. FastAPI prioriza los tokens de `microservicio/.env`; para una clave que falte, usa primero el entorno del proceso y después el `.env` raíz como respaldo. En PHP, `AUDITOR_RECEPCION_TOKEN` del `.env` raíz tiene prioridad sobre una variable homónima del proceso cuando no está vacío. En Alwaysdata, coloca ese token en el `.env` privado de la raíz PHP (junto a `Modelo/`) o define el mismo valor en el entorno del sitio; no lo pongas en Git ni en el navegador. Los tokens deben tener entre 32 y 256 caracteres, coincidir entre PHP y FastAPI, y ser secretos distintos para cada API.
 
-La vista de productos usa `Modelo/Servicio/AnaliticaPredictivaProxy.php` para comunicarse con los endpoints nuevos. Configurar `ANALITICA_PREDICTIVA_URL` (por defecto `http://127.0.0.1:8000`) y el mismo secreto privado `ANALITICA_PREDICTIVA_TOKEN` en los entornos de PHP/Apache y FastAPI. FastAPI comprueba el token en las tres rutas de analítica; no exponerlo al navegador. Mantener el servicio enlazado a `127.0.0.1` cuando se ejecuta en el host de PHP.
+La vista de productos usa `Modelo/Servicio/AnaliticaPredictivaProxy.php`; su URL base también se configura con `ANALITICA_PREDICTIVA_URL` y por defecto es `http://127.0.0.1:8000`.
 
-En Apache, define el token una sola vez en la configuración activa del servidor. No agregues a `.htaccess` un `SetEnv ANALITICA_PREDICTIVA_TOKEN` con un valor de ejemplo, porque puede sobrescribir el token real heredado por PHP.
+### Ejecutar localmente o atender PHP alojado desde la laptop
+
+- Para que PHP y FastAPI corran en la misma computadora, deja ambas URLs en `http://127.0.0.1:8000` y ejecuta el servicio unificado con `uvicorn main:app`. Instala `requirements.txt` en la laptop; `main_recepcion:app` sirve solo OCR y no incluye Analítica Predictiva.
+- Para que PHP de Alwaysdata llame a FastAPI en una laptop, el túnel debe proporcionar una URL HTTPS accesible desde Alwaysdata que reenvíe a `http://127.0.0.1:8000`. En el panel de PHP, configura las dos URLs con esa base HTTPS y los dos tokens correspondientes. No publiques los tokens, no los pongas en JavaScript y no uses HTTP público.
+- La laptop, FastAPI y el túnel deben permanecer activos. Una URL de túnel temporal puede cambiar al reiniciarse. Esta modalidad es para pruebas con datos ficticios; no es una opción de producción ni garantiza disponibilidad.
+- Protege todas las rutas que modifican datos o controlan modelos antes de exponer el proceso. `/health` y `/` son comprobaciones públicas; las rutas operativas de Recepción requieren `AUDITOR_RECEPCION_TOKEN`.
+
+El repositorio debe contener el código Python, los manifiestos y los artefactos de runtime necesarios para reconstruir el servicio en la laptop. No subas `.env`, entornos virtuales, tokens ni credenciales; el hosting PHP no necesita instalar las dependencias Python si el servicio corre en la laptop.
 
 La factura adjunta se conserva en `comprobantes/recepcion/`, con acceso HTTP denegado. Los manifiestos `.json` indican el correlativo, la recepción y si quedó `pendiente_ocr`; todavía no existe un trabajador batch que procese automáticamente esos pendientes.
 

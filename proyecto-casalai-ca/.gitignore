@@ -17,6 +17,11 @@ cl-app/
 /microservicio/modelo/__pycache__/
 /microservicio/controlador/__pycache__/
 /microservicio/tests/__pycache__/
+/microservicio/.venv/
+/microservicio/venv/
+/microservicio/venvs/
+**/__pycache__/
+*.py[cod]
 
 # Claves RSA generadas
 *.pem

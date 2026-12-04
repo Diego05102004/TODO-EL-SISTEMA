@@ -13,68 +13,39 @@ Este documento explica cómo iniciar y configurar el microservicio unificado que
 ### Opción 1: Usar el script PowerShell (Recomendado)
 
 ```powershell
-cd C:\xampp\htdocs\proyecto-casalai-ca\microservicio
+cd C:\xampp\htdocs\TODO-EL-SISTEMA\proyecto-casalai-ca\microservicio
 .\iniciar_servicio.ps1
 ```
 
 ### Opción 2: Usar el script Batch
 
 ```cmd
-cd C:\xampp\htdocs\proyecto-casalai-ca\microservicio
+cd C:\xampp\htdocs\TODO-EL-SISTEMA\proyecto-casalai-ca\microservicio
 iniciar_servicio.bat
 ```
 
 ### Opción 3: Manualmente
 
 ```powershell
-cd C:\xampp\htdocs\proyecto-casalai-ca\microservicio
-$env:ANALITICA_PREDICTIVA_TOKEN="7u6ssg9js6_hn8rkpIgmSjITmodKqa7TVzTEcz_wi3M"
+cd C:\xampp\htdocs\TODO-EL-SISTEMA\proyecto-casalai-ca\microservicio
 python -m uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 
 ---
 
-## 🔧 Configuración del Token de Analítica
+## Configuración privada para PHP y FastAPI
 
-El token de analítica debe estar configurado en AMBOS lados:
+En localhost, copia `.env.example` como `.env` en la raíz del proyecto y completa
+los valores privados de `AUDITOR_RECEPCION_TOKEN` y
+`ANALITICA_PREDICTIVA_TOKEN` (32–256 caracteres cada uno). Las URLs locales de
+ambos proxies deben ser `http://127.0.0.1:8000`. El cargador PHP y `main.py`
+leen el `.env` local; no lo subas al repositorio.
 
-### 1. En el microservicio Python (ya configurado)
-
-El token se configura automáticamente al iniciar el servidor con los scripts anteriores.
-
-### 2. En el entorno PHP/XAMPP (IMPORTANTE)
-
-Para que el sistema PHP pueda comunicarse con el microservicio, debes configurar la variable de entorno en XAMPP:
-
-#### Opción A: Configurar variable de entorno del sistema (Windows)
-
-1. Presiona `Win + R` y escribe `sysdm.cpl`
-2. Ve a la pestaña "Avanzado"
-3. Haz clic en "Variables de entorno"
-4. En "Variables del sistema", agrega una nueva variable:
-   - **Nombre de variable:** `ANALITICA_PREDICTIVA_TOKEN`
-   - **Valor de variable:** `7u6ssg9js6_hn8rkpIgmSjITmodKqa7TVzTEcz_wi3M`
-5. Reinicia Apache/XAMPP
-
-#### Opción B: Configurar en el archivo de configuración de PHP
-
-1. Edita el archivo `C:\xampp\apache\conf\httpd.conf`
-2. Agrega al final del archivo:
-```apache
-SetEnv ANALITICA_PREDICTIVA_TOKEN "7u6ssg9js6_hn8rkpIgmSjITmodKqa7TVzTEcz_wi3M"
-```
-3. Reinicia Apache
-
-#### Opción C: Configurar en el archivo .env del proyecto PHP
-
-Si tu proyecto PHP usa variables de entorno:
-
-1. Crea o edita el archivo `.env` en la raíz del proyecto PHP
-2. Agrega:
-```
-ANALITICA_PREDICTIVA_TOKEN=7u6ssg9js6_hn8rkpIgmSjITmodKqa7TVzTEcz_wi3M
-ANALITICA_PREDICTIVA_URL=http://127.0.0.1:8000
-```
+Para atender solicitudes del PHP alojado desde la laptop, mantén FastAPI unido
+a `127.0.0.1:8000` y usa un túnel HTTPS. Configura en el entorno privado de PHP
+de Alwaysdata ambas URLs con la base HTTPS del túnel y los mismos tokens que
+FastAPI. No uses HTTP público ni compartas los tokens con el navegador. La
+conexión solo estará disponible mientras la laptop y el túnel estén activos.
 
 ---
 
@@ -86,18 +57,10 @@ Abre en tu navegador:
 - http://127.0.0.1:8000 - Debe mostrar: `{"status":"online",...}`
 - http://127.0.0.1:8000/api/v1/analitica - Debe mostrar: `{"status":"online","service":"Analítica Predictiva"}`
 
-### 2. Verificar que el token está configurado en PHP
+### 2. Verificar comunicación autenticada
 
-Crea un archivo de prueba `test_token.php`:
-```php
-<?php
-echo "Token configurado: " . getenv('ANALITICA_PREDICTIVA_TOKEN');
-?>
-```
-
-Accede a: `http://localhost/test_token.php`
-
-Si muestra el token, está configurado correctamente.
+Usa una operación del sistema que pase por el proxy PHP. No imprimas el token
+en una página, log ni respuesta HTTP.
 
 ---
 

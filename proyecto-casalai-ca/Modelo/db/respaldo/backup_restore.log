@@ -30,3 +30,11 @@
 [2026-11-08T15:35:27-04:00] Comando: "C:\xampp\mysql\bin\mysql.exe" --user="root" --password="" --host="localhost" casalai_principal < "C:\xampp\htdocs\TODO-EL-SISTEMA\proyecto-casalai-ca\Modelo\Usuario\ProyectoCasalaiCa\Clases/../../../../Modelo/db/respaldo/temp_restore_1794166523.sql" 2>&1
 [2026-11-08T15:35:27-04:00] Resultado: 0
 [2026-11-08T15:35:27-04:00] Salida: 
+[2026-12-03T19:29:19-04:00] RESTAURAR: tipo=S, db=casalai_seguridad, archivo=C:\xampp\htdocs\TODO-EL-SISTEMA\proyecto-casalai-ca\Modelo\Usuario\ProyectoCasalaiCa\Clases/../../../../Modelo/db/respaldo/backup_seguridad_20261203_192714.enc
+[2026-12-03T19:29:19-04:00] Comando: "C:\xampp\mysql\bin\mysql.exe" --user="root" --password="" --host="localhost" casalai_seguridad < "C:\xampp\htdocs\TODO-EL-SISTEMA\proyecto-casalai-ca\Modelo\Usuario\ProyectoCasalaiCa\Clases/../../../../Modelo/db/respaldo/temp_restore_1796340559.sql" 2>&1
+[2026-12-03T19:29:19-04:00] Resultado: 1
+[2026-12-03T19:29:19-04:00] Salida: ERROR 1049 (42000): Unknown database 'casalai_seguridad'
+[2026-12-03T19:29:43-04:00] RESTAURAR: tipo=S, db=casalai_seguridad, archivo=C:\xampp\htdocs\TODO-EL-SISTEMA\proyecto-casalai-ca\Modelo\Usuario\ProyectoCasalaiCa\Clases/../../../../Modelo/db/respaldo/backup_seguridad_20261203_192714.enc
+[2026-12-03T19:29:43-04:00] Comando: "C:\xampp\mysql\bin\mysql.exe" --user="root" --password="" --host="localhost" casalai_seguridad < "C:\xampp\htdocs\TODO-EL-SISTEMA\proyecto-casalai-ca\Modelo\Usuario\ProyectoCasalaiCa\Clases/../../../../Modelo/db/respaldo/temp_restore_1796340582.sql" 2>&1
+[2026-12-03T19:29:43-04:00] Resultado: 0
+[2026-12-03T19:29:43-04:00] Salida: 

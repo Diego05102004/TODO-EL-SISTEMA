@@ -11,7 +11,7 @@ class AnaliticaPredictivaProxy
     public function __construct($baseUrl = null, $token = null)
     {
         $this->baseUrl = rtrim($baseUrl ?: (getenv('ANALITICA_PREDICTIVA_URL') ?: 'http://127.0.0.1:8000'), '/');
-        $this->token = $token ?: (getenv('ANALITICA_PREDICTIVA_TOKEN') ?: '7u6ssg9js6_hn8rkpIgmSjITmodKqa7TVzTEcz_wi3M');
+        $this->token = $token ?: (getenv('ANALITICA_PREDICTIVA_TOKEN') ?: '');
     }
 
     public function obtenerDashboard(array $datos)
@@ -34,8 +34,8 @@ class AnaliticaPredictivaProxy
         if (!function_exists('curl_init')) {
             throw new RuntimeException('La extensión cURL no está disponible en PHP.');
         }
-        if (strlen($this->token) < 32) {
-            throw new RuntimeException('Configure ANALITICA_PREDICTIVA_TOKEN con al menos 32 caracteres en PHP y FastAPI.');
+        if (strlen($this->token) < 32 || strlen($this->token) > 256) {
+            throw new RuntimeException('Configure ANALITICA_PREDICTIVA_TOKEN con entre 32 y 256 caracteres en PHP y FastAPI.');
         }
 
         $cuerpo = json_encode($datos, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
