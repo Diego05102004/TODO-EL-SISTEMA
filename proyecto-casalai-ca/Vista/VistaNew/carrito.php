@@ -62,15 +62,14 @@ ob_start();
 
             <!-- Carrito Section -->
             <div class="carrito-section" data-cart-count="<?php echo count($gruposCarrito); ?>">
-                <div class="section-header">
-                    <h2>Carrito de Compras</h2>
+                <div class="section-header" style="display: flex; justify-content: center; align-items: center;">
                     <div class="section-actions">
-                        <button class="btn-clear" onclick="clearCart()">
-                            <span class="btn-icon"><i class="fas fa-trash"></i></span>
+                        <button class="btn-table-superior btn-vaciar" onclick="clearCart()">
+                            <i class="fas fa-trash"></i>
                             Vaciar Carrito
                         </button>
-                        <button class="btn-checkout" onclick="checkout()">
-                            <span class="btn-icon"><i class="fas fa-credit-card"></i></span>
+                        <button class="btn-table-superior btn-filter" onclick="checkout()">
+                            <i class="fas fa-credit-card"></i>
                             Procesar Compra
                         </button>
                     </div>
@@ -341,7 +340,7 @@ ob_start();
                     border-color: #2196F3;
                     outline: none;
                 }
-
+/*
                 .btn-clear, .btn-checkout {
                     padding: 12px 20px;
                     border: none;
@@ -368,7 +367,7 @@ ob_start();
                 .btn-clear:hover, .btn-checkout:hover {
                     transform: translateY(-2px);
                     box-shadow: 0 8px 20px rgba(33, 150, 243, 0.3);
-                }
+                }*/
 
                 .btn-action {
                     width: 35px;
