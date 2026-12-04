@@ -24,180 +24,133 @@ if (!Auth::validateToken() && isset($_SESSION['id_usuario']) && isset($_SESSION[
 }
 
 // Variables para los componentes reutilizables
-$pagina_actual = 'reporteRecepcion';
-$titulo_pagina = 'Reportes de Recepción';
+$pagina_actual = 'Reportes de Inventario';
+$titulo_pagina = 'Generar Reportes de Inventario';
 
 // Iniciar el buffer de contenido
 ob_start();
 ?>
 
-            <!-- Reporte de Recepciones Section -->
-            <div class="reporte-section">
-                <div class="section-header">
-                    <h2>Reportes de Recepción</h2>
-                    <button class="btn-back" onclick="window.location.href='?pagina=recepcion'">
-                        <span class="btn-icon"><i class="fas fa-arrow-left"></i></span>
-                        Volver a Recepciones
+<!-- Reporte de Recepciones Section -->
+<div class="reporte-section">
+    <div class="section-header">
+        <h2>Reportes de Recepción</h2>
+        <button class="btn-back" onclick="window.location.href='?pagina=recepcion'">
+            <span class="btn-icon"><i class="fas fa-arrow-left"></i></span>
+            Volver a Recepciones
+        </button>
+    </div>
+
+    <!-- Filtros de Reporte -->
+    <div class="reporte-filters">
+        <div class="filter-card">
+            <h3><i class="fas fa-filter"></i> Filtros del Reporte</h3>
+            <form id="reporteForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="tipoReporte">Tipo de Reporte*</label>
+                        <select id="tipoReporte" name="tipoReporte" required>
+                            <option value="">Seleccione un tipo</option>
+                            <option value="todos">Todos los Reportes</option>
+                            <option value="proveedor">Recepciones por Proveedor</option>
+                            <option value="productos">Productos más Recibidos</option>
+                            <option value="mensual">Recepciones Mensuales</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="tipoGrafica">Tipo de Gráfica*</label>
+                        <select id="tipoGrafica" name="tipoGrafica" required>
+                            <option value="">Seleccione un tipo</option>
+                            <option value="bar">Barras</option>
+                            <option value="pie">Pastel</option>
+                            <option value="line">Líneas</option>
+                            <option value="doughnut">Rosca</option>
+                            <option value="polarArea">Área Polar</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="fechaInicio">Fecha Desde*</label>
+                        <input type="date" id="fechaInicio" name="fechaInicio" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="fechaFin">Fecha Hasta*</label>
+                        <input type="date" id="fechaFin" name="fechaFin" required>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-generate">
+                        <span class="btn-icon"><i class="fas fa-chart-bar"></i></span>
+                        Generar Reporte
+                    </button>
+                    <button type="button" class="btn-pdf" onclick="generarPDF()">
+                        <span class="btn-icon"><i class="fas fa-file-pdf"></i></span>
+                        Descargar PDF
                     </button>
                 </div>
+            </form>
+        </div>
+    </div>
 
-                <!-- Filtros de Reporte -->
-                <div class="reporte-filters">
-                    <div class="filter-card">
-                        <h3><i class="fas fa-filter"></i> Filtros del Reporte</h3>
-                        <form id="reporteForm">
-                            <div class="form-row">
-                                <div class="form-group">
-                                    <label for="tipoReporte">Tipo de Reporte*</label>
-                                    <select id="tipoReporte" name="tipoReporte" required>
-                                        <option value="">Seleccione un tipo</option>
-                                        <option value="todos">Todos los Reportes</option>
-                                        <option value="proveedor">Recepciones por Proveedor</option>
-                                        <option value="productos">Productos más Recibidos</option>
-                                        <option value="mensual">Recepciones Mensuales</option>
-                                    </select>
-                                </div>
-
-                                <div class="form-group">
-                                    <label for="tipoGrafica">Tipo de Gráfica*</label>
-                                    <select id="tipoGrafica" name="tipoGrafica" required>
-                                        <option value="">Seleccione un tipo</option>
-                                        <option value="bar">Barras</option>
-                                        <option value="pie">Pastel</option>
-                                        <option value="line">Líneas</option>
-                                        <option value="doughnut">Rosca</option>
-                                        <option value="polarArea">Área Polar</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div class="form-row">
-                                <div class="form-group">
-                                    <label for="fechaInicio">Fecha Desde*</label>
-                                    <input type="date" id="fechaInicio" name="fechaInicio" required>
-                                </div>
-
-                                <div class="form-group">
-                                    <label for="fechaFin">Fecha Hasta*</label>
-                                    <input type="date" id="fechaFin" name="fechaFin" required>
-                                </div>
-                            </div>
-
-                            <div class="form-actions">
-                                <button type="submit" class="btn-generate">
-                                    <span class="btn-icon"><i class="fas fa-chart-bar"></i></span>
-                                    Generar Reporte
-                                </button>
-                                <button type="button" class="btn-pdf" onclick="generarPDF()">
-                                    <span class="btn-icon"><i class="fas fa-file-pdf"></i></span>
-                                    Descargar PDF
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-
-                <!-- Área de Gráficas -->
-                <div class="graficas-container">
-                    <div class="grafica-card">
-                        <div class="grafica-header">
-                            <h3>Recepciones por Proveedor</h3>
-                            <div class="grafica-actions">
-                                <button class="btn-grafica-action" onclick="exportarGrafica('proveedor')">
-                                    <i class="fas fa-download"></i>
-                                </button>
-                                <button class="btn-grafica-action" onclick="expandirGrafica('proveedor')">
-                                    <i class="fas fa-expand"></i>
-                                </button>
-                            </div>
-                        </div>
-                        <div class="grafica-content">
-                            <canvas id="graficaProveedor"></canvas>
-                        </div>
-                    </div>
-
-                    <div class="grafica-card">
-                        <div class="grafica-header">
-                            <h3>Productos más Recibidos</h3>
-                            <div class="grafica-actions">
-                                <button class="btn-grafica-action" onclick="exportarGrafica('productos')">
-                                    <i class="fas fa-download"></i>
-                                </button>
-                                <button class="btn-grafica-action" onclick="expandirGrafica('productos')">
-                                    <i class="fas fa-expand"></i>
-                                </button>
-                            </div>
-                        </div>
-                        <div class="grafica-content">
-                            <canvas id="graficaProductos"></canvas>
-                        </div>
-                    </div>
-
-                    <div class="grafica-card full-width">
-                        <div class="grafica-header">
-                            <h3>Tendencia de Recepciones Mensuales</h3>
-                            <div class="grafica-actions">
-                                <button class="btn-grafica-action" onclick="exportarGrafica('mensual')">
-                                    <i class="fas fa-download"></i>
-                                </button>
-                                <button class="btn-grafica-action" onclick="expandirGrafica('mensual')">
-                                    <i class="fas fa-expand"></i>
-                                </button>
-                            </div>
-                        </div>
-                        <div class="grafica-content">
-                            <canvas id="graficaMensual"></canvas>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Resumen de Datos -->
-                <div class="resumen-container">
-                    <div class="resumen-card">
-                        <div class="resumen-icon">
-                            <i class="fas fa-inbox"></i>
-                        </div>
-                        <div class="resumen-content">
-                            <h4>Total Recepciones</h4>
-                            <p class="resumen-value">156</p>
-                            <span class="resumen-trend positive">+12% vs mes anterior</span>
-                        </div>
-                    </div>
-
-                    <div class="resumen-card">
-                        <div class="resumen-icon">
-                            <i class="fas fa-box"></i>
-                        </div>
-                        <div class="resumen-content">
-                            <h4>Productos Recibidos</h4>
-                            <p class="resumen-value">1,234</p>
-                            <span class="resumen-trend positive">+8% vs mes anterior</span>
-                        </div>
-                    </div>
-
-                    <div class="resumen-card">
-                        <div class="resumen-icon">
-                            <i class="fas fa-dollar-sign"></i>
-                        </div>
-                        <div class="resumen-content">
-                            <h4>Valor Total</h4>
-                            <p class="resumen-value">$45,678</p>
-                            <span class="resumen-trend positive">+15% vs mes anterior</span>
-                        </div>
-                    </div>
-
-                    <div class="resumen-card">
-                        <div class="resumen-icon">
-                            <i class="fas fa-building"></i>
-                        </div>
-                        <div class="resumen-content">
-                            <h4>Proveedores Activos</h4>
-                            <p class="resumen-value">12</p>
-                            <span class="resumen-trend neutral">Sin cambios</span>
-                        </div>
-                    </div>
+    <!-- Área de Gráficas -->
+    <div class="graficas-container">
+        <div class="grafica-card">
+            <div class="grafica-header">
+                <h3>Recepciones por Proveedor</h3>
+                <div class="grafica-actions">
+                    <button class="btn-grafica-action" onclick="exportarGrafica('proveedor')">
+                        <i class="fas fa-download"></i>
+                    </button>
+                    <button class="btn-grafica-action" onclick="expandirGrafica('proveedor')">
+                        <i class="fas fa-expand"></i>
+                    </button>
                 </div>
             </div>
+            <div class="grafica-content">
+                <canvas id="graficaProveedor"></canvas>
+            </div>
+        </div>
+
+        <div class="grafica-card">
+            <div class="grafica-header">
+                <h3>Productos más Recibidos</h3>
+                <div class="grafica-actions">
+                    <button class="btn-grafica-action" onclick="exportarGrafica('productos')">
+                        <i class="fas fa-download"></i>
+                    </button>
+                    <button class="btn-grafica-action" onclick="expandirGrafica('productos')">
+                        <i class="fas fa-expand"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="grafica-content">
+                <canvas id="graficaProductos"></canvas>
+            </div>
+        </div>
+
+        <div class="grafica-card full-width">
+            <div class="grafica-header">
+                <h3>Tendencia de Recepciones Mensuales</h3>
+                <div class="grafica-actions">
+                    <button class="btn-grafica-action" onclick="exportarGrafica('mensual')">
+                        <i class="fas fa-download"></i>
+                    </button>
+                    <button class="btn-grafica-action" onclick="expandirGrafica('mensual')">
+                        <i class="fas fa-expand"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="grafica-content">
+                <canvas id="graficaMensual"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
 
             <style>
                 /* Estilos específicos de Reporte de Recepción */

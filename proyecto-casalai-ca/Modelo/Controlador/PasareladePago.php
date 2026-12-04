@@ -76,6 +76,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['accion'])) {
 
             $id_factura = $_POST['id_factura'] ?? null;
             $pagos = $_POST['pagos'];
+            if (!is_array($pagos)) {
+                echo json_encode(['status' => 'error', 'message' => 'Los datos de los pagos no tienen un formato válido.']);
+                exit;
+            }
             $resultados = [];
             $errores = [];
 
@@ -93,10 +97,60 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['accion'])) {
                 echo json_encode(['status' => 'error', 'message' => 'No se pudo validar el pedido. Inténtalo nuevamente.']);
                 exit;
             }
+
+            $cuentasDisponibles = (new Cuentabanco())->consultarCuentabanco();
+            if (!is_array($cuentasDisponibles)) {
+                http_response_code(503);
+                echo json_encode([
+                    'status' => 'error',
+                    'message' => 'No se pudieron validar las cuentas de pago. Inténtalo nuevamente.'
+                ]);
+                exit;
+            }
+
+            $cuentasActivasPorId = [];
+            foreach ($cuentasDisponibles as $cuentaDisponible) {
+                if (!is_array($cuentaDisponible) ||
+                    strtolower(trim((string)($cuentaDisponible['estado'] ?? ''))) !== 'habilitado') {
+                    continue;
+                }
+
+                $idCuentaDisponible = (string)($cuentaDisponible['id_cuenta'] ?? '');
+                if (!preg_match('/^[1-9][0-9]*$/D', $idCuentaDisponible)) {
+                    continue;
+                }
+
+                $cuentasActivasPorId[$idCuentaDisponible] = array_map(
+                    static function ($metodo) {
+                        return strtolower(trim($metodo));
+                    },
+                    explode(',', (string)($cuentaDisponible['metodos'] ?? ''))
+                );
+            }
             
             // Validar cada pago individualmente
             foreach ($pagos as $index => $pagoData) {
-                $tipoPago = trim((string)($pagoData['tipo'] ?? ''));
+                if (!is_array($pagoData)) {
+                    $errores[] = 'Pago ' . ($index + 1) . ': los datos tienen un formato inválido.';
+                    continue;
+                }
+
+                $tipoPago = is_string($pagoData['tipo'] ?? null)
+                    ? trim($pagoData['tipo'])
+                    : '';
+                $idCuentaPago = is_scalar($pagoData['cuenta'] ?? null)
+                    ? (string)$pagoData['cuenta']
+                    : '';
+                $metodosPagoPermitidos = ['Pago Movil', 'Transferencia', 'Zelle'];
+                if (!in_array($tipoPago, $metodosPagoPermitidos, true)) {
+                    $errores[] = 'Pago ' . ($index + 1) . ': el método de pago no es válido.';
+                }
+                if (!preg_match('/^[1-9][0-9]*$/D', $idCuentaPago) ||
+                    !isset($cuentasActivasPorId[$idCuentaPago]) ||
+                    !in_array(strtolower($tipoPago), $cuentasActivasPorId[$idCuentaPago] ?? [], true)) {
+                    $errores[] = 'Pago ' . ($index + 1) . ': la cuenta no está activa o no admite el método seleccionado.';
+                }
+
                 $observaciones = $tipoPago === 'Zelle'
                     ? trim((string)($pagoData['observaciones'] ?? ''))
                     : '';

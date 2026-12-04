@@ -210,6 +210,15 @@
     box-shadow: 0 4px 12px rgba(44, 75, 250, 0.479);
 }
 
+.btn-vaciar {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+}
+
+.btn-vaciar:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(250, 44, 44, 0.479);
+}
+
 .btn-save-p {
     background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
 }

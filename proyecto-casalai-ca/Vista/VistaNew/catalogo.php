@@ -57,19 +57,6 @@ include __DIR__ . '/../NavBar.php';
 <?php endif; ?>
 
     <div id="storeContent" class="storefront-page" data-store-page="catalogo">
-        <section class="catalogo-container mt-4">
-        <header class="storefront-heading">
-            <div>
-                <span class="storefront-eyebrow">CASALAI · TIENDA</span>
-                <h1>Catálogo de productos</h1>
-                <p>Explora productos y combos disponibles para ti.</p>
-            </div>
-            <?php if ($esCliente): ?>
-                <a class="btn btn-outline-primary" href="?pagina=carrito">
-                    <i class="bi bi-cart3"></i> Ver carrito
-                </a>
-            <?php endif; ?>
-        </header>
 
         <!-- Pestañas de navegación -->
         <div class="catalogo-tabs">
@@ -509,6 +496,9 @@ include __DIR__ . '/../NavBar.php';
 </main>
 <?php endif; ?>
 
+<style>
+    img.local-icon {margin-top: -3px;}
+</style>
     <!--footer-->
 
     <script src="assets/public/js/jquery-3.7.1.min.js"></script>

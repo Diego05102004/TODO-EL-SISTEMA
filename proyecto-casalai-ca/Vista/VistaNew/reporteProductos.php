@@ -25,8 +25,8 @@ if (!Auth::validateToken() && isset($_SESSION['id_usuario']) && isset($_SESSION[
     }
 }
 
-$pagina_actual = 'reporteProductos';
-$titulo_pagina = 'Reporte de Productos';
+$pagina_actual = 'Reporte de Productos';
+$titulo_pagina = 'Generar Reporte de Productos';
 
 $jsonOptions = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE;
 $masVendidosJson = json_encode($masVendidos ?? [], $jsonOptions) ?: '[]';
@@ -35,56 +35,32 @@ $rotacionJson = json_encode($rotacion ?? [], $jsonOptions) ?: '[]';
 $categoriasJson = json_encode($categorias ?? [], $jsonOptions) ?: '[]';
 $reporteCategoriasJson = json_encode($reporteCategorias ?? [], $jsonOptions) ?: '[]';
 
-$totalProductos = count($stockProductos ?? []);
-$productosStockBajo = count(array_filter($stockProductos ?? [], static function ($producto) {
-    return ($producto['categoria_stock'] ?? '') === 'Bajo Stock';
-}));
-$totalCategorias = count($categorias ?? []);
-
 ob_start();
 ?>
 
-<div class="summary-cards">
-    <div class="summary-card sales">
-        <div class="card-icon"><i class="fas fa-boxes"></i></div>
-        <div class="card-content">
-            <h3>Productos</h3>
-            <p class="card-value"><?php echo number_format($totalProductos); ?></p>
-        </div>
-    </div>
-    <div class="summary-card expenses">
-        <div class="card-icon"><i class="fas fa-triangle-exclamation"></i></div>
-        <div class="card-content">
-            <h3>Stock Bajo</h3>
-            <p class="card-value"><?php echo number_format($productosStockBajo); ?></p>
-        </div>
-    </div>
-    <div class="summary-card income">
-        <div class="card-icon"><i class="fas fa-tags"></i></div>
-        <div class="card-content">
-            <h3>Categorías</h3>
-            <p class="card-value"><?php echo number_format($totalCategorias); ?></p>
-        </div>
-    </div>
-</div>
-
 <section class="report-card rp-report" id="resultadoReporteProductos">
     <div class="section-header">
-        <h2><i class="fas fa-chart-column"></i> Reportes de Productos</h2>
+        <h2>Reportes de Productos</h2>
         <div class="section-actions">
-            <button type="button" class="btn-primary-action" id="generarReporteProducto">
+            <button type="button" class="btn-table-superior btn-filter" title="Generar Reporte de Productos" id="generarReporteProducto">
                 <i class="fas fa-chart-bar"></i> Generar Reporte
             </button>
-            <button type="button" class="btn-export" id="descargarPDFProductos">
+            <button type="button" class="btn-table-superior btn-filter" title="Descargar Reporte de Productos" id="descargarPDFProductos">
                 <i class="fas fa-file-pdf"></i> Descargar PDF
+            </button>
+            <button type="button" class="btn-table-superior btn-ayuda" id="btn-ayuda-reporteProductos" title="Visualizar Ayuda">
+                <img src="assets/img/info-ayuda.svg" alt="Ayuda">
             </button>
         </div>
     </div>
 
     <div class="filters-grid">
         <div class="filter-group">
-            <label for="tipoReporteProducto">Tipo de reporte</label>
-            <select id="tipoReporteProducto">
+            <label for="tipoReporteProducto">
+                <i class="fas fa-chart-bar"></i>
+                Tipo de Reporte
+            </label>
+            <select id="tipoReporteProducto" class="filter-input">
                 <option value="mas_vendidos">Top Productos Más Vendidos</option>
                 <option value="stock">Stock Alto vs Bajo</option>
                 <option value="rotacion">Rotación de Productos</option>
@@ -92,8 +68,11 @@ ob_start();
             </select>
         </div>
         <div class="filter-group">
-            <label for="tipoGraficaProducto">Tipo de gráfica</label>
-            <select id="tipoGraficaProducto">
+            <label for="tipoGraficaProducto">
+                <i class="fas fa-chart-line"></i>
+                Tipo de Gráfica
+            </label>
+            <select id="tipoGraficaProducto" class="filter-input">
                 <option value="bar">Barras</option>
                 <option value="pie">Pastel</option>
                 <option value="line">Líneas</option>
@@ -170,6 +149,101 @@ ob_start();
     const tabla = document.getElementById('tablaReporteProducto');
     const canvas = document.getElementById('graficoReporteProducto');
 
+    function protegerSelects(selectores) {
+        const validadores = new WeakMap();
+
+        function proteger(selects) {
+            Array.from(selects || []).forEach(function (select) {
+                if (!(select instanceof HTMLSelectElement) || validadores.has(select)) return;
+
+                const opcionesOriginales = Array.from(select.options).map(function (option) {
+                    return option.cloneNode(true);
+                });
+                const valoresPermitidos = new Set(opcionesOriginales.map(function (option) {
+                    return option.value;
+                }));
+                let ultimoValorValido = valoresPermitidos.has(select.value)
+                    ? select.value
+                    : (opcionesOriginales[0] ? opcionesOriginales[0].value : '');
+                let restaurando = false;
+
+                function opcionesIntactas() {
+                    const opcionesActuales = Array.from(select.options);
+                    return opcionesActuales.length === opcionesOriginales.length &&
+                        opcionesActuales.every(function (option, index) {
+                            return option.isEqualNode(opcionesOriginales[index]);
+                        });
+                }
+
+                function restaurarOpciones() {
+                    if (restaurando) return;
+                    restaurando = true;
+                    select.replaceChildren.apply(select, opcionesOriginales.map(function (option) {
+                        return option.cloneNode(true);
+                    }));
+                    select.value = ultimoValorValido;
+                    restaurando = false;
+                }
+
+                function validarSeleccion() {
+                    if (!opcionesIntactas()) {
+                        restaurarOpciones();
+                        return false;
+                    }
+                    if (!valoresPermitidos.has(select.value)) {
+                        select.value = ultimoValorValido;
+                        return false;
+                    }
+                    ultimoValorValido = select.value;
+                    return true;
+                }
+
+                const observer = new MutationObserver(function () {
+                    if (opcionesIntactas()) return;
+                    restaurarOpciones();
+                    console.warn('Se restauraron las opciones alteradas del selector #' + select.id + '.');
+                });
+                observer.observe(select, {
+                    attributes: true,
+                    attributeFilter: ['value', 'label', 'disabled', 'selected'],
+                    childList: true,
+                    characterData: true,
+                    subtree: true
+                });
+                select.addEventListener('change', function (event) {
+                    if (validarSeleccion()) return;
+                    event.stopImmediatePropagation();
+                    console.warn('Se rechazó un valor no permitido en el selector #' + select.id + '.');
+                }, true);
+
+                validadores.set(select, validarSeleccion);
+            });
+        }
+
+        proteger(selectores);
+        return {
+            proteger: proteger,
+            isValid: function (select) {
+                const validar = validadores.get(select);
+                return Boolean(validar && validar());
+            }
+        };
+    }
+
+    const proteccionSelectores = protegerSelects([selectorReporte, selectorGrafica]);
+
+    function validarSelectoresReporte() {
+        const selects = Array.from(document.querySelectorAll('#resultadoReporteProductos select'));
+        if (selects.every(function (select) {
+            return proteccionSelectores.isValid(select);
+        })) {
+            return true;
+        }
+
+        estado.textContent = 'Se detectó una opción inválida en los filtros. Verifique las selecciones.';
+        return false;
+    }
+
     function crearCelda(fila, etiqueta, valor) {
         const celda = document.createElement(etiqueta);
         celda.textContent = valor == null ? '' : String(valor);
@@ -196,6 +270,7 @@ ob_start();
     }
 
     function mostrarParametros(tipo) {
+        if (!proteccionSelectores.isValid(selectorReporte)) return;
         parametrosExtra.replaceChildren();
 
         if (tipo === 'mas_vendidos') {
@@ -209,7 +284,27 @@ ob_start();
             entrada.id = 'topN';
             entrada.min = '1';
             entrada.max = '50';
+            entrada.step = '1';
+            entrada.required = true;
+            entrada.inputMode = 'numeric';
             entrada.value = '10';
+            entrada.addEventListener('keydown', function (event) {
+                if (['-', '+', 'e', 'E', '.', ','].includes(event.key)) event.preventDefault();
+            });
+            entrada.addEventListener('input', function () {
+                if (entrada.value === '') {
+                    entrada.setCustomValidity('');
+                    return;
+                }
+
+                const valor = Number(entrada.value);
+                if (valor < 1) entrada.value = '1';
+                else if (valor > 50) entrada.value = '50';
+
+                entrada.setCustomValidity(Number.isInteger(Number(entrada.value))
+                    ? ''
+                    : 'Ingrese un número entero entre 1 y 50.');
+            });
             grupo.append(etiqueta, entrada);
             parametrosExtra.appendChild(grupo);
         } else if (tipo === 'stock') {
@@ -234,6 +329,8 @@ ob_start();
             grupo.append(etiqueta, selector);
             parametrosExtra.appendChild(grupo);
         }
+
+        proteccionSelectores.proteger(parametrosExtra.querySelectorAll('select'));
     }
 
     function crearReporte(tipo) {
@@ -302,6 +399,7 @@ ob_start();
     }
 
     function renderReporteSeleccionado() {
+        if (!validarSelectoresReporte()) return;
         const tipo = selectorReporte.value;
         const tipoGrafica = selectorGrafica.value;
         const reporte = crearReporte(tipo);
@@ -357,6 +455,7 @@ ob_start();
     }
 
     async function generarReporte() {
+        if (!validarSelectoresReporte()) return;
         if (selectorReporte.value !== 'mas_vendidos') {
             renderReporteSeleccionado();
             return;
@@ -366,8 +465,14 @@ ob_start();
         const topN = Number(campoTopN?.value);
         if (!Number.isInteger(topN) || topN < 1 || topN > 50) {
             estado.textContent = 'Indica un Top N entre 1 y 50.';
+            if (campoTopN) {
+                campoTopN.setCustomValidity('Ingrese un número entero entre 1 y 50.');
+                campoTopN.reportValidity();
+                campoTopN.focus();
+            }
             return;
         }
+        campoTopN.setCustomValidity('');
 
         estado.textContent = 'Cargando reporte...';
         try {
@@ -489,6 +594,59 @@ ob_start();
         estado.textContent = 'PDF descargado.';
     }
 
+    async function abrirModalAyudaProductos() {
+        try {
+            if (!document.querySelector('link[href*="ayuda/css/modal.css"]')) {
+                await new Promise(function (resolve, reject) {
+                    const css = document.createElement('link');
+                    css.rel = 'stylesheet';
+                    css.href = 'assets/public/ayuda/css/modal.css';
+                    css.addEventListener('load', resolve, { once: true });
+                    css.addEventListener('error', reject, { once: true });
+                    document.head.appendChild(css);
+                });
+            }
+
+            if (!document.getElementById('modalAyuda')) {
+                const respuesta = await fetch('assets/public/ayuda/reporteProducto.php', {
+                    credentials: 'same-origin'
+                });
+                if (!respuesta.ok) throw new Error('No se pudo cargar el contenido de ayuda.');
+                document.body.insertAdjacentHTML('beforeend', await respuesta.text());
+            }
+
+            if (typeof window.inicializarModalAyudaUsuario !== 'function') {
+                if (document.querySelector('script[src*="ayuda/js/modal.js"]')) {
+                    throw new Error('No se pudo inicializar el modal de ayuda.');
+                }
+                await new Promise(function (resolve, reject) {
+                    const script = document.createElement('script');
+                    script.src = 'assets/public/ayuda/js/modal.js';
+                    script.addEventListener('load', resolve, { once: true });
+                    script.addEventListener('error', reject, { once: true });
+                    document.body.appendChild(script);
+                });
+            }
+
+            if (typeof window.inicializarModalAyudaUsuario !== 'function') {
+                throw new Error('No se pudo inicializar el modal de ayuda.');
+            }
+            window.inicializarModalAyudaUsuario().openModal();
+        } catch (error) {
+            console.error('Error al cargar la ayuda de productos:', error);
+            estado.textContent = error.message || 'No se pudo cargar la ayuda de productos.';
+            if (window.Swal) {
+                await window.Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: error.message || 'No se pudo cargar la ayuda de productos.'
+                });
+            } else {
+                window.alert(error.message || 'No se pudo cargar la ayuda de productos.');
+            }
+        }
+    }
+
     selectorReporte.addEventListener('change', function () {
         mostrarParametros(selectorReporte.value);
         renderReporteSeleccionado();
@@ -496,6 +654,10 @@ ob_start();
     selectorGrafica.addEventListener('change', renderReporteSeleccionado);
     document.getElementById('generarReporteProducto').addEventListener('click', generarReporte);
     document.getElementById('descargarPDFProductos').addEventListener('click', descargarPDF);
+    document.getElementById('btn-ayuda-reporteProductos').addEventListener('click', function (event) {
+        event.preventDefault();
+        abrirModalAyudaProductos();
+    });
 
     mostrarParametros(selectorReporte.value);
     renderReporteSeleccionado();

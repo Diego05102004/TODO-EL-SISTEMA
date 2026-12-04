@@ -41,6 +41,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['accion'] ?? '') === 'repor
         exit;
     }
 
+    $hoy = new DateTimeImmutable('today');
+    if (($fechaInicio && $fechaInicio > $hoy) || ($fechaFin && $fechaFin > $hoy)) {
+        http_response_code(422);
+        echo json_encode(['status' => 'error', 'message' => 'No se permiten fechas futuras.']);
+        exit;
+    }
+
     if ($fechaInicio && $fechaFin && $fechaInicio > $fechaFin) {
         http_response_code(422);
         echo json_encode(['status' => 'error', 'message' => 'La fecha de inicio no puede ser posterior a la fecha fin.']);

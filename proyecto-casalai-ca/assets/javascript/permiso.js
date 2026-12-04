@@ -6,8 +6,87 @@
     let modalAyudaInstance = null;
     let promesaModalAyuda = null;
 
+    function protegerSelects(selectores) {
+        const validadores = new WeakMap();
+        const selects = Array.from(selectores || []).filter(function (select) {
+            return select instanceof HTMLSelectElement;
+        });
+
+        selects.forEach(function (select) {
+            const opcionesOriginales = Array.from(select.options).map(function (option) {
+                return option.cloneNode(true);
+            });
+            const valoresPermitidos = new Set(opcionesOriginales.map(function (option) {
+                return option.value;
+            }));
+            let ultimoValorValido = valoresPermitidos.has(select.value)
+                ? select.value
+                : (opcionesOriginales[0] ? opcionesOriginales[0].value : '');
+            let restaurando = false;
+
+            function opcionesIntactas() {
+                const opcionesActuales = Array.from(select.options);
+                return opcionesActuales.length === opcionesOriginales.length &&
+                    opcionesActuales.every(function (option, index) {
+                        return option.isEqualNode(opcionesOriginales[index]);
+                    });
+            }
+
+            function restaurarOpciones() {
+                if (restaurando) return;
+                restaurando = true;
+                select.replaceChildren.apply(select, opcionesOriginales.map(function (option) {
+                    return option.cloneNode(true);
+                }));
+                select.value = ultimoValorValido;
+                restaurando = false;
+            }
+
+            function validarSeleccion() {
+                if (!opcionesIntactas()) restaurarOpciones();
+                if (!valoresPermitidos.has(select.value)) {
+                    select.value = ultimoValorValido;
+                    return false;
+                }
+                ultimoValorValido = select.value;
+                return true;
+            }
+
+            const observer = new MutationObserver(function () {
+                if (opcionesIntactas()) return;
+                restaurarOpciones();
+                console.warn('Se restauraron las opciones alteradas del selector #' + select.id + '.');
+            });
+            observer.observe(select, {
+                attributes: true,
+                attributeFilter: ['value', 'label', 'disabled', 'selected'],
+                childList: true,
+                characterData: true,
+                subtree: true
+            });
+
+            select.addEventListener('change', function (event) {
+                if (validarSeleccion()) return;
+                event.stopImmediatePropagation();
+                console.warn('Se rechazó un valor no permitido en el selector #' + select.id + '.');
+            }, true);
+
+            validadores.set(select, validarSeleccion);
+        });
+
+        return {
+            isValid: function (select) {
+                const validar = validadores.get(select);
+                return Boolean(validar && validar());
+            }
+        };
+    }
+
+    const proteccionSelectores = protegerSelects([selectorRol]);
+
     if (selectorRol) {
         selectorRol.addEventListener('change', function () {
+            if (!proteccionSelectores.isValid(selectorRol)) return;
             document.querySelectorAll('.permiso-tabla-rol').forEach(function (tabla) {
                 tabla.classList.remove('active');
             });
@@ -83,58 +162,16 @@
 
     document.querySelectorAll('.permisos-table tbody tr').forEach(aplicarReglaIngresar);
 
-    function protegerSelectorRol() {
-        if (!selectorRol) return;
-
-        const opcionesOriginales = Array.from(selectorRol.options).map(function (opcion) {
-            return { value: opcion.value, text: opcion.textContent };
-        });
-        const valoresValidos = new Set(opcionesOriginales.map(function (opcion) {
-            return opcion.value;
-        }));
-        let ultimoValorValido = selectorRol.value;
-
-        function restaurarOpcionesSiAlteradas() {
-            const opciones = Array.from(selectorRol.options);
-            const alterado = opciones.length !== opcionesOriginales.length ||
-                opciones.some(function (opcion, indice) {
-                    return !opcionesOriginales[indice] ||
-                        opcion.value !== opcionesOriginales[indice].value ||
-                        opcion.textContent !== opcionesOriginales[indice].text;
-                });
-            if (!alterado) return;
-
-            selectorRol.replaceChildren();
-            opcionesOriginales.forEach(function (datos) {
-                const opcion = document.createElement('option');
-                opcion.value = datos.value;
-                opcion.textContent = datos.text;
-                selectorRol.appendChild(opcion);
-            });
-        }
-
-        function verificar() {
-            restaurarOpcionesSiAlteradas();
-            if (!valoresValidos.has(selectorRol.value)) {
-                selectorRol.value = ultimoValorValido;
-            } else {
-                ultimoValorValido = selectorRol.value;
-            }
-        }
-
-        selectorRol.addEventListener('change', function () {
-            if (valoresValidos.has(this.value)) {
-                ultimoValorValido = this.value;
-            } else {
-                this.value = ultimoValorValido;
-            }
-        });
-        window.setInterval(verificar, 1000);
-    }
-
-    protegerSelectorRol();
-
     async function guardarTodosPermisos() {
+        if (selectorRol && !proteccionSelectores.isValid(selectorRol)) {
+            await Swal.fire({
+                icon: 'error',
+                title: 'Selección no válida',
+                text: 'El rol seleccionado fue alterado. Seleccione un rol válido para continuar.'
+            });
+            return;
+        }
+
         const params = new URLSearchParams();
         params.append('guardarPermisos', '1');
 

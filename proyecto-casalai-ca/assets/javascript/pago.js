@@ -50,6 +50,111 @@
         let siguientePago = 0;
         const extensionesComprobante = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'pdf'];
         const metodosPermitidos = ['Pago Movil', 'Transferencia', 'Zelle'];
+        const proteccionSelectores = (function () {
+            const estados = new WeakMap();
+
+            function copiarOpciones(select) {
+                return Array.from(select.options).map(function (option) {
+                    return option.cloneNode(true);
+                });
+            }
+
+            function proteger(selectores) {
+                Array.from(selectores || []).forEach(function (select) {
+                    if (!(select instanceof HTMLSelectElement) || estados.has(select)) return;
+
+                    const estado = {
+                        opciones: copiarOpciones(select),
+                        valores: new Set(),
+                        ultimoValorValido: ''
+                    };
+                    let restaurando = false;
+
+                    function actualizarEstado(valorPreferido) {
+                        estado.opciones = copiarOpciones(select);
+                        estado.valores = new Set(estado.opciones.map(function (option) {
+                            return option.value;
+                        }));
+                        estado.ultimoValorValido = estado.valores.has(valorPreferido)
+                            ? valorPreferido
+                            : (estado.valores.has(select.value)
+                                ? select.value
+                                : (estado.opciones[0] ? estado.opciones[0].value : ''));
+                    }
+
+                    actualizarEstado(select.value);
+
+                    function opcionesIntactas() {
+                        const actuales = Array.from(select.options);
+                        return actuales.length === estado.opciones.length &&
+                            actuales.every(function (option, index) {
+                                return option.isEqualNode(estado.opciones[index]);
+                            });
+                    }
+
+                    function restaurarOpciones() {
+                        if (restaurando) return;
+                        restaurando = true;
+                        select.replaceChildren.apply(select, estado.opciones.map(function (option) {
+                            return option.cloneNode(true);
+                        }));
+                        select.value = estado.ultimoValorValido;
+                        restaurando = false;
+                    }
+
+                    function validarSeleccion() {
+                        if (!opcionesIntactas()) {
+                            restaurarOpciones();
+                            return false;
+                        }
+                        if (!estado.valores.has(select.value)) {
+                            select.value = estado.ultimoValorValido;
+                            return false;
+                        }
+                        estado.ultimoValorValido = select.value;
+                        return true;
+                    }
+
+                    const observer = new MutationObserver(function () {
+                        if (opcionesIntactas()) return;
+                        restaurarOpciones();
+                        console.warn('Se restauraron las opciones alteradas del selector #' + select.id + '.');
+                    });
+                    observer.observe(select, {
+                        attributes: true,
+                        childList: true,
+                        characterData: true,
+                        subtree: true
+                    });
+                    select.addEventListener('change', function (event) {
+                        if (validarSeleccion()) return;
+                        event.stopImmediatePropagation();
+                        console.warn('Se rechazó un valor no permitido en el selector #' + select.id + '.');
+                    }, true);
+
+                    estados.set(select, {
+                        validar: validarSeleccion,
+                        actualizar: actualizarEstado
+                    });
+                });
+            }
+
+            return {
+                proteger: proteger,
+                actualizar: function (select) {
+                    const estado = estados.get(select);
+                    if (!estado) {
+                        proteger([select]);
+                        return;
+                    }
+                    estado.actualizar(select.value);
+                },
+                isValid: function (select) {
+                    const estado = estados.get(select);
+                    return Boolean(estado && estado.validar());
+                }
+            };
+        })();
 
         function formatearMonto(monto) {
             return monto.toLocaleString('es-VE', {
@@ -428,6 +533,7 @@
             panel.id = 'datos-cuenta-' + id;
             cuentasContainer.querySelector('.no-cuentas')?.remove();
             cuentasContainer.appendChild(panel);
+            proteccionSelectores.proteger([tipo, cuentaSelect]);
 
             tipo.addEventListener('change', function () {
                 cuentaSelect.replaceChildren(new Option('Seleccione una cuenta', ''));
@@ -452,6 +558,7 @@
                         cuentaSelect.options[0].textContent = 'No hay cuentas activas para este método';
                     }
                 }
+                proteccionSelectores.actualizar(cuentaSelect);
                 validarCampo(tipo, true);
                 actualizarResumen();
             });
@@ -557,8 +664,18 @@
                 const numeroMetodo = index + 1;
                 const metodo = bloque.querySelector('.metodo-pago');
                 const cuenta = bloque.querySelector('.cuenta-pago');
-                if (!validarCampo(metodo, true)) errores.push('Seleccione el método del pago ' + numeroMetodo + '.');
-                if (!validarCampo(cuenta, true)) errores.push('Seleccione una cuenta activa para el pago ' + numeroMetodo + '.');
+                if (!proteccionSelectores.isValid(metodo)) {
+                    mostrarError(metodo, 'Seleccione un método de pago permitido.');
+                    errores.push('Seleccione un método válido para el pago ' + numeroMetodo + '.');
+                } else if (!validarCampo(metodo, true)) {
+                    errores.push('Seleccione el método del pago ' + numeroMetodo + '.');
+                }
+                if (!proteccionSelectores.isValid(cuenta)) {
+                    mostrarError(cuenta, 'Seleccione una cuenta permitida para este método.');
+                    errores.push('Seleccione una cuenta válida para el pago ' + numeroMetodo + '.');
+                } else if (!validarCampo(cuenta, true)) {
+                    errores.push('Seleccione una cuenta activa para el pago ' + numeroMetodo + '.');
+                }
                 bloque.querySelectorAll('.campos-pago input').forEach(function (input) {
                     if (input.type !== 'hidden' && !validarCampo(input, true)) {
                         errores.push('Revise el campo "' + input.closest('.envolver-form').querySelector('label').textContent.replace(/\s*\*$/, '') + '" del pago ' + numeroMetodo + '.');

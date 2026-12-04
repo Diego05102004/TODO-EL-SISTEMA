@@ -28,8 +28,8 @@ if ((int) $idRol !== 6 &&
     exit;
 }
 
-$pagina_actual = 'reporteUsuario';
-$titulo_pagina = 'Reporte de Usuarios';
+$pagina_actual = 'Reporte de Usuarios';
+$titulo_pagina = 'Generar Reporte de Usuarios';
 
 $jsonOptions = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE;
 $reporteRolesJson = json_encode($reporteRoles ?? [], $jsonOptions) ?: '[]';
@@ -40,23 +40,27 @@ ob_start();
 
 <section class="report-card" id="resultadoReporteUsuarios">
     <div class="section-header">
-        <h2><i class="fas fa-chart-pie"></i> Reporte de Usuarios</h2>
+        <h2>Reporte Usuarios</h2>
         <div class="section-actions">
-            <button type="button" class="btn-primary-action" id="generarReporteUsuarios">
-                <span class="btn-icon"><i class="fas fa-chart-bar"></i></span>
-                Generar Reporte
+            <button type="button" class="btn-table-superior btn-filter" title="Generar Reporte de Usuarios" id="generarReporteUsuarios">
+                <i class="fas fa-chart-bar"></i> Generar Reporte
             </button>
-            <button type="button" class="btn-export" id="descargarPDFUsuarios">
-                <span class="btn-icon"><i class="fas fa-file-pdf"></i></span>
-                Descargar PDF
+            <button type="button" class="btn-table-superior btn-filter" title="Descargar Reporte de Usuarios" id="descargarPDFUsuarios">
+                <i class="fas fa-file-pdf"></i> Descargar PDF
+            </button>
+            <button class="btn-table-superior btn-ayuda" id="btn-ayuda-reporteUsuario" title="Visualizar Ayuda">
+                <img src="assets/img/info-ayuda.svg" alt="Ayuda">
             </button>
         </div>
     </div>
 
     <div class="filters-grid">
         <div class="filter-group">
-            <label for="tipoReporteUsuarios">Tipo de reporte</label>
-            <select id="tipoReporteUsuarios">
+            <label for="tipoReporteUsuarios">
+                <i class="fas fa-chart-bar"></i>
+                Tipo de reporte
+            </label>
+            <select id="tipoReporteUsuarios" class="filter-input">
                 <option value="roles" selected>Usuarios por Rol</option>
                 <option value="estatus">Usuarios por Estatus</option>
                 <option value="dominio">Usuarios por Dominio de Correo</option>
@@ -69,7 +73,6 @@ ob_start();
     </div>
 
     <div id="contenidoPDFUsuarios">
-        <h3 id="tituloReporteUsuarios" class="report-title">Usuarios por Rol</h3>
         <div class="charts-grid">
             <div class="chart-card">
                 <div class="chart-header"><h3 id="tituloGraficoUsuarios">Distribución</h3></div>
@@ -77,6 +80,7 @@ ob_start();
                     <canvas id="graficoUsuarios"></canvas>
                 </div>
             </div>
+        <br>
             <div class="chart-card table-chart-card">
                 <div class="chart-header"><h3>Datos del reporte</h3></div>
                 <div id="tablaUsuarios" class="table-wrapper"></div>
@@ -86,100 +90,72 @@ ob_start();
 </section>
 
 <style>
-.report-card {
-    background: white;
-    border-radius: 16px;
-    padding: 25px;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
-}
-.filters-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 20px;
-    margin: 20px 0;
-}
-.dynamic-filter {
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    margin: 0;
-}
-.filter-group {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-.filter-group label {
-    font-weight: 600;
-    color: #4a5568;
-}
-.filter-group select {
-    padding: 11px 12px;
-    border: 1px solid #dfe6ed;
-    border-radius: 8px;
-    background: white;
-}
-.report-title {
-    color: #2d3748;
-    margin: 10px 0 20px;
-}
-.table-chart-card {
-    min-width: 0;
-}
-.table-wrapper {
-    max-height: 430px;
-    overflow-y: auto;
-}
-.table-wrapper table {
-    width: 100%;
-    border-collapse: collapse;
-}
-.table-wrapper th {
-    background: #2196F3;
-    color: white;
-    padding: 12px;
-    text-align: left;
-}
-.table-wrapper td, .table-wrapper tfoot th {
-    padding: 10px 12px;
-    border-bottom: 1px solid #edf2f7;
-}
-.table-wrapper tr:hover td {
-    background: #f8fafc;
-}
-.btn-primary-action, .btn-export {
-    border: none;
-    padding: 10px 16px;
-    border-radius: 8px;
-    cursor: pointer;
-    color: white;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-.btn-primary-action { background: linear-gradient(135deg, #2196F3, #1976D2); }
-.btn-export { background: linear-gradient(135deg, #f56565, #e53e3e); }
-.btn-ayuda {
-    position: fixed;
-    top: 115px;
-    right: 25px;
-    width: 50px;
-    height: 50px;
-    border: none;
-    border-radius: 50%;
-    background: #5995fd;
-    box-shadow: 0 4px 12px rgba(0,0,0,.3);
-    cursor: pointer;
-    z-index: 1000;
-}
-.btn-ayuda img { width: 25px; height: 25px; }
-@media (max-width: 768px) {
-    .filters-grid { grid-template-columns: 1fr; }
-    .section-actions { flex-direction: column; width: 100%; }
-}
+    .report-card {
+        background: white;
+        border-radius: 16px;
+        padding: 25px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+    }
+    .filters-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 20px;
+        margin: 20px 0;
+    }
+    .dynamic-filter {
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        margin: 0;
+    }
+    .filter-group {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+    .filter-group label {
+        font-weight: 600;
+        color: #4a5568;
+    }
+    .filter-group select {
+        padding: 11px 12px;
+        border: 1px solid #dfe6ed;
+        border-radius: 8px;
+        background: white;
+    }
+    #contenidoPDFUsuarios .chart-header {
+        margin-bottom: 16px;
+    }
+    #contenidoPDFUsuarios .chart-header h3 {
+        margin: 0;
+    }
+    .table-chart-card {
+        min-width: 0;
+    }
+    .table-wrapper {
+        max-height: 430px;
+        overflow-y: auto;
+    }
+    .table-wrapper table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    .table-wrapper th {
+        background: #2196F3;
+        color: white;
+        padding: 12px;
+        text-align: left;
+    }
+    .table-wrapper td, .table-wrapper tfoot th {
+        padding: 10px 12px;
+        border-bottom: 1px solid #edf2f7;
+    }
+    .table-wrapper tr:hover td {
+        background: #f8fafc;
+    }
+    @media (max-width: 768px) {
+        .filters-grid { grid-template-columns: 1fr; }
+        .section-actions { flex-direction: column; width: 100%; }
+    }
 </style>
-
-<button class="btn-ayuda" id="btn-ayuda-reporteUsuario" title="Visualizar Ayuda">
-    <img src="assets/img/info-ayuda.svg" alt="Ayuda" width="20" height="20">
-</button>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -191,6 +167,90 @@ ob_start();
     const reporteRoles = <?php echo $reporteRolesJson; ?>;
     const usuarios = <?php echo $usuariosTodosJson; ?>;
     let grafico = null;
+    const tipoReporteSelect = document.getElementById('tipoReporteUsuarios');
+
+    function protegerSelects(selectores) {
+        const validadores = new WeakMap();
+
+        function proteger(selects) {
+            Array.from(selects || []).forEach(function (select) {
+                if (!(select instanceof HTMLSelectElement) || validadores.has(select)) return;
+
+                const opcionesOriginales = Array.from(select.options).map(function (option) {
+                    return option.cloneNode(true);
+                });
+                const valoresPermitidos = new Set(opcionesOriginales.map(function (option) {
+                    return option.value;
+                }));
+                let ultimoValorValido = valoresPermitidos.has(select.value)
+                    ? select.value
+                    : (opcionesOriginales[0] ? opcionesOriginales[0].value : '');
+                let restaurando = false;
+
+                function opcionesIntactas() {
+                    const opcionesActuales = Array.from(select.options);
+                    return opcionesActuales.length === opcionesOriginales.length &&
+                        opcionesActuales.every(function (option, index) {
+                            return option.isEqualNode(opcionesOriginales[index]);
+                        });
+                }
+
+                function restaurarOpciones() {
+                    if (restaurando) return;
+                    restaurando = true;
+                    select.replaceChildren.apply(select, opcionesOriginales.map(function (option) {
+                        return option.cloneNode(true);
+                    }));
+                    select.value = ultimoValorValido;
+                    restaurando = false;
+                }
+
+                function validarSeleccion() {
+                    if (!opcionesIntactas()) {
+                        restaurarOpciones();
+                        return false;
+                    }
+                    if (!valoresPermitidos.has(select.value)) {
+                        select.value = ultimoValorValido;
+                        return false;
+                    }
+                    ultimoValorValido = select.value;
+                    return true;
+                }
+
+                const observer = new MutationObserver(function () {
+                    if (opcionesIntactas()) return;
+                    restaurarOpciones();
+                    console.warn('Se restauraron las opciones alteradas del selector #' + select.id + '.');
+                });
+                observer.observe(select, {
+                    attributes: true,
+                    attributeFilter: ['value', 'label', 'disabled', 'selected'],
+                    childList: true,
+                    characterData: true,
+                    subtree: true
+                });
+                select.addEventListener('change', function (event) {
+                    if (validarSeleccion()) return;
+                    event.stopImmediatePropagation();
+                    console.warn('Se rechazó un valor no permitido en el selector #' + select.id + '.');
+                }, true);
+
+                validadores.set(select, validarSeleccion);
+            });
+        }
+
+        proteger(selectores);
+        return {
+            proteger: proteger,
+            isValid: function (select) {
+                const validar = validadores.get(select);
+                return Boolean(validar && validar());
+            }
+        };
+    }
+
+    const proteccionSelectores = protegerSelects([tipoReporteSelect]);
 
     function esc(value) {
         const div = document.createElement('div');
@@ -235,43 +295,44 @@ ob_start();
     }
 
     function buildFiltros() {
-        const tipo = document.getElementById('tipoReporteUsuarios').value;
+        if (!proteccionSelectores.isValid(tipoReporteSelect)) return;
+        const tipo = tipoReporteSelect.value;
         const contenedor = document.getElementById('parametrosUsuarios');
         let html = '';
 
         if (tipo === 'roles') {
             const roles = Array.from(new Set(reporteRoles.map(function (rol) { return rol.nombre_rol; }).filter(Boolean))).sort();
-            html += '<div class="filter-group"><label for="paramRol">Rol</label><select id="paramRol"><option value="">Todos</option>' +
+            html += '<div class="filter-group"><label for="paramRol">Rol</label><select id="paramRol" class="filter-input"><option value="">Todos</option>' +
                 roles.map(function (rol) { return '<option value="' + esc(rol) + '">' + esc(rol) + '</option>'; }).join('') +
                 '</select></div>';
         } else if (tipo === 'estatus') {
-            html += '<div class="filter-group"><label for="paramEstatus">Estatus</label><select id="paramEstatus">' +
+            html += '<div class="filter-group"><label for="paramEstatus">Estatus</label><select id="paramEstatus" class="filter-input">' +
                 '<option value="">Todos</option><option value="habilitado">Habilitado</option><option value="deshabilitado">Inhabilitado</option></select></div>';
         } else if (tipo === 'dominio') {
             const dominios = Array.from(new Set(usuarios.map(function (usuario) { return dominioCorreo(usuario.correo); }))).sort();
-            html += '<div class="filter-group"><label for="paramDominio">Dominio</label><select id="paramDominio"><option value="">Todos</option>' +
+            html += '<div class="filter-group"><label for="paramDominio">Dominio</label><select id="paramDominio" class="filter-input"><option value="">Todos</option>' +
                 dominios.map(function (dominio) { return '<option value="' + esc(dominio) + '">' + esc(dominio) + '</option>'; }).join('') +
                 '</select></div>' +
-                '<div class="filter-group"><label for="paramTopN">Cantidad</label><select id="paramTopN">' +
+                '<div class="filter-group"><label for="paramTopN">Cantidad</label><select id="paramTopN" class="filter-input">' +
                 '<option value="0">Todos</option><option value="5">Top 5</option><option value="10">Top 10</option><option value="20">Top 20</option></select></div>';
         } else if (tipo === 'inicial_nombre' || tipo === 'inicial_apellido') {
             const letras = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
-            html += '<div class="filter-group"><label for="paramInicial">Inicial</label><select id="paramInicial"><option value="">Todas</option>' +
+            html += '<div class="filter-group"><label for="paramInicial">Inicial</label><select id="paramInicial" class="filter-input"><option value="">Todas</option>' +
                 letras.map(function (letra) { return '<option value="' + letra + '">' + letra + '</option>'; }).join('') +
                 '</select></div>';
         } else if (tipo === 'area_telefono') {
             const prefijos = Array.from(new Set(usuarios.map(function (usuario) {
                 return prefijoTelefono(usuario.telefono);
             }).filter(Boolean))).sort();
-            html += '<div class="filter-group"><label for="paramArea">Prefijo</label><select id="paramArea"><option value="">Todos</option>' +
+            html += '<div class="filter-group"><label for="paramArea">Prefijo</label><select id="paramArea" class="filter-input"><option value="">Todos</option>' +
                 prefijos.map(function (prefijo) { return '<option value="' + esc(prefijo) + '">' + esc(prefijo) + '</option>'; }).join('') +
                 '</select></div>';
         }
         contenedor.innerHTML = html;
+        proteccionSelectores.proteger(contenedor.querySelectorAll('select'));
     }
 
     function renderReporte(datos, titulo, detalles) {
-        document.getElementById('tituloReporteUsuarios').textContent = titulo;
         document.getElementById('tituloGraficoUsuarios').textContent = titulo;
         const tabla = document.getElementById('tablaUsuarios');
         const canvas = document.getElementById('graficoUsuarios');
@@ -329,7 +390,19 @@ ob_start();
     }
 
     function generarReporte() {
-        const tipo = document.getElementById('tipoReporteUsuarios').value;
+        const filtros = [
+            tipoReporteSelect,
+            ...document.getElementById('parametrosUsuarios').querySelectorAll('select')
+        ];
+        if (!filtros.every(function (select) {
+            return proteccionSelectores.isValid(select);
+        })) {
+            document.getElementById('tablaUsuarios').innerHTML =
+                '<div style="text-align:center;color:#c53030;padding:30px;">Se detectó un filtro no válido. Verifique las opciones e inténtelo de nuevo.</div>';
+            return;
+        }
+
+        const tipo = tipoReporteSelect.value;
         const rol = document.getElementById('paramRol') ? document.getElementById('paramRol').value : '';
         const estatus = document.getElementById('paramEstatus') ? document.getElementById('paramEstatus').value : '';
         const dominio = document.getElementById('paramDominio') ? document.getElementById('paramDominio').value : '';
@@ -445,7 +518,7 @@ ob_start();
         }
     }
 
-    document.getElementById('tipoReporteUsuarios').addEventListener('change', function () {
+    tipoReporteSelect.addEventListener('change', function () {
         buildFiltros();
         generarReporte();
     });

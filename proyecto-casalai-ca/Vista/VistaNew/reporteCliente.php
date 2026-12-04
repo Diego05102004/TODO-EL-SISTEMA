@@ -28,55 +28,29 @@ if ((int) $idRol !== 6 &&
     exit;
 }
 
-$pagina_actual = 'reporteCliente';
-$titulo_pagina = 'Reporte de Clientes';
-$datosComprasClientes = is_array($reporteComprasClientes ?? null) ? $reporteComprasClientes : [];
-$totalComprasClientes = array_sum(array_map(static function ($fila) {
-    return (int) ($fila['cantidad'] ?? 0);
-}, $datosComprasClientes));
-$clienteLider = $datosComprasClientes[0] ?? null;
+$pagina_actual = 'Reporte de Clientes';
+$titulo_pagina = 'Generar Reporte de Clientes';
+
 $jsonOptions = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE;
-$comprasClientesJson = json_encode($datosComprasClientes, $jsonOptions) ?: '[]';
+$comprasClientesJson = json_encode($reporteComprasClientes ?? [], $jsonOptions) ?: '[]';
 
 ob_start();
 ?>
 
-<div class="summary-cards">
-    <div class="summary-card sales">
-        <div class="card-icon"><i class="fas fa-users"></i></div>
-        <div class="card-content">
-            <h3>Clientes en el Top 10</h3>
-            <p class="card-value"><?php echo number_format(count($datosComprasClientes)); ?></p>
-        </div>
-    </div>
-    <div class="summary-card income">
-        <div class="card-icon"><i class="fas fa-cart-shopping"></i></div>
-        <div class="card-content">
-            <h3>Productos comprados</h3>
-            <p class="card-value"><?php echo number_format($totalComprasClientes); ?></p>
-        </div>
-    </div>
-    <div class="summary-card balance">
-        <div class="card-icon"><i class="fas fa-trophy"></i></div>
-        <div class="card-content">
-            <h3>Cliente con más compras</h3>
-            <p class="card-value"><?php echo htmlspecialchars($clienteLider['nombre'] ?? 'Sin datos', ENT_QUOTES, 'UTF-8'); ?></p>
-        </div>
-    </div>
-</div>
-
 <section class="report-card rc-report" id="resultadoReporteClientes">
     <div class="section-header">
-        <h2><i class="fas fa-chart-bar"></i> Top 10 Clientes por Productos Comprados</h2>
+        <h2>Top 10 Clientes por Productos Comprados</h2>
         <div class="section-actions">
-            <button type="button" class="btn-export" id="descargarPDFClientes">
+            <button type="button" class="btn-table-superior btn-filter" title="Descargar Reporte de Clientes" id="descargarTodosReportes">
                 <i class="fas fa-file-pdf"></i> Descargar PDF
+            </button>
+            <button type="button" class="btn-table-superior btn-ayuda" id="btn-ayuda-reporteClientes" title="Visualizar Ayuda">
+                <img src="assets/img/info-ayuda.svg" alt="Ayuda">
             </button>
         </div>
     </div>
 
     <div id="contenidoPDFCliente">
-        <h3 class="report-title">Top 10 Clientes por Productos Comprados</h3>
         <div class="charts-grid rc-charts-grid">
             <div class="chart-card">
                 <div class="chart-header"><h3>Productos comprados por cliente</h3></div>
@@ -257,9 +231,70 @@ ob_start();
         }
     }
 
+    let ayudaClientesCargando = false;
+
+    async function abrirModalAyudaClientes() {
+        if (ayudaClientesCargando) return;
+        ayudaClientesCargando = true;
+
+        try {
+            if (!document.querySelector('link[href*="ayuda/css/modal.css"]')) {
+                await new Promise(function (resolve, reject) {
+                    const css = document.createElement('link');
+                    css.rel = 'stylesheet';
+                    css.href = 'assets/public/ayuda/css/modal.css';
+                    css.addEventListener('load', resolve, { once: true });
+                    css.addEventListener('error', reject, { once: true });
+                    document.head.appendChild(css);
+                });
+            }
+
+            if (!document.getElementById('modalAyuda')) {
+                const respuesta = await fetch('assets/public/ayuda/reporteCliente.php', {
+                    credentials: 'same-origin'
+                });
+                if (!respuesta.ok) throw new Error('No se pudo cargar el contenido de ayuda.');
+                document.body.insertAdjacentHTML('beforeend', await respuesta.text());
+            }
+
+            if (typeof window.inicializarModalAyudaUsuario !== 'function') {
+                if (document.querySelector('script[src*="ayuda/js/modal.js"]')) {
+                    throw new Error('No se pudo inicializar el modal de ayuda.');
+                }
+                await new Promise(function (resolve, reject) {
+                    const script = document.createElement('script');
+                    script.src = 'assets/public/ayuda/js/modal.js';
+                    script.addEventListener('load', resolve, { once: true });
+                    script.addEventListener('error', reject, { once: true });
+                    document.body.appendChild(script);
+                });
+            }
+
+            if (typeof window.inicializarModalAyudaUsuario !== 'function') {
+                throw new Error('No se pudo inicializar el modal de ayuda.');
+            }
+            window.inicializarModalAyudaUsuario().openModal();
+        } catch (error) {
+            console.error('Error al cargar la ayuda de clientes:', error);
+            const mensaje = error.message || 'No se pudo cargar la ayuda de clientes.';
+            estado.textContent = mensaje;
+            if (window.Swal) {
+                await window.Swal.fire({ icon: 'error', title: 'Error', text: mensaje });
+            } else {
+                window.alert(mensaje);
+            }
+        } finally {
+            ayudaClientesCargando = false;
+        }
+    }
+
     renderTabla();
     renderGrafico();
-    document.getElementById('descargarPDFClientes').addEventListener('click', descargarPDF);
+    document.getElementById('descargarTodosReportes').addEventListener('click', descargarPDF);
+    document.getElementById('btn-ayuda-reporteClientes').addEventListener('click', function (event) {
+        event.preventDefault();
+        abrirModalAyudaClientes();
+    });
 })();
 </script>
 

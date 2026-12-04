@@ -5,58 +5,99 @@
 // ==========================================
 // 1. SISTEMA DE PROTECCIÓN DE SELECTS
 // ==========================================
-function protegerSelects(selectIds, interval = 1000) {
-    const originales = {};
+function crearProtectorSelects() {
+    const validadores = new WeakMap();
 
-    selectIds.forEach(id => {
-        const select = document.getElementById(id);
-        if (!select) return;
+    function proteger(selectores) {
+        Array.from(selectores || []).forEach(function (select) {
+            if (!(select instanceof HTMLSelectElement) || validadores.has(select)) return;
 
-        originales[id] = Array.from(select.options).map(opt => ({
-            value: opt.value,
-            text: opt.textContent
-        }));
-    });
+            const opcionesOriginales = Array.from(select.options).map(function (option) {
+                return option.cloneNode(true);
+            });
+            const valoresPermitidos = new Set(opcionesOriginales.map(function (option) {
+                return option.value;
+            }));
+            let ultimoValorValido = valoresPermitidos.has(select.value)
+                ? select.value
+                : (opcionesOriginales[0] ? opcionesOriginales[0].value : '');
+            let restaurando = false;
 
-    setInterval(() => {
-        selectIds.forEach(id => {
-            const select = document.getElementById(id);
-            if (!select) return;
-
-            const opsActuales = Array.from(select.options);
-            const opsOriginales = originales[id];
-            if (!opsOriginales) return;
-
-            const alterado =
-                opsActuales.length !== opsOriginales.length ||
-                opsActuales.some((o, i) =>
-                    !opsOriginales[i] ||
-                    o.value !== opsOriginales[i].value ||
-                    o.textContent !== opsOriginales[i].text
-                );
-
-            if (alterado) {
-                select.innerHTML = "";
-                opsOriginales.forEach(optData => {
-                    const opt = document.createElement("option");
-                    opt.value = optData.value;
-                    opt.textContent = optData.text;
-                    select.appendChild(opt);
-                });
+            function normalizarOpcion(option) {
+                const clon = option.cloneNode(true);
+                clon.removeAttribute('disabled');
+                clon.removeAttribute('hidden');
+                return clon;
             }
+
+            function opcionesIntactas() {
+                const opcionesActuales = Array.from(select.options);
+                return opcionesActuales.length === opcionesOriginales.length
+                    && opcionesActuales.every(function (option, index) {
+                        return normalizarOpcion(option).isEqualNode(
+                            normalizarOpcion(opcionesOriginales[index])
+                        );
+                    });
+            }
+
+            function restaurarOpciones() {
+                if (restaurando) return;
+                restaurando = true;
+                select.replaceChildren.apply(select, opcionesOriginales.map(function (option) {
+                    return option.cloneNode(true);
+                }));
+                select.value = ultimoValorValido;
+                restaurando = false;
+                if (select.matches('.producto-select')) actualizarDisponibilidadProductos();
+            }
+
+            function validarSeleccion() {
+                if (!opcionesIntactas()) restaurarOpciones();
+                if (!valoresPermitidos.has(select.value)) {
+                    select.value = ultimoValorValido;
+                    return false;
+                }
+                ultimoValorValido = select.value;
+                return true;
+            }
+
+            const observer = new MutationObserver(function () {
+                if (opcionesIntactas()) return;
+                restaurarOpciones();
+                console.warn('Se restauraron las opciones alteradas del selector #' + select.id + '.');
+            });
+            observer.observe(select, {
+                attributes: true,
+                childList: true,
+                characterData: true,
+                subtree: true
+            });
+
+            select.addEventListener('change', function (event) {
+                if (validarSeleccion()) return;
+                event.stopImmediatePropagation();
+                console.warn('Se rechazó un valor no permitido en el selector #' + select.id + '.');
+            }, true);
+
+            validadores.set(select, validarSeleccion);
         });
-    }, interval);
+    }
+
+    return {
+        proteger: proteger,
+        isValid: function (select) {
+            const validate = validadores.get(select);
+            return Boolean(validate && validate());
+        }
+    };
 }
 
+const proteccionSelectsRecepcion = crearProtectorSelects();
+
 function actualizarProteccionSelectsProductos() {
-    const idsProductos = [];
-    document.querySelectorAll('.producto-select').forEach((sel, index) => {
-        if (!sel.id) {
-            sel.id = 'producto_dinamico_' + index;
-        }
-        idsProductos.push(sel.id);
-    });
-    protegerSelects(['proveedor', ...idsProductos], 1000);
+    proteccionSelectsRecepcion.proteger(
+        document.querySelectorAll('#recepcionForm #proveedor, #productosList .producto-select')
+    );
     actualizarDisponibilidadProductos();
 }
 
@@ -671,13 +712,16 @@ function validarEnvioRecepcion() {
         esValido = false;
     }
 
+    let proveedorValido = proteccionSelectsRecepcion.isValid(document.getElementById('proveedor'));
     let proveedorVal = $("#proveedor").val();
-    if (proveedorVal) {
+    if (proveedorValido && proveedorVal) {
         $("#proveedor").removeClass("is-invalid").addClass("is-valid");
         $("#sproveedor").text("");
     } else {
         $("#proveedor").removeClass("is-valid").addClass("is-invalid");
-        $("#sproveedor").text("*Debe seleccionar un proveedor*");
+        $("#sproveedor").text(proveedorValido
+            ? "*Debe seleccionar un proveedor*"
+            : "*Seleccione un proveedor válido*");
         esValido = false;
     }
 
@@ -732,7 +776,10 @@ function verificaproductos() {
     if (filasModal > 0) {
         let valido = true;
         $("#productosList .producto-row").each(function() {
-            let prodSel = $(this).find('.producto-select').val();
+            const selectorProducto = $(this).find('.producto-select')[0];
+            let prodSel = selectorProducto && proteccionSelectsRecepcion.isValid(selectorProducto)
+                ? selectorProducto.value
+                : '';
             let cant = $(this).find('input[name="cantidad[]"]').val();
             if (!prodSel || !cant || Number(cant) <= 0) {
                 valido = false;

@@ -24,8 +24,8 @@ if (!Auth::validateToken() && isset($_SESSION['id_usuario']) && isset($_SESSION[
 }
 
 // Variables para los componentes reutilizables
-$pagina_actual = 'reporteFinanzas';
-$titulo_pagina = 'Reportes de Finanzas';
+$pagina_actual = 'Reporte de Finanzas';
+$titulo_pagina = 'Generar Reporte de Finanzas';
 
 // Totales reales para las summary cards
 $totalIngresos = array_sum(array_map(function($r) { return (float)($r['monto'] ?? 0); }, $finanzas['ingresos'] ?? []));
@@ -33,7 +33,7 @@ $totalEgresos = array_sum(array_map(function($r) { return (float)($r['monto'] ??
 $balanceNeto = $totalIngresos - $totalEgresos;
 $totalPagosCuentas = count($cuentasReportes ?? []);
 
-$jsonOpts = JSON_INVALID_UTF8_SUBSTITUTE;
+$jsonOpts = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE;
 $ingresosJson = json_encode($finanzas['ingresos'] ?? [], $jsonOpts) ?: '[]';
 $egresosJson = json_encode($finanzas['egresos'] ?? [], $jsonOpts) ?: '[]';
 $cuentasJson = json_encode($cuentasReportes ?? [], $jsonOpts) ?: '[]';
@@ -42,181 +42,118 @@ $cuentasJson = json_encode($cuentasReportes ?? [], $jsonOpts) ?: '[]';
 ob_start();
 ?>
 
-            <!-- Summary Cards -->
-            <div class="summary-cards">
-                <div class="summary-card income">
-                    <div class="card-icon"><i class="fas fa-arrow-up"></i></div>
-                    <div class="card-content">
-                        <h3>Total Ingresos</h3>
-                        <p class="card-value" id="card-total-ingresos">$<?php echo number_format($totalIngresos, 2); ?></p>
-                        <div class="progress-circle">
-                            <svg viewBox="0 0 36 36" class="circular-chart">
-                                <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                                <path class="circle" stroke-dasharray="75, 100" stroke="#28a745" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                            </svg>
-                            <span class="percentage">75%</span>
-                        </div>
-                    </div>
-                </div>
+<!-- ============ REPORTE DE CUENTAS BANCARIAS ============ -->
+<div class="report-card">
+    <div class="section-header">
+        <h2><i class="fas fa-university"></i> Reporte de Cuentas Bancarias</h2>
+        <div class="section-actions">
+            <button type="button" class="btn-table-superior btn-filter" title="Generar Reporte de Cuentas Bancarias" id="generarReporteCuentasBtn">
+                <i class="fas fa-sync-alt"></i> Generar Reporte
+            </button>
+            <button type="button" class="btn-table-superior btn-filter" title="Descargar Reporte de Cuentas Bancarias" id="descargarPDFCuentas">
+                <i class="fas fa-file-pdf"></i> Descargar PDF
+            </button>
+            <button type="button" class="btn-table-superior btn-ayuda" id="btn-ayuda-reporteCuentas" title="Visualizar Ayuda">
+                <img src="assets/img/info-ayuda.svg" alt="Ayuda">
+            </button>
+        </div>
+    </div>
 
-                <div class="summary-card expenses">
-                    <div class="card-icon"><i class="fas fa-arrow-down"></i></div>
-                    <div class="card-content">
-                        <h3>Total Egresos</h3>
-                        <p class="card-value" id="card-total-egresos">$<?php echo number_format($totalEgresos, 2); ?></p>
-                        <div class="progress-circle">
-                            <svg viewBox="0 0 36 36" class="circular-chart">
-                                <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                                <path class="circle" stroke-dasharray="25, 100" stroke="#dc3545" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                            </svg>
-                            <span class="percentage">25%</span>
-                        </div>
-                    </div>
-                </div>
+    <div class="filters-grid">
+        <div class="filter-group">
+            <label for="fechaInicioCuentas"><i class="fas fa-calendar-alt"></i> Fecha inicio</label>
+            <input type="date" id="fechaInicioCuentas" class="filter-input">
+        </div>
+        <div class="filter-group">
+            <label for="fechaFinCuentas"><i class="fas fa-calendar-alt"></i> Fecha fin</label>
+            <input type="date" id="fechaFinCuentas" class="filter-input">
+        </div>
+        <div class="filter-group">
+            <label for="agruparPor"><i class="fas fa-layer-group"></i> Agrupar por</label>
+            <select id="agruparPor" class="filter-input">
+                <option value="metodos">Método de Pago</option>
+                <option value="nombre_banco">Banco</option>
+                <option value="nombre">Cliente</option>
+                <option value="estatus">Estatus</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label for="tipoGraficaCuentas"><i class="fas fa-chart-bar"></i> Tipo de gráfica</label>
+            <select id="tipoGraficaCuentas" class="filter-input">
+                <option value="bar">Barras</option>
+                <option value="line">Líneas</option>
+                <option value="pie">Pastel</option>
+                <option value="doughnut">Donas</option>
+                <option value="polarArea">Área Polar</option>
+            </select>
+        </div>
+    </div>
 
-                <div class="summary-card balance">
-                    <div class="card-icon"><i class="fas fa-balance-scale"></i></div>
-                    <div class="card-content">
-                        <h3>Balance Neto</h3>
-                        <p class="card-value" id="card-balance-neto"><?php echo ($balanceNeto >= 0 ? '$' : '-$') . number_format(abs($balanceNeto), 2); ?></p>
-                        <div class="progress-circle">
-                            <svg viewBox="0 0 36 36" class="circular-chart">
-                                <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                                <path class="circle" stroke-dasharray="50, 100" stroke="#2196F3" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                            </svg>
-                            <span class="percentage">50%</span>
-                        </div>
-                    </div>
-                </div>
+    <div class="report-result" id="resultadoCuentas">
+        <div class="chart-wrapper">
+            <canvas id="graficoCuentas" height="90"></canvas>
+        </div>
+        <div class="table-wrapper" id="tablaReporteCuentas">
+            <p class="no-data">Genere un reporte para ver los datos</p>
+        </div>
+    </div>
+</div>
 
-                <div class="summary-card sales">
-                    <div class="card-icon"><i class="fas fa-university"></i></div>
-                    <div class="card-content">
-                        <h3>Pagos por Cuentas</h3>
-                        <p class="card-value"><?php echo $totalPagosCuentas; ?></p>
-                        <div class="progress-circle">
-                            <svg viewBox="0 0 36 36" class="circular-chart">
-                                <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                                <path class="circle" stroke-dasharray="60, 100" stroke="#6f42c1" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
-                            </svg>
-                            <span class="percentage">60%</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
+<!-- ============ REPORTE DE INGRESOS Y EGRESOS ============ -->
+<div class="report-card">
+    <div class="section-header">
+        <h2><i class="fas fa-chart-line"></i> Reporte de Ingresos y Egresos</h2>
+        <div class="section-actions">
+            <button type="button" class="btn-table-superior btn-filter" title="Generar Reporte de Ingresos y Egresos" id="generarReporteFinanzasBtn">
+                <i class="fas fa-sync-alt"></i> Generar Reporte
+            </button>
+            <button type="button" class="btn-table-superior btn-filter" title="Descargar Reporte de Ingresos y Egresos" id="descargarPDFFinanzas">
+                <i class="fas fa-file-pdf"></i> Descargar PDF
+            </button>
+            <button type="button" class="btn-table-superior btn-ayuda" id="btn-ayuda-reporteFinanzas" title="Visualizar Ayuda">
+                <img src="assets/img/info-ayuda.svg" alt="Ayuda">
+            </button>
+        </div>
+    </div>
 
-            <!-- ============ REPORTE DE CUENTAS BANCARIAS ============ -->
-            <div class="report-card">
-                <div class="section-header">
-                    <h2><i class="fas fa-university"></i> Reporte de Cuentas Bancarias</h2>
-                    <div class="section-actions">
-                        <button class="btn-export" id="descargarPDFCuentas">
-                            <span class="btn-icon"><i class="fas fa-file-pdf"></i></span>
-                            Descargar PDF
-                        </button>
-                    </div>
-                </div>
+    <div class="filters-grid">
+        <div class="filter-group">
+            <label for="fechaInicio"><i class="fas fa-calendar-alt"></i> Fecha inicio</label>
+            <input type="date" id="fechaInicio" class="filter-input">
+        </div>
+        <div class="filter-group">
+            <label for="fechaFin"><i class="fas fa-calendar-alt"></i> Fecha fin</label>
+            <input type="date" id="fechaFin" class="filter-input">
+        </div>
+        <div class="filter-group">
+            <label for="tipoGrafica"><i class="fas fa-chart-bar"></i> Tipo de gráfica</label>
+            <select id="tipoGrafica" class="filter-input">
+                <option value="bar">Barras</option>
+                <option value="line">Líneas</option>
+                <option value="pie">Pastel</option>
+                <option value="doughnut">Donas</option>
+                <option value="polarArea">Área Polar</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label for="tipoConsulta"><i class="fas fa-filter"></i> Tipo de consulta</label>
+            <select id="tipoConsulta" class="filter-input">
+                <option value="ambos">Ingresos y Egresos</option>
+                <option value="ingresos">Solo Ingresos</option>
+                <option value="egresos">Solo Egresos</option>
+            </select>
+        </div>
+    </div>
 
-                <div class="filters-grid">
-                    <div class="filter-group">
-                        <label for="fechaInicioCuentas"><i class="fas fa-calendar-alt"></i> Fecha inicio</label>
-                        <input type="date" id="fechaInicioCuentas" class="filter-input">
-                    </div>
-                    <div class="filter-group">
-                        <label for="fechaFinCuentas"><i class="fas fa-calendar-alt"></i> Fecha fin</label>
-                        <input type="date" id="fechaFinCuentas" class="filter-input">
-                    </div>
-                    <div class="filter-group">
-                        <label for="agruparPor"><i class="fas fa-layer-group"></i> Agrupar por</label>
-                        <select id="agruparPor" class="filter-input">
-                            <option value="metodos">Método de Pago</option>
-                            <option value="nombre_banco">Banco</option>
-                            <option value="nombre">Cliente</option>
-                            <option value="estatus">Estatus</option>
-                        </select>
-                    </div>
-                    <div class="filter-group">
-                        <label for="tipoGraficaCuentas"><i class="fas fa-chart-bar"></i> Tipo de gráfica</label>
-                        <select id="tipoGraficaCuentas" class="filter-input">
-                            <option value="bar">Barras</option>
-                            <option value="line">Líneas</option>
-                            <option value="pie">Pastel</option>
-                            <option value="doughnut">Donas</option>
-                            <option value="polarArea">Área Polar</option>
-                        </select>
-                    </div>
-                    <div class="filter-group" style="display:flex; align-items:end;">
-                        <button class="btn-generate" id="generarReporteCuentasBtn">
-                            <i class="fas fa-sync-alt"></i> Generar Reporte
-                        </button>
-                    </div>
-                </div>
-
-                <div class="report-result" id="resultadoCuentas">
-                    <div class="chart-wrapper">
-                        <canvas id="graficoCuentas" height="90"></canvas>
-                    </div>
-                    <div class="table-wrapper" id="tablaReporteCuentas">
-                        <p class="no-data">Genere un reporte para ver los datos</p>
-                    </div>
-                </div>
-            </div>
-
-            <!-- ============ REPORTE DE INGRESOS Y EGRESOS ============ -->
-            <div class="report-card">
-                <div class="section-header">
-                    <h2><i class="fas fa-chart-line"></i> Reporte de Ingresos y Egresos</h2>
-                    <div class="section-actions">
-                        <button class="btn-export" id="descargarPDFFinanzas">
-                            <span class="btn-icon"><i class="fas fa-file-pdf"></i></span>
-                            Descargar PDF
-                        </button>
-                    </div>
-                </div>
-
-                <div class="filters-grid">
-                    <div class="filter-group">
-                        <label for="fechaInicio"><i class="fas fa-calendar-alt"></i> Fecha inicio</label>
-                        <input type="date" id="fechaInicio" class="filter-input">
-                    </div>
-                    <div class="filter-group">
-                        <label for="fechaFin"><i class="fas fa-calendar-alt"></i> Fecha fin</label>
-                        <input type="date" id="fechaFin" class="filter-input">
-                    </div>
-                    <div class="filter-group">
-                        <label for="tipoGrafica"><i class="fas fa-chart-bar"></i> Tipo de gráfica</label>
-                        <select id="tipoGrafica" class="filter-input">
-                            <option value="bar">Barras</option>
-                            <option value="line">Líneas</option>
-                            <option value="pie">Pastel</option>
-                            <option value="doughnut">Donas</option>
-                            <option value="polarArea">Área Polar</option>
-                        </select>
-                    </div>
-                    <div class="filter-group">
-                        <label for="tipoConsulta"><i class="fas fa-filter"></i> Tipo de consulta</label>
-                        <select id="tipoConsulta" class="filter-input">
-                            <option value="ambos">Ingresos y Egresos</option>
-                            <option value="ingresos">Solo Ingresos</option>
-                            <option value="egresos">Solo Egresos</option>
-                        </select>
-                    </div>
-                    <div class="filter-group" style="display:flex; align-items:end;">
-                        <button class="btn-generate" id="generarReporteFinanzasBtn">
-                            <i class="fas fa-sync-alt"></i> Generar Reporte
-                        </button>
-                    </div>
-                </div>
-
-                <div class="report-result" id="resultadoFinanzas">
-                    <div class="chart-wrapper">
-                        <canvas id="graficoFinanzas" height="90"></canvas>
-                    </div>
-                    <div class="table-wrapper" id="tablaReporteFinanzas">
-                        <p class="no-data">Genere un reporte para ver los datos</p>
-                    </div>
-                </div>
-            </div>
+    <div class="report-result" id="resultadoFinanzas">
+        <div class="chart-wrapper">
+            <canvas id="graficoFinanzas" height="90"></canvas>
+        </div>
+        <div class="table-wrapper" id="tablaReporteFinanzas">
+            <p class="no-data">Genere un reporte para ver los datos</p>
+        </div>
+    </div>
+</div>
 
             <style>
                 /* Estilos de Reportes */
@@ -424,40 +361,7 @@ ob_start();
                 .summary-card.balance .card-icon {
                     background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);
                 }
-
-                /* Botón de ayuda */
-                .btn-ayuda {
-                    position: fixed;
-                    top: 115px;
-                    right: 25px;
-                    width: 50px;
-                    height: 50px;
-                    border: none;
-                    border-radius: 50%;
-                    background-color: #5995fd;
-                    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-                    cursor: pointer;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    transition: all 0.3s ease;
-                    z-index: 1000;
-                }
-                .btn-ayuda img {
-                    width: 25px;
-                    height: 25px;
-                    pointer-events: none;
-                }
-                .btn-ayuda:hover {
-                    background-color: #4d84e2;
-                    transform: scale(1.1);
-                    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
-                }
             </style>
-
-            <button class="btn-ayuda" id="btn-ayuda-reporte" title="Visualizar Ayuda">
-                <img src="assets/img/info-ayuda.svg" alt="Ayuda" width="20" height="20">
-            </button>
 
             <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
             <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -472,6 +376,157 @@ ob_start();
 
                 let chartCuentas = null;
                 let chartFinanzas = null;
+
+                function protegerSelects(selectores) {
+                    const validadores = new WeakMap();
+
+                    Array.from(selectores || []).forEach(function (select) {
+                        if (!(select instanceof HTMLSelectElement)) return;
+
+                        const opcionesOriginales = Array.from(select.options).map(function (option) {
+                            return option.cloneNode(true);
+                        });
+                        const valoresPermitidos = new Set(opcionesOriginales.map(function (option) {
+                            return option.value;
+                        }));
+                        let ultimoValorValido = valoresPermitidos.has(select.value)
+                            ? select.value
+                            : (opcionesOriginales[0] ? opcionesOriginales[0].value : '');
+                        let restaurando = false;
+
+                        function opcionesIntactas() {
+                            const opcionesActuales = Array.from(select.options);
+                            return opcionesActuales.length === opcionesOriginales.length &&
+                                opcionesActuales.every(function (option, index) {
+                                    return option.isEqualNode(opcionesOriginales[index]);
+                                });
+                        }
+
+                        function restaurarOpciones() {
+                            if (restaurando) return;
+                            restaurando = true;
+                            select.replaceChildren.apply(select, opcionesOriginales.map(function (option) {
+                                return option.cloneNode(true);
+                            }));
+                            select.value = ultimoValorValido;
+                            restaurando = false;
+                        }
+
+                        function validarSeleccion() {
+                            if (!opcionesIntactas()) {
+                                restaurarOpciones();
+                                return false;
+                            }
+                            if (!valoresPermitidos.has(select.value)) {
+                                select.value = ultimoValorValido;
+                                return false;
+                            }
+                            ultimoValorValido = select.value;
+                            return true;
+                        }
+
+                        const observer = new MutationObserver(function () {
+                            if (opcionesIntactas()) return;
+                            restaurarOpciones();
+                            console.warn('Se restauraron las opciones alteradas del selector #' + select.id + '.');
+                        });
+                        observer.observe(select, {
+                            attributes: true,
+                            attributeFilter: ['value', 'label', 'disabled', 'selected'],
+                            childList: true,
+                            characterData: true,
+                            subtree: true
+                        });
+                        select.addEventListener('change', function (event) {
+                            if (validarSeleccion()) return;
+                            event.stopImmediatePropagation();
+                            console.warn('Se rechazó un valor no permitido en el selector #' + select.id + '.');
+                        }, true);
+
+                        validadores.set(select, validarSeleccion);
+                    });
+
+                    return {
+                        isValid: function (select) {
+                            const validar = validadores.get(select);
+                            return Boolean(validar && validar());
+                        }
+                    };
+                }
+
+                const proteccionSelectores = protegerSelects([
+                    document.getElementById('agruparPor'),
+                    document.getElementById('tipoGraficaCuentas'),
+                    document.getElementById('tipoGrafica'),
+                    document.getElementById('tipoConsulta')
+                ]);
+
+                function validarSelectores(ids) {
+                    const validos = ids.every(function (id) {
+                        return proteccionSelectores.isValid(document.getElementById(id));
+                    });
+                    if (!validos) {
+                        window.alert('Se detectó una opción inválida en los filtros. Verifique las selecciones.');
+                    }
+                    return validos;
+                }
+
+                function fechaActualLocal() {
+                    const ahora = new Date();
+                    return ahora.getFullYear() + '-' +
+                        String(ahora.getMonth() + 1).padStart(2, '0') + '-' +
+                        String(ahora.getDate()).padStart(2, '0');
+                }
+
+                function actualizarLimitesFechas(idInicio, idFin) {
+                    const inicio = document.getElementById(idInicio);
+                    const fin = document.getElementById(idFin);
+                    const hoy = fechaActualLocal();
+                    inicio.max = fin.value && fin.value < hoy ? fin.value : hoy;
+                    fin.max = hoy;
+                    fin.min = inicio.value || '';
+                }
+
+                function validarFechas(idInicio, idFin) {
+                    const inicio = document.getElementById(idInicio);
+                    const fin = document.getElementById(idFin);
+                    actualizarLimitesFechas(idInicio, idFin);
+                    const hoy = fechaActualLocal();
+
+                    [inicio, fin].forEach(function (input) {
+                        input.setCustomValidity(input.value && input.value > hoy
+                            ? 'No se permiten fechas futuras.'
+                            : '');
+                    });
+                    if (inicio.value && fin.value && inicio.value > fin.value) {
+                        inicio.setCustomValidity('La fecha inicial no puede ser posterior a la fecha final.');
+                    }
+
+                    for (const input of [inicio, fin]) {
+                        if (!input.checkValidity()) {
+                            input.reportValidity();
+                            input.focus();
+                            return false;
+                        }
+                    }
+                    return true;
+                }
+
+                [
+                    ['fechaInicioCuentas', 'fechaFinCuentas'],
+                    ['fechaInicio', 'fechaFin']
+                ].forEach(function (rango) {
+                    const inicio = document.getElementById(rango[0]);
+                    const fin = document.getElementById(rango[1]);
+                    [inicio, fin].forEach(function (input) {
+                        input.addEventListener('change', function () {
+                            inicio.setCustomValidity('');
+                            fin.setCustomValidity('');
+                            actualizarLimitesFechas(rango[0], rango[1]);
+                        });
+                    });
+                    actualizarLimitesFechas(rango[0], rango[1]);
+                });
 
                 /* ==================== Utilidades ==================== */
                 function esc(str) {
@@ -498,14 +553,6 @@ ob_start();
                     return fecha;
                 }
 
-                function validarFechas(ini, fin) {
-                    if (ini && fin && ini > fin) {
-                        Swal.fire({ icon: 'error', title: 'Fechas inválidas', text: 'La fecha inicial no puede ser mayor que la fecha final' });
-                        return false;
-                    }
-                    return true;
-                }
-
                 /* ==================== Reporte de Cuentas ==================== */
                 function agruparPorCampo(datos, campo) {
                     const agrupado = {};
@@ -518,12 +565,12 @@ ob_start();
                 }
 
                 function generarReporteCuentas() {
+                    if (!validarSelectores(['agruparPor', 'tipoGraficaCuentas']) ||
+                        !validarFechas('fechaInicioCuentas', 'fechaFinCuentas')) return;
                     const fechaInicio = document.getElementById('fechaInicioCuentas').value;
                     const fechaFin = document.getElementById('fechaFinCuentas').value;
                     const campo = document.getElementById('agruparPor').value;
                     const tipoGrafica = document.getElementById('tipoGraficaCuentas').value;
-
-                    if (!validarFechas(fechaInicio, fechaFin)) return;
 
                     const datosFiltrados = filtrarPorFechas(cuentasReportes, fechaInicio, fechaFin);
                     const agrupado = agruparPorCampo(datosFiltrados, campo);
@@ -595,12 +642,12 @@ ob_start();
                 }
 
                 function generarReporteFinanzas() {
+                    if (!validarSelectores(['tipoGrafica', 'tipoConsulta']) ||
+                        !validarFechas('fechaInicio', 'fechaFin')) return;
                     const fechaInicio = document.getElementById('fechaInicio').value;
                     const fechaFin = document.getElementById('fechaFin').value;
                     const tipoGrafica = document.getElementById('tipoGrafica').value;
                     const tipoConsulta = document.getElementById('tipoConsulta').value;
-
-                    if (!validarFechas(fechaInicio, fechaFin)) return;
 
                     let ingresosFiltrados = filtrarPorFechas(ingresos, fechaInicio, fechaFin);
                     let egresosFiltrados = filtrarPorFechas(egresos, fechaInicio, fechaFin);
@@ -623,11 +670,15 @@ ob_start();
                     const totalIng = ingresosFiltrados.reduce(function (a, b) { return a + (parseFloat(b.monto) || 0); }, 0);
                     const totalEgr = egresosFiltrados.reduce(function (a, b) { return a + (parseFloat(b.monto) || 0); }, 0);
 
-                    // Actualizar cards con los totales filtrados
-                    document.getElementById('card-total-ingresos').textContent = '$' + totalIng.toFixed(2);
-                    document.getElementById('card-total-egresos').textContent = '$' + totalEgr.toFixed(2);
                     const balance = totalIng - totalEgr;
-                    document.getElementById('card-balance-neto').textContent = (balance >= 0 ? '$' : '-$') + Math.abs(balance).toFixed(2);
+                    [
+                        ['card-total-ingresos', '$' + totalIng.toFixed(2)],
+                        ['card-total-egresos', '$' + totalEgr.toFixed(2)],
+                        ['card-balance-neto', (balance >= 0 ? '$' : '-$') + Math.abs(balance).toFixed(2)]
+                    ].forEach(function (dato) {
+                        const elemento = document.getElementById(dato[0]);
+                        if (elemento) elemento.textContent = dato[1];
+                    });
 
                     const colorIng = 'rgba(40, 167, 69, 0.7)';
                     const colorEgr = 'rgba(220, 53, 69, 0.7)';
@@ -792,45 +843,88 @@ ob_start();
 
                 /* ==================== Modal de ayuda ==================== */
                 let modalAyudaInstance = null;
+                let ayudaCargando = false;
 
                 function cargarRecursoAyuda(tipo, url) {
+                    const selector = tipo === 'css'
+                        ? 'link[href*="ayuda/css/modal.css"]'
+                        : 'script[src*="ayuda/js/modal.js"]';
+                    if (tipo === 'js' && typeof window.inicializarModalAyudaUsuario === 'function') {
+                        return Promise.resolve();
+                    }
+
+                    let elemento = document.querySelector(selector);
+                    if (elemento && ((tipo === 'css' && elemento.sheet) || elemento.dataset.loaded === 'true')) {
+                        return Promise.resolve();
+                    }
+
                     return new Promise(function (resolve, reject) {
-                        if (tipo === 'css' && document.querySelector('link[href*="ayuda/css/modal.css"]')) return resolve();
-                        if (tipo === 'js' && document.querySelector('script[src*="ayuda/js/modal.js"]')) return resolve();
-                        const el = document.createElement(tipo === 'css' ? 'link' : 'script');
-                        if (tipo === 'css') { el.rel = 'stylesheet'; el.href = url; }
-                        else { el.src = url; }
-                        el.onload = resolve;
-                        el.onerror = reject;
-                        document.head.appendChild(el);
+                        const existente = Boolean(elemento);
+                        if (!elemento) {
+                            elemento = document.createElement(tipo === 'css' ? 'link' : 'script');
+                            if (tipo === 'css') {
+                                elemento.rel = 'stylesheet';
+                                elemento.href = url;
+                            } else {
+                                elemento.src = url;
+                            }
+                        }
+                        elemento.addEventListener('load', function () {
+                            elemento.dataset.loaded = 'true';
+                            resolve();
+                        }, { once: true });
+                        elemento.addEventListener('error', reject, { once: true });
+                        if (!existente) document.head.appendChild(elemento);
                     });
                 }
 
                 async function abrirModalAyuda(contexto) {
+                    if (ayudaCargando) return;
+                    ayudaCargando = true;
                     try {
                         await cargarRecursoAyuda('css', 'assets/public/ayuda/css/modal.css');
                         if (!document.getElementById('modalAyuda')) {
-                            const html = await (await fetch('assets/public/ayuda/reporteFinanzas.php')).text();
+                            const respuesta = await fetch('assets/public/ayuda/reporteFinanzas.php', {
+                                credentials: 'same-origin'
+                            });
+                            if (!respuesta.ok) throw new Error('No se pudo cargar el contenido de ayuda.');
+                            const html = await respuesta.text();
                             document.body.insertAdjacentHTML('beforeend', html);
                         }
                         await cargarRecursoAyuda('js', 'assets/public/ayuda/js/modal.js');
-                        if (typeof inicializarModalAyudaUsuario === 'function') {
-                            modalAyudaInstance = inicializarModalAyudaUsuario();
-                            document.body.style.overflow = '';
-                            if (contexto && modalAyudaInstance.mapeoContextos[contexto] !== undefined) {
-                                setTimeout(function () { modalAyudaInstance.goToSlide(modalAyudaInstance.mapeoContextos[contexto]); }, 300);
-                            }
-                            modalAyudaInstance.openModal();
+                        if (typeof window.inicializarModalAyudaUsuario !== 'function') {
+                            throw new Error('No se pudo inicializar el modal de ayuda.');
+                        }
+                        modalAyudaInstance = window.inicializarModalAyudaUsuario();
+                        modalAyudaInstance.openModal();
+                        const indice = contexto && modalAyudaInstance.mapeoContextos
+                            ? modalAyudaInstance.mapeoContextos[contexto]
+                            : undefined;
+                        if (indice !== undefined) {
+                            setTimeout(function () {
+                                modalAyudaInstance.goToSlide(indice);
+                            }, 300);
                         }
                     } catch (err) {
                         console.error('Error al cargar el modal de ayuda:', err);
-                        Swal.fire({ icon: 'error', title: 'Error', text: 'No se pudo cargar el contenido de ayuda' });
+                        const mensaje = err.message || 'No se pudo cargar el contenido de ayuda.';
+                        if (window.Swal) {
+                            await window.Swal.fire({ icon: 'error', title: 'Error', text: mensaje });
+                        } else {
+                            window.alert(mensaje);
+                        }
+                    } finally {
+                        ayudaCargando = false;
                     }
                 }
 
-                document.getElementById('btn-ayuda-reporte')?.addEventListener('click', function (e) {
-                    e.preventDefault();
-                    abrirModalAyuda();
+                document.getElementById('btn-ayuda-reporteCuentas').addEventListener('click', function (event) {
+                    event.preventDefault();
+                    abrirModalAyuda('registrar');
+                });
+                document.getElementById('btn-ayuda-reporteFinanzas').addEventListener('click', function (event) {
+                    event.preventDefault();
+                    abrirModalAyuda('detallar');
                 });
 
                 /* ==================== Init ==================== */

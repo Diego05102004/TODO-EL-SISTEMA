@@ -9,6 +9,85 @@ if (window.jQuery && window.bootstrap && !window.jQuery.fn.modal) {
     };
 }
 
+function protegerSelects(selectores) {
+    const validadores = new WeakMap();
+    const selects = Array.from(selectores || []).filter(function (select) {
+        return select instanceof HTMLSelectElement;
+    });
+
+    selects.forEach(function (select) {
+        const opcionesOriginales = Array.from(select.options).map(function (option) {
+            return option.cloneNode(true);
+        });
+        const valoresPermitidos = new Set(opcionesOriginales.map(function (option) {
+            return option.value;
+        }));
+        let ultimoValorValido = valoresPermitidos.has(select.value)
+            ? select.value
+            : (opcionesOriginales[0] ? opcionesOriginales[0].value : '');
+        let restaurando = false;
+
+        function opcionesIntactas() {
+            const opcionesActuales = Array.from(select.options);
+            return opcionesActuales.length === opcionesOriginales.length &&
+                opcionesActuales.every(function (option, index) {
+                    return option.isEqualNode(opcionesOriginales[index]);
+                });
+        }
+
+        function restaurarOpciones() {
+            if (restaurando) return;
+            restaurando = true;
+            select.replaceChildren.apply(select, opcionesOriginales.map(function (option) {
+                return option.cloneNode(true);
+            }));
+            select.value = ultimoValorValido;
+            restaurando = false;
+        }
+
+        function validarSeleccion() {
+            if (!opcionesIntactas()) {
+                restaurarOpciones();
+                return false;
+            }
+            if (!valoresPermitidos.has(select.value)) {
+                select.value = ultimoValorValido;
+                return false;
+            }
+            ultimoValorValido = select.value;
+            return true;
+        }
+
+        const observer = new MutationObserver(function () {
+            if (opcionesIntactas()) return;
+            restaurarOpciones();
+            console.warn('Se restauraron las opciones alteradas del selector #' + select.id + '.');
+        });
+        observer.observe(select, {
+            attributes: true,
+            attributeFilter: ['value', 'label', 'disabled', 'selected'],
+            childList: true,
+            characterData: true,
+            subtree: true
+        });
+
+        select.addEventListener('change', function (event) {
+            if (validarSeleccion()) return;
+            event.stopImmediatePropagation();
+            console.warn('Se rechazó un valor no permitido en el selector #' + select.id + '.');
+        }, true);
+
+        validadores.set(select, validarSeleccion);
+    });
+
+    return {
+        isValid: function (select) {
+            const validar = validadores.get(select);
+            return Boolean(validar && validar());
+        }
+    };
+}
+
 function estatusAClase(estatus) {
     return String(estatus || '').toLowerCase()
         .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -88,6 +167,7 @@ function aplicarFiltroPagos(preservarPagina = false) {
     const tabla = document.getElementById('tablaPagos');
     const filtro = document.getElementById('statusFilter');
     if (!tabla || !filtro) return;
+    if (!proteccionFiltroPagos || !proteccionFiltroPagos.isValid(filtro)) return;
 
     const estatusObjetivo = estadosFiltroPagos[filtro.value] || '';
     if ($.fn && $.fn.DataTable && $.fn.DataTable.isDataTable(tabla)) {
@@ -110,11 +190,14 @@ function aplicarFiltroPagos(preservarPagina = false) {
     });
 }
 
+let proteccionFiltroPagos = null;
+
 function inicializarControlesEstadoPagos() {
     const tabla = document.getElementById('tablaPagos');
     const filtro = document.getElementById('statusFilter');
     if (!tabla || !filtro) return;
 
+    proteccionFiltroPagos = protegerSelects([filtro]);
     filtro.addEventListener('change', aplicarFiltroPagos);
     document.querySelectorAll('.summary-card[data-status-filter]').forEach(function (card) {
         card.setAttribute('role', 'button');
@@ -435,6 +518,7 @@ const statusModal = document.getElementById('modificarEstadoModal');
 const statusForm = document.getElementById('formModificarEstado');
 const statusSelect = document.getElementById('estatus');
 const statusError = document.getElementById('spago');
+const proteccionEstatusPago = protegerSelects([statusSelect]);
 const allowedPaymentStatuses = new Set([
     'Pago Procesado',
     'Pago No Encontrado',
@@ -455,7 +539,8 @@ function cerrarModalEstadoPago() {
 
 function validarEstatusPago() {
     if (!statusSelect) return false;
-    const valido = allowedPaymentStatuses.has(statusSelect.value);
+    const valido = proteccionEstatusPago.isValid(statusSelect) &&
+        allowedPaymentStatuses.has(statusSelect.value);
     if (statusError) {
         statusError.textContent = valido ? '' : 'Seleccione un estatus válido.';
     }
