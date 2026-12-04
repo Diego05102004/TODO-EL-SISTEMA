@@ -28,88 +28,61 @@ $proveedoresJson = json_encode($RecepcionesProveedor ?? [], $jsonOptions) ?: '[]
 $productosJson = json_encode($ProductosRecibidos ?? [], $jsonOptions) ?: '[]';
 $mensualJson = json_encode($RecepcionMensual ?? [], $jsonOptions) ?: '[]';
 
-$totalRecepciones = array_sum(array_map(
-    static function ($fila) { return (float) ($fila['value'] ?? 0); },
-    $RecepcionesProveedor ?? []
-));
-$totalProductos = array_sum(array_map(
-    static function ($fila) { return (float) ($fila['value'] ?? 0); },
-    $ProductosRecibidos ?? []
-));
-$totalMeses = array_sum(array_map(
-    static function ($fila) { return (float) ($fila['value'] ?? 0); },
-    $RecepcionMensual ?? []
-));
-$cantidadProveedores = count($RecepcionesProveedor ?? []);
-
 ob_start();
 ?>
 
-<div class="summary-cards">
-    <div class="summary-card sales">
-        <div class="card-icon"><i class="fas fa-inbox"></i></div>
-        <div class="card-content">
-            <h3>Recepciones</h3>
-            <p class="card-value"><?php echo number_format($totalRecepciones); ?></p>
-        </div>
-    </div>
-    <div class="summary-card income">
-        <div class="card-icon"><i class="fas fa-boxes"></i></div>
-        <div class="card-content">
-            <h3>Productos Recibidos</h3>
-            <p class="card-value"><?php echo number_format($totalProductos); ?></p>
-        </div>
-    </div>
-    <div class="summary-card balance">
-        <div class="card-icon"><i class="fas fa-building"></i></div>
-        <div class="card-content">
-            <h3>Proveedores</h3>
-            <p class="card-value"><?php echo number_format($cantidadProveedores); ?></p>
-        </div>
-    </div>
-    <div class="summary-card expenses">
-        <div class="card-icon"><i class="fas fa-calendar-check"></i></div>
-        <div class="card-content">
-            <h3>Recepciones del Año</h3>
-            <p class="card-value"><?php echo number_format($totalMeses); ?></p>
-        </div>
-    </div>
-</div>
-
 <section class="report-card" id="resultadoInventario">
     <div class="section-header">
-        <h2><i class="fas fa-chart-pie"></i> Reportes de Recepción</h2>
+        <h2>Reporte de Inventario</h2>
         <div class="section-actions">
-            <button type="button" class="btn-primary-action" id="generarReporteRecepcion">
+            <button type="button" class="btn-table-superior btn-filter" title="Generar Reporte de Inventario" id="generarReporteRecepcion">
                 <i class="fas fa-chart-bar"></i> Generar Reporte
             </button>
-            <button type="button" class="btn-export" id="descargarTodosReportes">
-                <i class="fas fa-file-pdf"></i> Descargar Todos los Reportes
+            <button type="button" class="btn-table-superior btn-filter" title="Descargar Reporte de Inventario" id="descargarTodosReportes">
+                <i class="fas fa-file-pdf"></i> Descargar PDF
+            </button>
+            <button class="btn-table-superior btn-ayuda" id="btn-ayuda-reporteInventario" title="Visualizar Ayuda">
+                <img src="assets/img/info-ayuda.svg" alt="Ayuda">
             </button>
         </div>
     </div>
 
     <div class="filters-grid">
         <div class="filter-group">
-            <label for="tipoReporteRecepcion">Tipo de reporte</label>
-            <select id="tipoReporteRecepcion">
+            <label for="fechaInicioRecepcion">
+                <i class="fas fa-calendar-alt"></i>
+                Fecha Inicio
+            </label>
+            <input type="date" id="fechaInicioRecepcion" class="filter-input">
+        </div>
+
+        <div class="filter-group">
+            <label for="fechaFinRecepcion">
+                <i class="fas fa-calendar-alt"></i>
+                Fecha Fin
+            </label>
+            <input type="date" id="fechaFinRecepcion" class="filter-input">
+        </div>
+
+        <div class="filter-group">
+            <label for="tipoReporteRecepcion">
+                <i class="fas fa-chart-bar"></i>
+                Tipo de Reporte
+            </label>
+            <select id="tipoReporteRecepcion" class="filter-input">
                 <option value="todos">Todos los Reportes</option>
                 <option value="proveedores">Recepciones por Proveedor</option>
                 <option value="productos">Productos más Recibidos</option>
                 <option value="mensual">Recepciones Mensuales</option>
             </select>
         </div>
+        
         <div class="filter-group">
-            <label for="fechaInicioRecepcion">Fecha inicio</label>
-            <input type="date" id="fechaInicioRecepcion">
-        </div>
-        <div class="filter-group">
-            <label for="fechaFinRecepcion">Fecha fin</label>
-            <input type="date" id="fechaFinRecepcion">
-        </div>
-        <div class="filter-group">
-            <label for="tipoGraficaRecepcion">Tipo de gráfica</label>
-            <select id="tipoGraficaRecepcion">
+            <label for="tipoGraficaRecepcion">
+                <i class="fas fa-chart-line"></i>
+                Tipo de Gráfica
+            </label>
+            <select id="tipoGraficaRecepcion" class="filter-input">
                 <option value="bar">Barras</option>
                 <option value="pie">Pastel</option>
                 <option value="line">Líneas</option>
@@ -118,6 +91,7 @@ ob_start();
             </select>
         </div>
     </div>
+
     <div id="parametrosRecepcion" class="filters-grid dynamic-filter"></div>
 
     <div id="mensajeErrorRecepcion" class="no-data" style="display:none;">
@@ -137,10 +111,10 @@ ob_start();
             <div class="chart-header"><h3>Datos del reporte</h3></div>
             <div id="tablaProveedores" class="table-wrapper"></div>
             <div class="section-actions">
-                <button type="button" class="btn-export" onclick="descargarPDFRecepcion('reporteProveedores','Reporte_Recepciones_Proveedores.pdf')">
+                <button type="button" class="btn-table-superior btn-filter" onclick="descargarPDFRecepcion('reporteProveedores','Reporte_Recepciones_Proveedores.pdf')">
                     <i class="fas fa-file-pdf"></i> Descargar PDF
                 </button>
-                <button type="button" class="btn-primary-action" onclick="descargarImagenRecepcion('graficoProveedores','Grafico_Recepciones_Proveedores.png')">
+                <button type="button" class="btn-table-superior btn-filter" onclick="descargarImagenRecepcion('graficoProveedores','Grafico_Recepciones_Proveedores.png')">
                     <i class="fas fa-image"></i> Descargar Gráfico
                 </button>
             </div>
@@ -161,10 +135,10 @@ ob_start();
             <div class="chart-header"><h3>Datos del reporte</h3></div>
             <div id="tablaProductos" class="table-wrapper"></div>
             <div class="section-actions">
-                <button type="button" class="btn-export" onclick="descargarPDFRecepcion('reporteProductos','Reporte_Recepciones_Productos.pdf')">
+                <button type="button" class="btn-table-superior btn-filter" onclick="descargarPDFRecepcion('reporteProductos','Reporte_Recepciones_Productos.pdf')">
                     <i class="fas fa-file-pdf"></i> Descargar PDF
                 </button>
-                <button type="button" class="btn-primary-action" onclick="descargarImagenRecepcion('graficoProductos','Grafico_Recepciones_Productos.png')">
+                <button type="button" class="btn-table-superior btn-filter" onclick="descargarImagenRecepcion('graficoProductos','Grafico_Recepciones_Productos.png')">
                     <i class="fas fa-image"></i> Descargar Gráfico
                 </button>
             </div>
@@ -185,10 +159,10 @@ ob_start();
             <div class="chart-header"><h3>Datos del reporte</h3></div>
             <div id="tablaMensual" class="table-wrapper"></div>
             <div class="section-actions">
-                <button type="button" class="btn-export" onclick="descargarPDFRecepcion('reporteMensual','Reporte_Recepciones_Mensual.pdf')">
+                <button type="button" class="btn-table-superior btn-filter" onclick="descargarPDFRecepcion('reporteMensual','Reporte_Recepciones_Mensual.pdf')">
                     <i class="fas fa-file-pdf"></i> Descargar PDF
                 </button>
-                <button type="button" class="btn-primary-action" onclick="descargarImagenRecepcion('graficoMensual','Grafico_Recepciones_Mensual.png')">
+                <button type="button" class="btn-table-superior btn-filter" onclick="descargarImagenRecepcion('graficoMensual','Grafico_Recepciones_Mensual.png')">
                     <i class="fas fa-image"></i> Descargar Gráfico
                 </button>
             </div>
@@ -233,6 +207,179 @@ ob_start();
     let recepcionProductos = <?php echo $productosJson; ?>;
     let recepcionMensual = <?php echo $mensualJson; ?>;
     const graficos = {};
+    const tipoReporteSelect = document.getElementById('tipoReporteRecepcion');
+    const tipoGraficaSelect = document.getElementById('tipoGraficaRecepcion');
+    const fechaInicioInput = document.getElementById('fechaInicioRecepcion');
+    const fechaFinInput = document.getElementById('fechaFinRecepcion');
+
+    function protegerSelects(selectores) {
+        const validadores = new WeakMap();
+
+        function proteger(selects) {
+            Array.from(selects || []).forEach(function (select) {
+                if (!(select instanceof HTMLSelectElement) || validadores.has(select)) return;
+
+                const opcionesOriginales = Array.from(select.options).map(function (option) {
+                    return option.cloneNode(true);
+                });
+                const valoresPermitidos = new Set(opcionesOriginales.map(function (option) {
+                    return option.value;
+                }));
+                let ultimoValorValido = valoresPermitidos.has(select.value)
+                    ? select.value
+                    : (opcionesOriginales[0] ? opcionesOriginales[0].value : '');
+                let restaurando = false;
+
+                function opcionesIntactas() {
+                    const opcionesActuales = Array.from(select.options);
+                    return opcionesActuales.length === opcionesOriginales.length &&
+                        opcionesActuales.every(function (option, index) {
+                            return option.isEqualNode(opcionesOriginales[index]);
+                        });
+                }
+
+                function restaurarOpciones() {
+                    if (restaurando) return;
+                    restaurando = true;
+                    select.replaceChildren.apply(select, opcionesOriginales.map(function (option) {
+                        return option.cloneNode(true);
+                    }));
+                    select.value = ultimoValorValido;
+                    restaurando = false;
+                }
+
+                function validarSeleccion() {
+                    if (!opcionesIntactas()) {
+                        restaurarOpciones();
+                        return false;
+                    }
+                    if (!valoresPermitidos.has(select.value)) {
+                        select.value = ultimoValorValido;
+                        return false;
+                    }
+                    ultimoValorValido = select.value;
+                    return true;
+                }
+
+                const observer = new MutationObserver(function () {
+                    if (opcionesIntactas()) return;
+                    restaurarOpciones();
+                    console.warn('Se restauraron las opciones alteradas del selector #' + select.id + '.');
+                });
+                observer.observe(select, {
+                    attributes: true,
+                    attributeFilter: ['value', 'label', 'disabled', 'selected'],
+                    childList: true,
+                    characterData: true,
+                    subtree: true
+                });
+                select.addEventListener('change', function (event) {
+                    if (validarSeleccion()) return;
+                    event.stopImmediatePropagation();
+                    console.warn('Se rechazó un valor no permitido en el selector #' + select.id + '.');
+                }, true);
+
+                validadores.set(select, validarSeleccion);
+            });
+        }
+
+        proteger(selectores);
+        return {
+            proteger: proteger,
+            isValid: function (select) {
+                const validar = validadores.get(select);
+                return Boolean(validar && validar());
+            }
+        };
+    }
+
+    const proteccionSelectores = protegerSelects([tipoReporteSelect, tipoGraficaSelect]);
+
+    function fechaActualLocal() {
+        const ahora = new Date();
+        return ahora.getFullYear() + '-' +
+            String(ahora.getMonth() + 1).padStart(2, '0') + '-' +
+            String(ahora.getDate()).padStart(2, '0');
+    }
+
+    function actualizarLimitesFechas() {
+        const maximo = fechaActualLocal();
+        const fechaFin = fechaFinInput.value;
+        fechaInicioInput.max = fechaFin && fechaFin < maximo ? fechaFin : maximo;
+        fechaFinInput.max = maximo;
+        fechaFinInput.min = fechaInicioInput.value || '';
+        return maximo;
+    }
+
+    function mostrarErrorInventario(mensaje) {
+        const aviso = document.getElementById('mensajeErrorRecepcion');
+        aviso.textContent = mensaje;
+        aviso.style.display = 'block';
+    }
+
+    function validarSelectoresInventario() {
+        const selects = Array.from(document.querySelectorAll('#resultadoInventario select'));
+        if (selects.every(function (select) {
+            return proteccionSelectores.isValid(select);
+        })) {
+            return true;
+        }
+
+        mostrarErrorInventario('Se detectó un filtro inválido. Verifique las opciones e inténtelo de nuevo.');
+        return false;
+    }
+
+    function validarFechasYAno() {
+        const maximo = actualizarLimitesFechas();
+        [fechaInicioInput, fechaFinInput].forEach(function (input) {
+            const esFuturo = input.value && input.value > maximo;
+            input.setCustomValidity(esFuturo ? 'No se permiten fechas futuras.' : '');
+        });
+
+        if (fechaInicioInput.value && fechaFinInput.value &&
+            fechaInicioInput.value > fechaFinInput.value) {
+            fechaInicioInput.setCustomValidity('La fecha de inicio no puede ser posterior a la fecha fin.');
+            fechaInicioInput.reportValidity();
+            fechaInicioInput.focus();
+            return false;
+        }
+
+        for (const input of [fechaInicioInput, fechaFinInput]) {
+            if (!input.checkValidity()) {
+                input.reportValidity();
+                input.focus();
+                return false;
+            }
+        }
+
+        const anioInput = document.getElementById('paramAnio');
+        if (anioInput) {
+            const anio = anioInput.value.trim();
+            const anioActual = new Date().getFullYear();
+            const anioInvalido = anio !== '' &&
+                (!/^[0-9]+$/.test(anio) || !Number.isInteger(Number(anio)) ||
+                    Number(anio) < 1 || Number(anio) > anioActual);
+            anioInput.setCustomValidity(anioInvalido
+                ? 'Ingrese un año positivo que no sea posterior al año actual.'
+                : '');
+            if (!anioInput.checkValidity()) {
+                anioInput.reportValidity();
+                anioInput.focus();
+                return false;
+            }
+        }
+        return true;
+    }
+
+    [fechaInicioInput, fechaFinInput].forEach(function (input) {
+        input.addEventListener('change', function () {
+            fechaInicioInput.setCustomValidity('');
+            fechaFinInput.setCustomValidity('');
+            actualizarLimitesFechas();
+        });
+    });
+
+    actualizarLimitesFechas();
 
     function esc(value) {
         const div = document.createElement('div');
@@ -324,37 +471,49 @@ ob_start();
     }
 
     function buildFiltros() {
-        const tipo = document.getElementById('tipoReporteRecepcion').value;
+        if (!proteccionSelectores.isValid(tipoReporteSelect)) return;
+        const tipo = tipoReporteSelect.value;
         const contenedor = document.getElementById('parametrosRecepcion');
         let html = '';
 
         if (tipo === 'proveedores') {
-            html += '<div class="filter-group"><label for="paramProveedor">Proveedor</label><select id="paramProveedor"><option value="">Todos</option>' +
+            html += '<div class="filter-group"><label for="paramProveedor">Proveedor</label><select id="paramProveedor" class="filter-input"><option value="">Todos</option>' +
                 distinct(recepcionProveedores, 'label').map(function (valor) {
                     return '<option value="' + esc(valor) + '">' + esc(valor) + '</option>';
                 }).join('') + '</select></div>';
         } else if (tipo === 'productos') {
-            html += '<div class="filter-group"><label for="paramProducto">Producto</label><select id="paramProducto"><option value="">Todos</option>' +
+            html += '<div class="filter-group"><label for="paramProducto">Producto</label><select id="paramProducto" class="filter-input"><option value="">Todos</option>' +
                 distinct(recepcionProductos, 'label').map(function (valor) {
                     return '<option value="' + esc(valor) + '">' + esc(valor) + '</option>';
                 }).join('') + '</select></div>' +
-                '<div class="filter-group"><label for="paramProveedorProducto">Proveedor</label><select id="paramProveedorProducto"><option value="">Todos</option>' +
+                '<div class="filter-group"><label for="paramProveedorProducto">Proveedor</label><select id="paramProveedorProducto" class="filter-input"><option value="">Todos</option>' +
                 distinct(recepcionProductos, 'proveedor').map(function (valor) {
                     return '<option value="' + esc(valor) + '">' + esc(valor) + '</option>';
                 }).join('') + '</select></div>' +
-                '<div class="filter-group"><label for="paramTopN">Top</label><select id="paramTopN"><option value="0">Todos</option><option value="10">Top 10</option><option value="20">Top 20</option><option value="50">Top 50</option></select></div>';
+                '<div class="filter-group"><label for="paramTopN">Top</label><select id="paramTopN" class="filter-input"><option value="0">Todos</option><option value="10">Top 10</option><option value="20">Top 20</option><option value="50">Top 50</option></select></div>';
         } else if (tipo === 'mensual') {
-            html += '<div class="filter-group"><label for="paramMes">Mes</label><select id="paramMes"><option value="">Todos</option>';
+            html += '<div class="filter-group"><label for="paramMes">Mes</label><select id="paramMes" class="filter-input"><option value="">Todos</option>';
             ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'].forEach(function (mes, indice) {
                 html += '<option value="' + (indice + 1) + '">' + mes + '</option>';
             });
-            html += '</select></div><div class="filter-group"><label for="paramAnio">Año</label><input type="number" id="paramAnio" placeholder="Ej: 2026"></div>';
+            html += '</select></div><div class="filter-group"><label for="paramAnio">Año</label><input type="number" id="paramAnio" class="filter-input" min="1" max="' +
+                new Date().getFullYear() + '" step="1" inputmode="numeric" placeholder="Ej: ' +
+                new Date().getFullYear() + '"></div>';
         }
         contenedor.innerHTML = html;
+        proteccionSelectores.proteger(contenedor.querySelectorAll('select'));
+
+        const anioInput = document.getElementById('paramAnio');
+        if (anioInput) {
+            anioInput.addEventListener('keydown', function (event) {
+                if (['-', '+', 'e', 'E', '.', ','].includes(event.key)) event.preventDefault();
+            });
+        }
     }
 
     function toggleSecciones() {
-        const tipo = document.getElementById('tipoReporteRecepcion').value;
+        if (!proteccionSelectores.isValid(tipoReporteSelect)) return;
+        const tipo = tipoReporteSelect.value;
         document.getElementById('reporteProveedores').style.display =
             tipo === 'todos' || tipo === 'proveedores' ? 'block' : 'none';
         document.getElementById('reporteProductos').style.display =
@@ -365,8 +524,9 @@ ob_start();
     }
 
     function generarLocales(datos) {
-        const tipo = document.getElementById('tipoReporteRecepcion').value;
-        const tipoGrafica = document.getElementById('tipoGraficaRecepcion').value;
+        if (!validarSelectoresInventario() || !validarFechasYAno()) return;
+        const tipo = tipoReporteSelect.value;
+        const tipoGrafica = tipoGraficaSelect.value;
 
         let proveedores = normalizar(recepcionProveedores, 'label');
         let productos = normalizar(recepcionProductos, 'label');
@@ -410,11 +570,13 @@ ob_start();
     }
 
     async function generarDesdeBackend() {
+        if (!validarSelectoresInventario() || !validarFechasYAno()) return;
+
         const params = new URLSearchParams();
         params.append('accion', 'reportes_inventario');
-        params.append('tipoReporte', document.getElementById('tipoReporteRecepcion').value);
-        params.append('fechaInicio', document.getElementById('fechaInicioRecepcion').value);
-        params.append('fechaFin', document.getElementById('fechaFinRecepcion').value);
+        params.append('tipoReporte', tipoReporteSelect.value);
+        params.append('fechaInicio', fechaInicioInput.value);
+        params.append('fechaFin', fechaFinInput.value);
         params.append('proveedor', document.getElementById('paramProveedor')?.value || '');
         params.append('producto', document.getElementById('paramProducto')?.value || '');
         params.append('anio', document.getElementById('paramAnio')?.value || '');
@@ -435,7 +597,7 @@ ob_start();
             recepcionMensual = contenido.data.mensual || [];
             generarLocales();
         } catch (error) {
-            document.getElementById('mensajeErrorRecepcion').style.display = 'block';
+            mostrarErrorInventario('No se pudieron cargar los datos. Verifique la conexión con el servidor.');
             generarLocales();
         }
     }
@@ -687,9 +849,72 @@ ob_start();
     window.descargarPDFRecepcion = descargarPDFRecepcion;
     window.descargarTodosLosReportes = descargarTodosLosReportes;
 
-    document.getElementById('tipoReporteRecepcion').addEventListener('change', toggleSecciones);
+    async function cargarRecursoAyuda(tipo, url) {
+        const selector = tipo === 'css'
+            ? 'link[href*="ayuda/css/modal.css"]'
+            : 'script[src*="ayuda/js/modal.js"]';
+        const recursoExistente = document.querySelector(selector);
+
+        if (tipo === 'css' && recursoExistente) return;
+        if (tipo === 'js' && typeof window.inicializarModalAyudaUsuario === 'function') return;
+        if (recursoExistente) {
+            await new Promise(function (resolve, reject) {
+                recursoExistente.addEventListener('load', resolve, { once: true });
+                recursoExistente.addEventListener('error', reject, { once: true });
+            });
+            return;
+        }
+
+        await new Promise(function (resolve, reject) {
+            const recurso = document.createElement(tipo === 'css' ? 'link' : 'script');
+            if (tipo === 'css') {
+                recurso.rel = 'stylesheet';
+                recurso.href = url;
+            } else {
+                recurso.src = url;
+            }
+            recurso.addEventListener('load', resolve, { once: true });
+            recurso.addEventListener('error', reject, { once: true });
+            document.head.appendChild(recurso);
+        });
+    }
+
+    async function abrirModalAyudaInventario() {
+        try {
+            await cargarRecursoAyuda('css', 'assets/public/ayuda/css/modal.css');
+            if (!document.getElementById('modalAyuda')) {
+                const respuesta = await fetch('assets/public/ayuda/reporteRecepcion.php', {
+                    credentials: 'same-origin'
+                });
+                if (!respuesta.ok) throw new Error('No se pudo cargar el contenido de ayuda.');
+                document.body.insertAdjacentHTML('beforeend', await respuesta.text());
+            }
+            await cargarRecursoAyuda('js', 'assets/public/ayuda/js/modal.js');
+            if (typeof window.inicializarModalAyudaUsuario !== 'function') {
+                throw new Error('No se pudo inicializar el modal de ayuda.');
+            }
+            window.inicializarModalAyudaUsuario().openModal();
+        } catch (error) {
+            console.error('Error al cargar la ayuda de inventario:', error);
+            if (window.Swal) {
+                await window.Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: error.message || 'No se pudo cargar el contenido de ayuda.'
+                });
+            } else {
+                window.alert(error.message || 'No se pudo cargar el contenido de ayuda.');
+            }
+        }
+    }
+
+    tipoReporteSelect.addEventListener('change', toggleSecciones);
     document.getElementById('generarReporteRecepcion').addEventListener('click', generarDesdeBackend);
     document.getElementById('descargarTodosReportes').addEventListener('click', descargarTodosLosReportes);
+    document.getElementById('btn-ayuda-reporteInventario').addEventListener('click', function (event) {
+        event.preventDefault();
+        abrirModalAyudaInventario();
+    });
     toggleSecciones();
     generarLocales();
 })();
