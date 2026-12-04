@@ -24,869 +24,1053 @@ if (!Auth::validateToken() && isset($_SESSION['id_usuario']) && isset($_SESSION[
 }
 
 // Variables para los componentes reutilizables
-$pagina_actual = 'reporteVentas';
-$titulo_pagina = 'Reporte de Ventas';
+$pagina_actual = 'Reporte de Despacho';
+$titulo_pagina = 'Generar Reporte de Despacho';
 
 // Iniciar el buffer de contenido
 ob_start();
 ?>
 
-            <?php if (!empty($errorFacturasReporte)): ?>
-                <p class="report-error" role="alert">No fue posible cargar los datos de facturación. Revisa el registro del servidor e inténtalo de nuevo.</p>
-            <?php endif; ?>
-            <?php if (!empty($errorDespachosReporte)): ?>
-                <p class="report-error" role="alert">No fue posible cargar uno o más reportes de despachos. Revisa el registro del servidor.</p>
-            <?php endif; ?>
+<?php if (!empty($errorFacturasReporte)): ?>
+    <p class="report-error" role="alert">No fue posible cargar los datos de facturación. Revisa el registro del servidor e inténtalo de nuevo.</p>
+<?php endif; ?>
+<?php if (!empty($errorDespachosReporte)): ?>
+    <p class="report-error" role="alert">No fue posible cargar uno o más reportes de despachos. Revisa el registro del servidor.</p>
+<?php endif; ?>
 
-            <div class="summary-cards">
-                <div class="summary-card sales">
-                    <div class="card-icon"><i class="fas fa-dollar-sign"></i></div>
-                    <div class="card-content">
-                        <h3>Ingresos de facturas pagadas</h3>
-                        <p class="card-value" id="revenueTotal">Bs. 0,00</p>
-                    </div>
+<section class="report-card">
+    <div class="section-header">
+        <h2>Filtros de Facturas</h2>
+        <div class="section-actions">
+            <button class="btn-table-superior btn-filter" onclick="applyFilters()">
+                <i class="fas fa-search"></i>
+                Aplicar Filtros
+            </button>
+            <button class="btn-table-superior btn-filter" onclick="resetFilters()">
+                <i class="fas fa-sync"></i>
+                Restablecer
+            </button>
+            <button class="btn-table-superior btn-filter" title="Descargar Reporte de Despacho" onclick="downloadReport()">
+                <i class="fas fa-download"></i>
+                Descargar PDF
+            </button>
+            <button type="button" class="btn-table-superior btn-ayuda" id="btn-ayuda-reporteDespacho" title="Visualizar Ayuda">
+                <img src="assets/img/info-ayuda.svg" alt="Ayuda">
+            </button>
+        </div>
+    </div>
+
+    <div class="filters-grid">
+        <div class="filter-group">
+            <label for="startDate">Rango de fechas</label>
+            <div class="date-range">
+                <input type="date" id="startDate" class="filter-input" name="startDate">
+                <span>a</span>
+                <input type="date" id="endDate" class="filter-input" name="endDate">
+            </div>
+        </div>
+    </div>
+
+    <div class="filters-grid">
+        <div class="filter-group">
+            <label for="clientFilter">Cliente</label>
+            <select id="clientFilter" class="filter-input" name="cliente">
+                <option value="">Todos los clientes</option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label for="statusFilter">Estado de factura</label>
+            <select id="statusFilter" class="filter-input" name="estado">
+                <option value="">Todos los estados</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="charts-section">
+        <h2>Análisis de facturación</h2>
+        <div class="charts-grid">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3>Ingresos mensuales pagados</h3>
                 </div>
-
-                <div class="summary-card expenses">
-                    <div class="card-icon"><i class="fas fa-file-invoice-dollar"></i></div>
-                    <div class="card-content">
-                        <h3>Facturas pagadas</h3>
-                        <p class="card-value" id="paidInvoicesCount">0</p>
-                    </div>
-                </div>
-
-                <div class="summary-card income">
-                    <div class="card-icon"><i class="fas fa-receipt"></i></div>
-                    <div class="card-content">
-                        <h3>Ticket promedio pagado</h3>
-                        <p class="card-value" id="averageInvoiceTotal">Bs. 0,00</p>
-                    </div>
-                </div>
-
-                <div class="summary-card">
-                    <div class="card-icon"><i class="fas fa-truck"></i></div>
-                    <div class="card-content">
-                        <h3>Despachos activos</h3>
-                        <p class="card-value" id="activeDispatches"><?= (int)($totalDespachos ?? 0) ?></p>
-                    </div>
+                <div class="chart-container">
+                    <canvas id="monthlySalesChart"></canvas>
                 </div>
             </div>
 
-            <div class="filters-section">
-                <div class="section-header">
-                    <h2>Filtros de facturas</h2>
-                    <div class="section-actions">
-                        <button class="btn-apply-filter" onclick="applyFilters()">
-                            <span class="btn-icon"><i class="fas fa-search"></i></span>
-                            Aplicar filtros
-                        </button>
-                        <button class="btn-reset-filter" onclick="resetFilters()">
-                            <span class="btn-icon"><i class="fas fa-sync"></i></span>
-                            Restablecer
-                        </button>
-                        <button class="btn-download-report" onclick="downloadReport()">
-                            <span class="btn-icon"><i class="fas fa-download"></i></span>
-                            Imprimir / guardar PDF
-                        </button>
-                    </div>
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3>Unidades por producto facturado</h3>
                 </div>
-
-                <div class="filters-grid">
-                    <div class="filter-group">
-                        <label for="startDate">Rango de fechas</label>
-                        <div class="date-range">
-                            <input type="date" id="startDate" name="startDate">
-                            <span>a</span>
-                            <input type="date" id="endDate" name="endDate">
-                        </div>
-                    </div>
-
-                    <div class="filter-group">
-                        <label for="clientFilter">Cliente</label>
-                        <select id="clientFilter" name="cliente">
-                            <option value="">Todos los clientes</option>
-                        </select>
-                    </div>
-
-                    <div class="filter-group">
-                        <label for="statusFilter">Estado de factura</label>
-                        <select id="statusFilter" name="estado">
-                            <option value="">Todos los estados</option>
-                        </select>
-                    </div>
+                <div class="chart-container">
+                    <canvas id="productSalesChart"></canvas>
                 </div>
             </div>
+        </div>
+    </div>
 
-            <div class="charts-section">
-                <h2>Análisis de facturación</h2>
-                <div class="charts-grid">
-                    <div class="chart-card">
-                        <div class="chart-header">
-                            <h3>Ingresos mensuales pagados</h3>
-                        </div>
-                        <div class="chart-container">
-                            <canvas id="monthlySalesChart"></canvas>
-                        </div>
-                    </div>
-
-                    <div class="chart-card">
-                        <div class="chart-header">
-                            <h3>Unidades por producto facturado</h3>
-                        </div>
-                        <div class="chart-container">
-                            <canvas id="productSalesChart"></canvas>
-                        </div>
-                    </div>
+    <div class="charts-section">
+        <h2>Reportes de despachos</h2>
+        <div class="charts-grid">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3>Productos despachados por mes</h3>
+                </div>
+                <div class="chart-container">
+                    <canvas id="dispatchMonthChart"></canvas>
                 </div>
             </div>
-
-            <div class="charts-section">
-                <h2>Reportes de despachos</h2>
-                <div class="charts-grid">
-                    <div class="chart-card">
-                        <div class="chart-header">
-                            <h3>Productos despachados por mes</h3>
-                        </div>
-                        <div class="chart-container">
-                            <canvas id="dispatchMonthChart"></canvas>
-                        </div>
-                    </div>
-                    <div class="chart-card">
-                        <div class="chart-header">
-                            <h3>Órdenes por estado</h3>
-                        </div>
-                        <div class="chart-container">
-                            <canvas id="dispatchStatusChart"></canvas>
-                        </div>
-                    </div>
-                    <div class="chart-card">
-                        <div class="chart-header">
-                            <h3>Despachos por cliente</h3>
-                        </div>
-                        <div class="chart-container">
-                            <canvas id="dispatchClientChart"></canvas>
-                        </div>
-                    </div>
-                    <div class="chart-card">
-                        <div class="chart-header">
-                            <h3>Despachos por tipo de compra</h3>
-                        </div>
-                        <div class="chart-container">
-                            <canvas id="dispatchTypeChart"></canvas>
-                        </div>
-                    </div>
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3>Órdenes por estado</h3>
+                </div>
+                <div class="chart-container">
+                    <canvas id="dispatchStatusChart"></canvas>
                 </div>
             </div>
-
-            <div class="sales-details-section">
-                <div class="section-header">
-                    <h2>Facturas</h2>
-                    <div class="section-actions">
-                        <button class="btn-export-excel" onclick="exportToExcel()">
-                            <span class="btn-icon"><i class="fas fa-file-csv"></i></span>
-                            Exportar CSV para Excel
-                        </button>
-                    </div>
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3>Despachos por cliente</h3>
                 </div>
-
-                <div class="table-container">
-                    <table class="sales-table">
-                        <thead>
-                            <tr>
-                                <th>Fecha</th>
-                                <th>Factura</th>
-                                <th>Cliente</th>
-                                <th>Productos</th>
-                                <th>Total</th>
-                                <th>Estado</th>
-                            </tr>
-                        </thead>
-                        <tbody id="salesTableBody"></tbody>
-                    </table>
+                <div class="chart-container">
+                    <canvas id="dispatchClientChart"></canvas>
                 </div>
             </div>
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3>Despachos por tipo de compra</h3>
+                </div>
+                <div class="chart-container">
+                    <canvas id="dispatchTypeChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
 
-            <style>
-                /* Estilos específicos de Reporte de Ventas */
-                .filters-section {
-                    background: white;
-                    border-radius: 12px;
-                    padding: 25px;
-                    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-                    margin-bottom: 30px;
-                }
+    <div class="sales-details-section">
+        <div class="section-header">
+            <h2>Facturas</h2>
+            <div class="section-actions">
+                <button class="btn-table-superior btn-filter" onclick="exportToExcel()">
+                    <i class="fas fa-file-csv"></i> Exportar CSV para Excel
+                </button>
+            </div>
+        </div>
 
-                .filters-grid {
-                    display: grid;
-                    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-                    gap: 20px;
-                }
+        <div class="table-container">
+            <table class="sales-table">
+                <thead>
+                    <tr>
+                        <th>Fecha</th>
+                        <th>Factura</th>
+                        <th>Cliente</th>
+                        <th>Productos</th>
+                        <th>Total</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody id="salesTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+</section>
 
-                .filter-group {
-                    display: flex;
-                    flex-direction: column;
-                }
+<style>
+    .report-card { background:white; border-radius:16px; padding:25px; box-shadow:0 4px 15px rgba(0,0,0,.08); }
+    /* Estilos específicos de Reporte de Ventas */
+    .filters-section {
+        background: white;
+        border-radius: 12px;
+        padding: 25px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        margin-bottom: 30px;
+    }
 
-                .filter-group label {
-                    font-weight: 600;
-                    color: #333;
-                    margin-bottom: 8px;
-                }
+    .filters-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 20px;
+    }
 
-                .filter-group select, .filter-group input {
-                    padding: 12px;
-                    border: 1px solid #ddd;
-                    border-radius: 8px;
-                    font-size: 1rem;
-                }
+    .filter-group {
+        display: flex;
+        flex-direction: column;
+    }
 
-                .date-range {
-                    display: flex;
-                    align-items: center;
-                    gap: 10px;
-                }
+    .filter-group label {
+        font-weight: 600;
+        color: #333;
+        margin-bottom: 8px;
+    }
 
-                .date-range span {
-                    color: #666;
-                    font-weight: 500;
-                }
+    .filter-group select, .filter-group input {
+        padding: 12px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        font-size: 1rem;
+    }
 
-                .btn-apply-filter, .btn-reset-filter, .btn-download-report, .btn-export-excel {
-                    background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);
-                    color: white;
-                    border: none;
-                    padding: 10px 20px;
-                    border-radius: 8px;
-                    cursor: pointer;
-                    font-size: 0.9rem;
-                    display: flex;
-                    align-items: center;
-                    gap: 8px;
-                    transition: transform 0.2s, box-shadow 0.2s;
-                }
+    .date-range {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
 
-                .btn-apply-filter:hover, .btn-download-report:hover, .btn-export-excel:hover {
-                    transform: translateY(-2px);
-                    box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
-                }
+    .date-range span {
+        color: #666;
+        font-weight: 500;
+    }
 
-                .btn-reset-filter {
-                    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-                }
+    .btn-apply-filter, .btn-reset-filter, .btn-download-report, .btn-export-excel {
+        background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 0.9rem;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
 
-                .btn-download-report {
-                    background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
-                }
+    .btn-apply-filter:hover, .btn-download-report:hover, .btn-export-excel:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+    }
 
-                .btn-export-excel {
-                    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-                }
+    .btn-reset-filter {
+        background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    }
 
-                .charts-section {
-                    background: white;
-                    border-radius: 12px;
-                    padding: 25px;
-                    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-                    margin-bottom: 30px;
-                }
+    .btn-download-report {
+        background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+    }
 
-                .charts-section h2 {
-                    color: #333;
-                    margin: 0 0 25px 0;
-                    font-size: 1.5rem;
-                }
+    .btn-export-excel {
+        background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    }
 
-                .charts-grid {
-                    display: grid;
-                    grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
-                    gap: 25px;
-                }
+    .charts-section {
+        background: white;
+        border-radius: 12px;
+        padding: 25px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        margin: 20px 0 30px 0;
+    }
 
-                .chart-card {
-                    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
-                    border-radius: 12px;
-                    padding: 20px;
-                    transition: transform 0.2s, box-shadow 0.2s;
-                }
+    .charts-section h2 {
+        color: #333;
+        margin: 0 0 25px 0;
+        font-size: 1.5rem;
+    }
 
-                .chart-card:hover {
-                    transform: translateY(-5px);
-                    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
-                }
+    .charts-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+        gap: 25px;
+    }
 
-                .chart-card.full-width {
-                    grid-column: 1 / -1;
-                }
+    .chart-card {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        border-radius: 12px;
+        padding: 20px;
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
 
-                .chart-header {
-                    display: flex;
-                    justify-content: space-between;
-                    align-items: center;
-                    margin-bottom: 15px;
-                }
+    .chart-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+    }
 
-                .chart-header h3 {
-                    margin: 0;
-                    color: #333;
-                    font-size: 1.1rem;
-                }
+    .chart-card.full-width {
+        grid-column: 1 / -1;
+    }
 
-                .chart-period {
-                    padding: 5px 10px;
-                    border: 1px solid #ddd;
-                    border-radius: 6px;
-                    background: white;
-                }
+    .chart-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+    }
 
-                .chart-legend {
-                    display: flex;
-                    gap: 15px;
-                }
+    .chart-header h3 {
+        margin: 0;
+        color: #333;
+        font-size: 1.1rem;
+    }
 
-                .legend-item {
-                    display: flex;
-                    align-items: center;
-                    gap: 5px;
-                    font-size: 0.85rem;
-                    color: #666;
-                }
+    .chart-period {
+        padding: 5px 10px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        background: white;
+    }
 
-                .legend-color {
-                    width: 12px;
-                    height: 12px;
-                    border-radius: 50%;
-                }
+    .chart-legend {
+        display: flex;
+        gap: 15px;
+    }
 
-                .chart-stats {
-                    display: flex;
-                    gap: 20px;
-                }
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 0.85rem;
+        color: #666;
+    }
 
-                .stat-item {
-                    display: flex;
-                    flex-direction: column;
-                    align-items: flex-end;
-                }
+    .legend-color {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+    }
 
-                .stat-label {
-                    font-size: 0.75rem;
-                    color: #666;
-                }
+    .chart-stats {
+        display: flex;
+        gap: 20px;
+    }
 
-                .stat-value {
-                    font-weight: 700;
-                    color: #2196F3;
-                }
+    .stat-item {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+    }
 
-                .chart-container {
-                    height: 300px;
-                    position: relative;
-                }
+    .stat-label {
+        font-size: 0.75rem;
+        color: #666;
+    }
 
-                .sales-details-section {
-                    background: white;
-                    border-radius: 12px;
-                    padding: 25px;
-                    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-                    margin-bottom: 30px;
-                }
+    .stat-value {
+        font-weight: 700;
+        color: #2196F3;
+    }
 
-                .sales-table {
-                    width: 100%;
-                    border-collapse: collapse;
-                }
+    .chart-container {
+        height: 300px;
+        position: relative;
+    }
 
-                .sales-table th {
-                    background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);
-                    color: white;
-                    padding: 15px;
-                    text-align: left;
-                    font-weight: 600;
-                }
+    .sales-details-section {
+        background: white;
+        border-radius: 12px;
+        padding: 25px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        margin-bottom: 30px;
+    }
 
-                .sales-table th:first-child {
-                    border-radius: 8px 0 0 0;
-                }
+    .sales-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
 
-                .sales-table th:last-child {
-                    border-radius: 0 8px 0 0;
-                }
+    .sales-table th {
+        background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);
+        color: white;
+        padding: 15px;
+        text-align: left;
+        font-weight: 600;
+    }
 
-                .sales-table td {
-                    padding: 15px;
-                    border-bottom: 1px solid #eee;
-                }
+    .sales-table th:first-child {
+        border-radius: 8px 0 0 0;
+    }
 
-                .sales-table tr:hover {
-                    background-color: #f8f9fa;
-                }
+    .sales-table th:last-child {
+        border-radius: 0 8px 0 0;
+    }
 
-                .executive-summary-section {
-                    background: white;
-                    border-radius: 12px;
-                    padding: 25px;
-                    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-                }
+    .sales-table td {
+        padding: 15px;
+        border-bottom: 1px solid #eee;
+    }
 
-                .executive-summary-section h2 {
-                    color: #333;
-                    margin: 0 0 25px 0;
-                    font-size: 1.5rem;
-                }
+    .sales-table tr:hover {
+        background-color: #f8f9fa;
+    }
 
-                .summary-grid {
-                    display: grid;
-                    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-                    gap: 20px;
-                }
+    .executive-summary-section {
+        background: white;
+        border-radius: 12px;
+        padding: 25px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    }
 
-                .summary-item {
-                    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
-                    border-radius: 12px;
-                    padding: 20px;
-                    display: flex;
-                    align-items: center;
-                    gap: 15px;
-                    transition: transform 0.2s, box-shadow 0.2s;
-                }
+    .executive-summary-section h2 {
+        color: #333;
+        margin: 0 0 25px 0;
+        font-size: 1.5rem;
+    }
 
-                .summary-item:hover {
-                    transform: translateY(-5px);
-                    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
-                }
+    .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 20px;
+    }
 
-                .summary-icon {
-                    font-size: 2.5rem;
-                }
+    .summary-item {
+        background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+        border-radius: 12px;
+        padding: 20px;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
 
-                .summary-icon i {
-                    color: #43e97b;
-                }
+    .summary-item:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+    }
 
-                .summary-icon.neutral i {
-                    color: #f093fb;
-                }
+    .summary-icon {
+        font-size: 2.5rem;
+    }
 
-                .summary-content h4 {
-                    margin: 0 0 5px 0;
-                    color: #333;
-                    font-size: 1rem;
-                }
+    .summary-icon i {
+        color: #43e97b;
+    }
 
-                .summary-value {
-                    font-size: 1.5rem;
-                    font-weight: 700;
-                    color: #2196F3;
-                    margin: 0 0 5px 0;
-                }
+    .summary-icon.neutral i {
+        color: #f093fb;
+    }
 
-                .summary-desc {
-                    font-size: 0.85rem;
-                    color: #666;
-                    margin: 0;
-                }
+    .summary-content h4 {
+        margin: 0 0 5px 0;
+        color: #333;
+        font-size: 1rem;
+    }
 
-                .report-error {
-                    padding: 14px 18px;
-                    margin-bottom: 20px;
-                    border-left: 4px solid #c62828;
-                    border-radius: 6px;
-                    background: #ffebee;
-                    color: #8e0000;
-                }
+    .summary-value {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #2196F3;
+        margin: 0 0 5px 0;
+    }
 
-                .sales-details-section .table-container {
-                    overflow-x: auto;
-                }
+    .summary-desc {
+        font-size: 0.85rem;
+        color: #666;
+        margin: 0;
+    }
 
-                .sales-table .empty-state {
-                    padding: 24px;
-                    text-align: center;
-                    color: #666;
-                }
+    .report-error {
+        padding: 14px 18px;
+        margin-bottom: 20px;
+        border-left: 4px solid #c62828;
+        border-radius: 6px;
+        background: #ffebee;
+        color: #8e0000;
+    }
 
-                .status-badge {
-                    display: inline-block;
-                    padding: 5px 10px;
-                    border-radius: 999px;
-                    background: #e8f1fb;
-                    color: #174f84;
-                    white-space: nowrap;
-                }
+    .sales-details-section .table-container {
+        max-height: 430px;
+        overflow: auto;
+    }
 
-                @media print {
-                    .filters-section,
-                    .section-actions {
-                        display: none !important;
-                    }
+    .sales-details-section .sales-table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+    }
 
-                    .charts-section,
-                    .sales-details-section,
-                    .summary-card {
-                        break-inside: avoid;
-                        box-shadow: none;
-                    }
-                }
+    .sales-table .empty-state {
+        padding: 24px;
+        text-align: center;
+        color: #666;
+    }
 
-                @media (max-width: 768px) {
-                    .charts-grid {
-                        grid-template-columns: 1fr;
-                    }
-                    
-                    .summary-grid {
-                        grid-template-columns: 1fr;
-                    }
-                    
-                    .filters-grid {
-                        grid-template-columns: 1fr;
-                    }
-                }
-            </style>
+    .status-badge {
+        display: inline-block;
+        padding: 5px 10px;
+        border-radius: 999px;
+        background: #e8f1fb;
+        color: #174f84;
+        white-space: nowrap;
+    }
 
-            <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-            <script>
-                const reporteVentasData = {
-                    facturas: <?= json_encode($facturasReporte ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
-                    detalles: <?= json_encode($detallesFacturasReporte ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
-                    despachos: {
-                        estado: <?= json_encode($despachoEstado ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
-                        mes: <?= json_encode($despachoMes ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
-                        cliente: <?= json_encode($despachoCliente ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
-                        tipoCompra: <?= json_encode($despachoTipoCompra ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>
-                    }
-                };
+    @media print {
+        .filters-section,
+        .section-actions {
+            display: none !important;
+        }
 
-                const estadosPagados = new Set(['pagada', 'pagada presencialmente']);
-                const formatoMoneda = new Intl.NumberFormat('es-VE', {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2
-                });
-                const graficosVentas = {};
+        .charts-section,
+        .sales-details-section,
+        .summary-card {
+            break-inside: avoid;
+            box-shadow: none;
+        }
+    }
 
-                function normalizarTexto(valor) {
-                    return String(valor || '').trim().toLocaleLowerCase();
-                }
+    @media (max-width: 768px) {
+        .charts-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .summary-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .filters-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
 
-                function esFacturaPagada(factura) {
-                    return estadosPagados.has(normalizarTexto(factura.estatus));
-                }
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const reporteVentasData = {
+        facturas: <?= json_encode($facturasReporte ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
+        detalles: <?= json_encode($detallesFacturasReporte ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
+        despachos: {
+            estado: <?= json_encode($despachoEstado ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
+            mes: <?= json_encode($despachoMes ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
+            cliente: <?= json_encode($despachoCliente ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
+            tipoCompra: <?= json_encode($despachoTipoCompra ?? [], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>
+        }
+    };
 
-                function formatearMoneda(valor) {
-                    const monto = Number(valor);
-                    return 'Bs. ' + formatoMoneda.format(Number.isFinite(monto) ? monto : 0);
-                }
+    const estadosPagados = new Set(['pagada', 'pagada presencialmente']);
+    const formatoMoneda = new Intl.NumberFormat('es-VE', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+    const graficosVentas = {};
+    const startDateInput = document.getElementById('startDate');
+    const endDateInput = document.getElementById('endDate');
+    const clientFilter = document.getElementById('clientFilter');
+    const statusFilter = document.getElementById('statusFilter');
+    let proteccionFiltros = null;
 
-                function obtenerFacturasFiltradas() {
-                    const fechaInicio = document.getElementById('startDate').value;
-                    const fechaFin = document.getElementById('endDate').value;
-                    const cliente = document.getElementById('clientFilter').value;
-                    const estado = document.getElementById('statusFilter').value;
+    function protegerSelects(selectores) {
+        const validadores = new WeakMap();
 
-                    return reporteVentasData.facturas.filter(function(factura) {
-                        const fecha = String(factura.fecha || '').slice(0, 10);
-                        return (!fechaInicio || fecha >= fechaInicio) &&
-                            (!fechaFin || fecha <= fechaFin) &&
-                            (!cliente || String(factura.cliente || '') === cliente) &&
-                            (!estado || String(factura.estatus || '') === estado);
+        Array.from(selectores || []).forEach(function (select) {
+            if (!(select instanceof HTMLSelectElement)) return;
+
+            const opcionesOriginales = Array.from(select.options).map(function (option) {
+                return option.cloneNode(true);
+            });
+            const valoresPermitidos = new Set(opcionesOriginales.map(function (option) {
+                return option.value;
+            }));
+            let ultimoValorValido = valoresPermitidos.has(select.value)
+                ? select.value
+                : (opcionesOriginales[0] ? opcionesOriginales[0].value : '');
+            let restaurando = false;
+
+            function opcionesIntactas() {
+                const opcionesActuales = Array.from(select.options);
+                return opcionesActuales.length === opcionesOriginales.length &&
+                    opcionesActuales.every(function (option, index) {
+                        return option.isEqualNode(opcionesOriginales[index]);
                     });
+            }
+
+            function restaurarOpciones() {
+                if (restaurando) return;
+                restaurando = true;
+                select.replaceChildren.apply(select, opcionesOriginales.map(function (option) {
+                    return option.cloneNode(true);
+                }));
+                select.value = ultimoValorValido;
+                restaurando = false;
+            }
+
+            function validarSeleccion() {
+                if (!opcionesIntactas()) {
+                    restaurarOpciones();
+                    return false;
                 }
-
-                function formatearFecha(fecha) {
-                    const fechaTexto = String(fecha || '').slice(0, 10);
-                    const fechaObjeto = new Date(fechaTexto + 'T12:00:00');
-                    return Number.isNaN(fechaObjeto.getTime())
-                        ? fechaTexto
-                        : new Intl.DateTimeFormat('es-VE').format(fechaObjeto);
+                if (!valoresPermitidos.has(select.value)) {
+                    select.value = ultimoValorValido;
+                    return false;
                 }
+                ultimoValorValido = select.value;
+                return true;
+            }
 
-                function obtenerProductosFactura(idFactura) {
-                    const detalles = reporteVentasData.detalles[idFactura] || [];
-                    const productos = detalles.map(function(detalle) {
-                        return detalle.nombre_combo || detalle.nombre_producto || 'Producto';
-                    });
-                    return Array.from(new Set(productos)).join(', ') || 'Sin detalle';
+            const observer = new MutationObserver(function () {
+                if (opcionesIntactas()) return;
+                restaurarOpciones();
+                console.warn('Se restauraron las opciones alteradas del selector #' + select.id + '.');
+            });
+            observer.observe(select, {
+                attributes: true,
+                attributeFilter: ['value', 'label', 'disabled', 'selected'],
+                childList: true,
+                characterData: true,
+                subtree: true
+            });
+            select.addEventListener('change', function (event) {
+                if (validarSeleccion()) return;
+                event.stopImmediatePropagation();
+                console.warn('Se rechazó un valor no permitido en el selector #' + select.id + '.');
+            }, true);
+
+            validadores.set(select, validarSeleccion);
+        });
+
+        return {
+            isValid: function (select) {
+                const validar = validadores.get(select);
+                return Boolean(validar && validar());
+            }
+        };
+    }
+
+    function validarSelectores() {
+        const validos = proteccionFiltros &&
+            [clientFilter, statusFilter].every(function (select) {
+                return proteccionFiltros.isValid(select);
+            });
+        if (!validos) {
+            window.alert('Se detectó un valor no permitido en los filtros. Verifique las opciones.');
+        }
+        return Boolean(validos);
+    }
+
+    function fechaActualLocal() {
+        const ahora = new Date();
+        return ahora.getFullYear() + '-' +
+            String(ahora.getMonth() + 1).padStart(2, '0') + '-' +
+            String(ahora.getDate()).padStart(2, '0');
+    }
+
+    function actualizarLimitesFechas() {
+        const hoy = fechaActualLocal();
+        const fechaFin = endDateInput.value;
+        startDateInput.max = fechaFin && fechaFin < hoy ? fechaFin : hoy;
+        endDateInput.max = hoy;
+        endDateInput.min = startDateInput.value || '';
+    }
+
+    function validarFechas() {
+        actualizarLimitesFechas();
+        const hoy = fechaActualLocal();
+        [startDateInput, endDateInput].forEach(function (input) {
+            input.setCustomValidity(input.value && input.value > hoy
+                ? 'No se permiten fechas futuras.'
+                : '');
+        });
+
+        if (startDateInput.value && endDateInput.value &&
+            startDateInput.value > endDateInput.value) {
+            startDateInput.setCustomValidity('La fecha inicial no puede ser posterior a la fecha final.');
+        }
+
+        for (const input of [startDateInput, endDateInput]) {
+            if (!input.checkValidity()) {
+                input.reportValidity();
+                input.focus();
+                return false;
+            }
+        }
+        return true;
+    }
+
+    [startDateInput, endDateInput].forEach(function (input) {
+        input.addEventListener('change', function () {
+            startDateInput.setCustomValidity('');
+            endDateInput.setCustomValidity('');
+            actualizarLimitesFechas();
+        });
+    });
+
+    function normalizarTexto(valor) {
+        return String(valor || '').trim().toLocaleLowerCase();
+    }
+
+    function esFacturaPagada(factura) {
+        return estadosPagados.has(normalizarTexto(factura.estatus));
+    }
+
+    function formatearMoneda(valor) {
+        const monto = Number(valor);
+        return 'Bs. ' + formatoMoneda.format(Number.isFinite(monto) ? monto : 0);
+    }
+
+    function obtenerFacturasFiltradas() {
+        const fechaInicio = document.getElementById('startDate').value;
+        const fechaFin = document.getElementById('endDate').value;
+        const cliente = document.getElementById('clientFilter').value;
+        const estado = document.getElementById('statusFilter').value;
+
+        return reporteVentasData.facturas.filter(function(factura) {
+            const fecha = String(factura.fecha || '').slice(0, 10);
+            return (!fechaInicio || fecha >= fechaInicio) &&
+                (!fechaFin || fecha <= fechaFin) &&
+                (!cliente || String(factura.cliente || '') === cliente) &&
+                (!estado || String(factura.estatus || '') === estado);
+        });
+    }
+
+    function formatearFecha(fecha) {
+        const fechaTexto = String(fecha || '').slice(0, 10);
+        const fechaObjeto = new Date(fechaTexto + 'T12:00:00');
+        return Number.isNaN(fechaObjeto.getTime())
+            ? fechaTexto
+            : new Intl.DateTimeFormat('es-VE').format(fechaObjeto);
+    }
+
+    function obtenerProductosFactura(idFactura) {
+        const detalles = reporteVentasData.detalles[idFactura] || [];
+        const productos = detalles.map(function(detalle) {
+            return detalle.nombre_combo || detalle.nombre_producto || 'Producto';
+        });
+        return Array.from(new Set(productos)).join(', ') || 'Sin detalle';
+    }
+
+    function actualizarTabla(facturas) {
+        const cuerpo = document.getElementById('salesTableBody');
+        cuerpo.replaceChildren();
+
+        if (facturas.length === 0) {
+            const fila = document.createElement('tr');
+            const celda = document.createElement('td');
+            celda.colSpan = 6;
+            celda.className = 'empty-state';
+            celda.textContent = 'No hay facturas que coincidan con los filtros seleccionados.';
+            fila.appendChild(celda);
+            cuerpo.appendChild(fila);
+            return;
+        }
+
+        facturas.forEach(function(factura) {
+            const fila = document.createElement('tr');
+            const valores = [
+                formatearFecha(factura.fecha),
+                '#' + String(factura.id_factura || ''),
+                factura.cliente || 'Cliente no registrado',
+                obtenerProductosFactura(factura.id_factura),
+                formatearMoneda(factura.total_final),
+                factura.estatus || 'Sin estado'
+            ];
+
+            valores.forEach(function(valor, indice) {
+                const celda = document.createElement('td');
+                if (indice === 5) {
+                    const estado = document.createElement('span');
+                    estado.className = 'status-badge';
+                    estado.textContent = valor;
+                    celda.appendChild(estado);
+                } else {
+                    celda.textContent = valor;
                 }
+                fila.appendChild(celda);
+            });
+            cuerpo.appendChild(fila);
+        });
+    }
 
-                function actualizarTabla(facturas) {
-                    const cuerpo = document.getElementById('salesTableBody');
-                    cuerpo.replaceChildren();
+    function agruparVentasMensuales(facturas) {
+        const montos = {};
+        facturas.filter(esFacturaPagada).forEach(function(factura) {
+            const mes = String(factura.fecha || '').slice(0, 7);
+            if (mes) {
+                montos[mes] = (montos[mes] || 0) + Number(factura.total_final || 0);
+            }
+        });
 
-                    if (facturas.length === 0) {
-                        const fila = document.createElement('tr');
-                        const celda = document.createElement('td');
-                        celda.colSpan = 6;
-                        celda.className = 'empty-state';
-                        celda.textContent = 'No hay facturas que coincidan con los filtros seleccionados.';
-                        fila.appendChild(celda);
-                        cuerpo.appendChild(fila);
-                        return;
-                    }
+        const meses = Object.keys(montos).sort();
+        return {
+            labels: meses.map(function(mes) {
+                return new Intl.DateTimeFormat('es-VE', { month: 'short', year: 'numeric' })
+                    .format(new Date(mes + '-15T12:00:00'));
+            }),
+            values: meses.map(function(mes) { return montos[mes]; })
+        };
+    }
 
-                    facturas.forEach(function(factura) {
-                        const fila = document.createElement('tr');
-                        const valores = [
-                            formatearFecha(factura.fecha),
-                            '#' + String(factura.id_factura || ''),
-                            factura.cliente || 'Cliente no registrado',
-                            obtenerProductosFactura(factura.id_factura),
-                            formatearMoneda(factura.total_final),
-                            factura.estatus || 'Sin estado'
-                        ];
+    function agruparProductosFacturados(facturas) {
+        const cantidades = {};
+        facturas.filter(esFacturaPagada).forEach(function(factura) {
+            const detalles = reporteVentasData.detalles[factura.id_factura] || [];
+            detalles.forEach(function(detalle) {
+                const nombre = detalle.nombre_combo || detalle.nombre_producto || 'Producto';
+                cantidades[nombre] = (cantidades[nombre] || 0) + Number(detalle.cantidad || 0);
+            });
+        });
 
-                        valores.forEach(function(valor, indice) {
-                            const celda = document.createElement('td');
-                            if (indice === 5) {
-                                const estado = document.createElement('span');
-                                estado.className = 'status-badge';
-                                estado.textContent = valor;
-                                celda.appendChild(estado);
-                            } else {
-                                celda.textContent = valor;
-                            }
-                            fila.appendChild(celda);
-                        });
-                        cuerpo.appendChild(fila);
-                    });
-                }
+        return Object.entries(cantidades)
+            .sort(function(a, b) { return b[1] - a[1]; })
+            .slice(0, 10);
+    }
 
-                function agruparVentasMensuales(facturas) {
-                    const montos = {};
-                    facturas.filter(esFacturaPagada).forEach(function(factura) {
-                        const mes = String(factura.fecha || '').slice(0, 7);
-                        if (mes) {
-                            montos[mes] = (montos[mes] || 0) + Number(factura.total_final || 0);
-                        }
-                    });
-
-                    const meses = Object.keys(montos).sort();
+    function normalizarDatosDespacho(datos, etiqueta) {
+        return Array.isArray(datos)
+            ? datos.filter(function(fila) { return fila && !fila.error; })
+                .map(function(fila) {
                     return {
-                        labels: meses.map(function(mes) {
-                            return new Intl.DateTimeFormat('es-VE', { month: 'short', year: 'numeric' })
-                                .format(new Date(mes + '-15T12:00:00'));
-                        }),
-                        values: meses.map(function(mes) { return montos[mes]; })
+                        label: String(fila[etiqueta] || fila.label || 'Sin dato'),
+                        value: Number(fila.value || fila.total || 0)
                     };
+                })
+            : [];
+    }
+
+    function crearGrafico(id, tipo, datos, opciones) {
+        const elemento = document.getElementById(id);
+        if (!elemento) {
+            return;
+        }
+        if (graficosVentas[id]) {
+            graficosVentas[id].destroy();
+        }
+        graficosVentas[id] = new Chart(elemento.getContext('2d'), {
+            type: tipo,
+            data: datos,
+            options: Object.assign({
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: tipo === 'doughnut' } }
+            }, opciones || {})
+        });
+    }
+
+    function actualizarGraficosFacturas(facturas) {
+        const mensual = agruparVentasMensuales(facturas);
+        crearGrafico('monthlySalesChart', 'bar', {
+            labels: mensual.labels,
+            datasets: [{
+                label: 'Ingresos pagados',
+                data: mensual.values,
+                backgroundColor: 'rgba(33, 150, 243, 0.72)',
+                borderColor: '#1976D2',
+                borderWidth: 1
+            }]
+        }, {
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { callback: function(valor) { return formatearMoneda(valor); } }
                 }
+            }
+        });
 
-                function agruparProductosFacturados(facturas) {
-                    const cantidades = {};
-                    facturas.filter(esFacturaPagada).forEach(function(factura) {
-                        const detalles = reporteVentasData.detalles[factura.id_factura] || [];
-                        detalles.forEach(function(detalle) {
-                            const nombre = detalle.nombre_combo || detalle.nombre_producto || 'Producto';
-                            cantidades[nombre] = (cantidades[nombre] || 0) + Number(detalle.cantidad || 0);
-                        });
-                    });
+        const productos = agruparProductosFacturados(facturas);
+        crearGrafico('productSalesChart', 'bar', {
+            labels: productos.map(function(producto) { return producto[0]; }),
+            datasets: [{
+                label: 'Unidades facturadas',
+                data: productos.map(function(producto) { return producto[1]; }),
+                backgroundColor: 'rgba(118, 75, 162, 0.72)',
+                borderColor: '#764ba2',
+                borderWidth: 1
+            }]
+        }, {
+            indexAxis: 'y',
+            scales: { x: { beginAtZero: true } },
+            plugins: { legend: { display: false } }
+        });
+    }
 
-                    return Object.entries(cantidades)
-                        .sort(function(a, b) { return b[1] - a[1]; })
-                        .slice(0, 10);
-                }
+    function actualizarGraficosDespachos() {
+        const despachos = reporteVentasData.despachos;
+        const mensual = normalizarDatosDespacho(despachos.mes, 'mes');
+        const estado = normalizarDatosDespacho(despachos.estado, 'label');
+        const cliente = normalizarDatosDespacho(despachos.cliente, 'cliente');
+        const tipo = normalizarDatosDespacho(despachos.tipoCompra, 'tipo_compra');
 
-                function normalizarDatosDespacho(datos, etiqueta) {
-                    return Array.isArray(datos)
-                        ? datos.filter(function(fila) { return fila && !fila.error; })
-                            .map(function(fila) {
-                                return {
-                                    label: String(fila[etiqueta] || fila.label || 'Sin dato'),
-                                    value: Number(fila.value || fila.total || 0)
-                                };
-                            })
-                        : [];
-                }
+        crearGrafico('dispatchMonthChart', 'bar', {
+            labels: mensual.map(function(fila) { return fila.label; }),
+            datasets: [{
+                label: 'Unidades despachadas',
+                data: mensual.map(function(fila) { return fila.value; }),
+                backgroundColor: 'rgba(17, 153, 142, 0.72)',
+                borderColor: '#11998e',
+                borderWidth: 1
+            }]
+        });
+        crearGrafico('dispatchStatusChart', 'doughnut', {
+            labels: estado.map(function(fila) { return fila.label; }),
+            datasets: [{
+                data: estado.map(function(fila) { return fila.value; }),
+                backgroundColor: ['#2196F3', '#764ba2', '#43e97b', '#f093fb', '#f5576c']
+            }]
+        });
+        crearGrafico('dispatchClientChart', 'bar', {
+            labels: cliente.map(function(fila) { return fila.label; }),
+            datasets: [{
+                label: 'Despachos',
+                data: cliente.map(function(fila) { return fila.value; }),
+                backgroundColor: 'rgba(102, 126, 234, 0.72)'
+            }]
+        }, { indexAxis: 'y', scales: { x: { beginAtZero: true } }, plugins: { legend: { display: false } } });
+        crearGrafico('dispatchTypeChart', 'doughnut', {
+            labels: tipo.map(function(fila) { return fila.label; }),
+            datasets: [{
+                data: tipo.map(function(fila) { return fila.value; }),
+                backgroundColor: ['#43e97b', '#2196F3', '#f093fb', '#f5576c', '#764ba2']
+            }]
+        });
+    }
 
-                function crearGrafico(id, tipo, datos, opciones) {
-                    const elemento = document.getElementById(id);
-                    if (!elemento) {
-                        return;
-                    }
-                    if (graficosVentas[id]) {
-                        graficosVentas[id].destroy();
-                    }
-                    graficosVentas[id] = new Chart(elemento.getContext('2d'), {
-                        type: tipo,
-                        data: datos,
-                        options: Object.assign({
-                            responsive: true,
-                            maintainAspectRatio: false,
-                            plugins: { legend: { display: tipo === 'doughnut' } }
-                        }, opciones || {})
-                    });
-                }
+    function actualizarReporte() {
+        if (!validarSelectores() || !validarFechas()) return;
+        const facturas = obtenerFacturasFiltradas();
+        const pagadas = facturas.filter(esFacturaPagada);
+        const ingresos = pagadas.reduce(function(total, factura) {
+            return total + Number(factura.total_final || 0);
+        }, 0);
 
-                function actualizarGraficosFacturas(facturas) {
-                    const mensual = agruparVentasMensuales(facturas);
-                    crearGrafico('monthlySalesChart', 'bar', {
-                        labels: mensual.labels,
-                        datasets: [{
-                            label: 'Ingresos pagados',
-                            data: mensual.values,
-                            backgroundColor: 'rgba(33, 150, 243, 0.72)',
-                            borderColor: '#1976D2',
-                            borderWidth: 1
-                        }]
-                    }, {
-                        scales: {
-                            y: {
-                                beginAtZero: true,
-                                ticks: { callback: function(valor) { return formatearMoneda(valor); } }
-                            }
-                        }
-                    });
+        const resumen = [
+            ['revenueTotal', formatearMoneda(ingresos)],
+            ['paidInvoicesCount', String(pagadas.length)],
+            ['averageInvoiceTotal', formatearMoneda(pagadas.length ? ingresos / pagadas.length : 0)]
+        ];
+        resumen.forEach(function (dato) {
+            const elemento = document.getElementById(dato[0]);
+            if (elemento) elemento.textContent = dato[1];
+        });
+        actualizarTabla(facturas);
+        actualizarGraficosFacturas(facturas);
+    }
 
-                    const productos = agruparProductosFacturados(facturas);
-                    crearGrafico('productSalesChart', 'bar', {
-                        labels: productos.map(function(producto) { return producto[0]; }),
-                        datasets: [{
-                            label: 'Unidades facturadas',
-                            data: productos.map(function(producto) { return producto[1]; }),
-                            backgroundColor: 'rgba(118, 75, 162, 0.72)',
-                            borderColor: '#764ba2',
-                            borderWidth: 1
-                        }]
-                    }, {
-                        indexAxis: 'y',
-                        scales: { x: { beginAtZero: true } },
-                        plugins: { legend: { display: false } }
-                    });
-                }
+    function applyFilters() {
+        actualizarReporte();
+    }
 
-                function actualizarGraficosDespachos() {
-                    const despachos = reporteVentasData.despachos;
-                    const mensual = normalizarDatosDespacho(despachos.mes, 'mes');
-                    const estado = normalizarDatosDespacho(despachos.estado, 'label');
-                    const cliente = normalizarDatosDespacho(despachos.cliente, 'cliente');
-                    const tipo = normalizarDatosDespacho(despachos.tipoCompra, 'tipo_compra');
+    function resetFilters() {
+        startDateInput.value = '';
+        endDateInput.value = '';
+        clientFilter.value = '';
+        statusFilter.value = '';
+        startDateInput.setCustomValidity('');
+        endDateInput.setCustomValidity('');
+        actualizarLimitesFechas();
+        actualizarReporte();
+    }
 
-                    crearGrafico('dispatchMonthChart', 'bar', {
-                        labels: mensual.map(function(fila) { return fila.label; }),
-                        datasets: [{
-                            label: 'Unidades despachadas',
-                            data: mensual.map(function(fila) { return fila.value; }),
-                            backgroundColor: 'rgba(17, 153, 142, 0.72)',
-                            borderColor: '#11998e',
-                            borderWidth: 1
-                        }]
-                    });
-                    crearGrafico('dispatchStatusChart', 'doughnut', {
-                        labels: estado.map(function(fila) { return fila.label; }),
-                        datasets: [{
-                            data: estado.map(function(fila) { return fila.value; }),
-                            backgroundColor: ['#2196F3', '#764ba2', '#43e97b', '#f093fb', '#f5576c']
-                        }]
-                    });
-                    crearGrafico('dispatchClientChart', 'bar', {
-                        labels: cliente.map(function(fila) { return fila.label; }),
-                        datasets: [{
-                            label: 'Despachos',
-                            data: cliente.map(function(fila) { return fila.value; }),
-                            backgroundColor: 'rgba(102, 126, 234, 0.72)'
-                        }]
-                    }, { indexAxis: 'y', scales: { x: { beginAtZero: true } }, plugins: { legend: { display: false } } });
-                    crearGrafico('dispatchTypeChart', 'doughnut', {
-                        labels: tipo.map(function(fila) { return fila.label; }),
-                        datasets: [{
-                            data: tipo.map(function(fila) { return fila.value; }),
-                            backgroundColor: ['#43e97b', '#2196F3', '#f093fb', '#f5576c', '#764ba2']
-                        }]
-                    });
-                }
+    function downloadReport() {
+        window.print();
+    }
 
-                function actualizarReporte() {
-                    const facturas = obtenerFacturasFiltradas();
-                    const pagadas = facturas.filter(esFacturaPagada);
-                    const ingresos = pagadas.reduce(function(total, factura) {
-                        return total + Number(factura.total_final || 0);
-                    }, 0);
+    function escaparCsv(valor) {
+        return '"' + String(valor == null ? '' : valor).replace(/"/g, '""') + '"';
+    }
 
-                    document.getElementById('revenueTotal').textContent = formatearMoneda(ingresos);
-                    document.getElementById('paidInvoicesCount').textContent = String(pagadas.length);
-                    document.getElementById('averageInvoiceTotal').textContent = formatearMoneda(
-                        pagadas.length ? ingresos / pagadas.length : 0
-                    );
-                    actualizarTabla(facturas);
-                    actualizarGraficosFacturas(facturas);
-                }
+    function exportToExcel() {
+        if (!validarSelectores() || !validarFechas()) return;
+        const filas = obtenerFacturasFiltradas();
+        const datos = [
+            ['Fecha', 'Factura', 'Cliente', 'Productos', 'Total final', 'Estado'],
+            ...filas.map(function(factura) {
+                return [
+                    formatearFecha(factura.fecha),
+                    factura.id_factura,
+                    factura.cliente || 'Cliente no registrado',
+                    obtenerProductosFactura(factura.id_factura),
+                    factura.total_final,
+                    factura.estatus || 'Sin estado'
+                ];
+            })
+        ];
+        const csv = '\uFEFF' + datos.map(function(fila) {
+            return fila.map(escaparCsv).join(',');
+        }).join('\r\n');
+        const enlace = document.createElement('a');
+        enlace.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+        enlace.download = 'reporte_ventas.csv';
+        enlace.click();
+        setTimeout(function() { URL.revokeObjectURL(enlace.href); }, 1000);
+    }
 
-                function applyFilters() {
-                    const fechaInicio = document.getElementById('startDate').value;
-                    const fechaFin = document.getElementById('endDate').value;
-                    if (fechaInicio && fechaFin && fechaInicio > fechaFin) {
-                        alert('La fecha inicial no puede ser posterior a la fecha final.');
-                        return;
-                    }
-                    actualizarReporte();
-                }
+    function inicializarFiltros() {
+        const clientes = Array.from(new Set(reporteVentasData.facturas
+            .map(function(factura) { return factura.cliente; })
+            .filter(Boolean))).sort();
+        const estados = Array.from(new Set(reporteVentasData.facturas
+            .map(function(factura) { return factura.estatus; })
+            .filter(Boolean))).sort();
 
-                function resetFilters() {
-                    document.getElementById('startDate').value = '';
-                    document.getElementById('endDate').value = '';
-                    document.getElementById('clientFilter').value = '';
-                    document.getElementById('statusFilter').value = '';
-                    actualizarReporte();
-                }
+        clientes.forEach(function(cliente) {
+            const opcion = document.createElement('option');
+            opcion.value = cliente;
+            opcion.textContent = cliente;
+            document.getElementById('clientFilter').appendChild(opcion);
+        });
+        estados.forEach(function(estado) {
+            const opcion = document.createElement('option');
+            opcion.value = estado;
+            opcion.textContent = estado;
+            statusFilter.appendChild(opcion);
+        });
+        proteccionFiltros = protegerSelects([clientFilter, statusFilter]);
+        actualizarLimitesFechas();
+    }
 
-                function downloadReport() {
-                    window.print();
-                }
+    let ayudaDespachoCargando = false;
 
-                function escaparCsv(valor) {
-                    return '"' + String(valor == null ? '' : valor).replace(/"/g, '""') + '"';
-                }
+    async function abrirModalAyudaDespacho() {
+        if (ayudaDespachoCargando) return;
+        ayudaDespachoCargando = true;
 
-                function exportToExcel() {
-                    const filas = obtenerFacturasFiltradas();
-                    const datos = [
-                        ['Fecha', 'Factura', 'Cliente', 'Productos', 'Total final', 'Estado'],
-                        ...filas.map(function(factura) {
-                            return [
-                                formatearFecha(factura.fecha),
-                                factura.id_factura,
-                                factura.cliente || 'Cliente no registrado',
-                                obtenerProductosFactura(factura.id_factura),
-                                factura.total_final,
-                                factura.estatus || 'Sin estado'
-                            ];
-                        })
-                    ];
-                    const csv = '\uFEFF' + datos.map(function(fila) {
-                        return fila.map(escaparCsv).join(',');
-                    }).join('\r\n');
-                    const enlace = document.createElement('a');
-                    enlace.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-                    enlace.download = 'reporte_ventas.csv';
-                    enlace.click();
-                    setTimeout(function() { URL.revokeObjectURL(enlace.href); }, 1000);
-                }
-
-                function inicializarFiltros() {
-                    const clientes = Array.from(new Set(reporteVentasData.facturas
-                        .map(function(factura) { return factura.cliente; })
-                        .filter(Boolean))).sort();
-                    const estados = Array.from(new Set(reporteVentasData.facturas
-                        .map(function(factura) { return factura.estatus; })
-                        .filter(Boolean))).sort();
-
-                    clientes.forEach(function(cliente) {
-                        const opcion = document.createElement('option');
-                        opcion.value = cliente;
-                        opcion.textContent = cliente;
-                        document.getElementById('clientFilter').appendChild(opcion);
-                    });
-                    estados.forEach(function(estado) {
-                        const opcion = document.createElement('option');
-                        opcion.value = estado;
-                        opcion.textContent = estado;
-                        document.getElementById('statusFilter').appendChild(opcion);
-                    });
-                }
-
-                document.addEventListener('DOMContentLoaded', function() {
-                    inicializarFiltros();
-                    actualizarReporte();
-                    actualizarGraficosDespachos();
+        try {
+            if (!document.querySelector('link[href*="ayuda/css/modal.css"]')) {
+                await new Promise(function (resolve, reject) {
+                    const css = document.createElement('link');
+                    css.rel = 'stylesheet';
+                    css.href = 'assets/public/ayuda/css/modal.css';
+                    css.addEventListener('load', resolve, { once: true });
+                    css.addEventListener('error', reject, { once: true });
+                    document.head.appendChild(css);
                 });
-            </script>
+            }
+
+            if (!document.getElementById('modalAyuda')) {
+                const respuesta = await fetch('assets/public/ayuda/reporteDespacho.php', {
+                    credentials: 'same-origin'
+                });
+                if (!respuesta.ok) throw new Error('No se pudo cargar el contenido de ayuda.');
+                document.body.insertAdjacentHTML('beforeend', await respuesta.text());
+            }
+
+            if (typeof window.inicializarModalAyudaUsuario !== 'function') {
+                if (document.querySelector('script[src*="ayuda/js/modal.js"]')) {
+                    throw new Error('No se pudo inicializar el modal de ayuda.');
+                }
+                await new Promise(function (resolve, reject) {
+                    const script = document.createElement('script');
+                    script.src = 'assets/public/ayuda/js/modal.js';
+                    script.addEventListener('load', resolve, { once: true });
+                    script.addEventListener('error', reject, { once: true });
+                    document.body.appendChild(script);
+                });
+            }
+
+            if (typeof window.inicializarModalAyudaUsuario !== 'function') {
+                throw new Error('No se pudo inicializar el modal de ayuda.');
+            }
+            window.inicializarModalAyudaUsuario().openModal();
+        } catch (error) {
+            console.error('Error al cargar la ayuda de despacho:', error);
+            const mensaje = error.message || 'No se pudo cargar la ayuda de despacho.';
+            if (window.Swal) {
+                await window.Swal.fire({ icon: 'error', title: 'Error', text: mensaje });
+            } else {
+                window.alert(mensaje);
+            }
+        } finally {
+            ayudaDespachoCargando = false;
+        }
+    }
+
+    document.getElementById('btn-ayuda-reporteDespacho').addEventListener('click', function (event) {
+        event.preventDefault();
+        abrirModalAyudaDespacho();
+    });
+
+    document.addEventListener('DOMContentLoaded', function() {
+        inicializarFiltros();
+        actualizarReporte();
+        actualizarGraficosDespachos();
+    });
+</script>
 
 <?php
 $contenido_pagina = ob_get_clean();
