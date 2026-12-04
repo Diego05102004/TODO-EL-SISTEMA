@@ -25,81 +25,57 @@ if (empty($permisosUsuario['generar reporte'])) {
     exit();
 }
 
-$pagina_actual = 'reporteProveedores';
-$titulo_pagina = 'Reporte de Proveedores';
+$pagina_actual = 'Reporte de Proveedores';
+$titulo_pagina = 'Generar Reporte de Proveedores';
 
 $jsonOptions = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE;
 $reportesProveedorJson = json_encode($reportesProveedor ?? [], $jsonOptions) ?: '{}';
 $datosSuministro = $reportesProveedor['suministro'] ?? [];
 $datosRanking = $reportesProveedor['ranking'] ?? [];
 $datosComparacion = $reportesProveedor['comparacion'] ?? [];
-$totalUnidades = array_sum(array_map(static function ($fila) {
-    return (float) ($fila['cantidad'] ?? 0);
-}, $datosComparacion));
-$montoTotal = array_sum(array_map(static function ($fila) {
-    return (float) ($fila['total'] ?? 0);
-}, $datosRanking));
-$mesesReporte = count(array_unique(array_column($datosComparacion, 'mes')));
 
 ob_start();
 ?>
 
-<div class="summary-cards">
-    <div class="summary-card sales">
-        <div class="card-icon"><i class="fas fa-building"></i></div>
-        <div class="card-content">
-            <h3>Proveedores con suministro</h3>
-            <p class="card-value" id="totalProveedoresReporte"><?php echo number_format(count($datosRanking)); ?></p>
-        </div>
-    </div>
-    <div class="summary-card income">
-        <div class="card-icon"><i class="fas fa-boxes"></i></div>
-        <div class="card-content">
-            <h3>Unidades recibidas</h3>
-            <p class="card-value" id="totalUnidadesReporte"><?php echo number_format($totalUnidades); ?></p>
-        </div>
-    </div>
-    <div class="summary-card expenses">
-        <div class="card-icon"><i class="fas fa-calendar-alt"></i></div>
-        <div class="card-content">
-            <h3>Meses con suministros</h3>
-            <p class="card-value" id="totalMesesReporte"><?php echo number_format($mesesReporte); ?></p>
-        </div>
-    </div>
-    <div class="summary-card balance">
-        <div class="card-icon"><i class="fas fa-dollar-sign"></i></div>
-        <div class="card-content">
-            <h3>Gasto total de recepción</h3>
-            <p class="card-value" id="montoTotalReporte">$<?php echo number_format($montoTotal, 2); ?></p>
-        </div>
-    </div>
-</div>
-
 <section class="report-card rp-report" id="resultadoReporteProveedores">
     <div class="section-header">
-        <h2><i class="fas fa-chart-bar"></i> Reportes de Proveedores</h2>
+        <h2>Reportes de Proveedores</h2>
         <div class="section-actions">
-            <button type="button" class="btn-primary-action" id="generarReportesProveedores">
-                <i class="fas fa-chart-line"></i> Generar Reporte
+            <button type="button" class="btn-table-superior btn-filter" title="Generar Reporte de Proveedores" id="generarReportesProveedores">
+                <i class="fas fa-chart-bar"></i> Generar Reporte
             </button>
-            <button type="button" class="btn-export" id="descargarTodosReportesProveedores">
-                <i class="fas fa-file-pdf"></i> Descargar todos los reportes
+            <button type="button" class="btn-table-superior btn-filter" title="Descargar Reporte de Proveedores" id="descargarTodosReportesProveedores">
+                <i class="fas fa-file-pdf"></i> Descargar PDF
+            </button>
+            <button type="button" class="btn-table-superior btn-ayuda" id="btn-ayuda-reporteProveedores" title="Visualizar Ayuda">
+                <img src="assets/img/info-ayuda.svg" alt="Ayuda">
             </button>
         </div>
     </div>
 
     <div class="filters-grid">
         <div class="filter-group">
-            <label for="fechaInicioProv">Fecha inicio</label>
-            <input type="date" id="fechaInicioProv">
+            <label for="fechaInicioProv">
+                <i class="fas fa-calendar-alt"></i>
+                Fecha Inicio
+            </label>
+            <input type="date" id="fechaInicioProv" class="filter-input">
         </div>
+
         <div class="filter-group">
-            <label for="fechaFinProv">Fecha fin</label>
-            <input type="date" id="fechaFinProv">
+            <label for="fechaFinProv">
+                <i class="fas fa-calendar-alt"></i>
+                Fecha Fin
+            </label>
+            <input type="date" id="fechaFinProv" class="filter-input">
         </div>
+
         <div class="filter-group">
-            <label for="tipoGraficaProveedor">Tipo de gráfica</label>
-            <select id="tipoGraficaProveedor">
+            <label for="tipoGraficaProveedor">
+                <i class="fas fa-chart-line"></i>
+                Tipo de Gráfica
+            </label>
+            <select id="tipoGraficaProveedor" class="filter-input">
                 <option value="bar">Barras</option>
                 <option value="pie">Pastel</option>
                 <option value="line">Líneas</option>
@@ -107,9 +83,13 @@ ob_start();
                 <option value="polarArea">Área polar</option>
             </select>
         </div>
+
         <div class="filter-group">
-            <label for="selectReporteProveedor">Tipo de reporte</label>
-            <select id="selectReporteProveedor">
+            <label for="selectReporteProveedor">
+                <i class="fas fa-chart-bar"></i>
+                Tipo de Reporte
+            </label>
+            <select id="selectReporteProveedor" class="filter-input">
                 <option value="todos">Todos los reportes</option>
                 <option value="suministro">Productos suministrados por proveedor</option>
                 <option value="ranking">Ranking de proveedores</option>
@@ -135,8 +115,8 @@ ob_start();
                 <div class="chart-header"><h3>Datos del reporte</h3></div>
                 <div id="tablaSuministro" class="table-wrapper"></div>
                 <div class="section-actions">
-                    <button type="button" class="btn-export" data-pdf-report="suministro"><i class="fas fa-file-pdf"></i> Descargar PDF</button>
-                    <button type="button" class="btn-primary-action" data-image-report="suministro"><i class="fas fa-image"></i> Descargar Gráfico</button>
+                    <button type="button" class="btn-table-superior btn-filter" data-pdf-report="suministro"><i class="fas fa-file-pdf"></i> Descargar PDF</button>
+                    <button type="button" class="btn-table-superior btn-filter" data-image-report="suministro"><i class="fas fa-image"></i> Descargar Gráfico</button>
                 </div>
             </div>
         </div>
@@ -152,8 +132,8 @@ ob_start();
                 <div class="chart-header"><h3>Datos del reporte</h3></div>
                 <div id="tablaRanking" class="table-wrapper"></div>
                 <div class="section-actions">
-                    <button type="button" class="btn-export" data-pdf-report="ranking"><i class="fas fa-file-pdf"></i> Descargar PDF</button>
-                    <button type="button" class="btn-primary-action" data-image-report="ranking"><i class="fas fa-image"></i> Descargar Gráfico</button>
+                    <button type="button" class="btn-table-superior btn-filter" data-pdf-report="ranking"><i class="fas fa-file-pdf"></i> Descargar PDF</button>
+                    <button type="button" class="btn-table-superior btn-filter" data-image-report="ranking"><i class="fas fa-image"></i> Descargar Gráfico</button>
                 </div>
             </div>
         </div>
@@ -169,8 +149,8 @@ ob_start();
                 <div class="chart-header"><h3>Datos del reporte</h3></div>
                 <div id="tablaComparacion" class="table-wrapper"></div>
                 <div class="section-actions">
-                    <button type="button" class="btn-export" data-pdf-report="comparacion"><i class="fas fa-file-pdf"></i> Descargar PDF</button>
-                    <button type="button" class="btn-primary-action" data-image-report="comparacion"><i class="fas fa-image"></i> Descargar Gráfico</button>
+                    <button type="button" class="btn-table-superior btn-filter" data-pdf-report="comparacion"><i class="fas fa-file-pdf"></i> Descargar PDF</button>
+                    <button type="button" class="btn-table-superior btn-filter" data-image-report="comparacion"><i class="fas fa-image"></i> Descargar Gráfico</button>
                 </div>
             </div>
         </div>
@@ -186,8 +166,8 @@ ob_start();
                 <div class="chart-header"><h3>Datos del reporte</h3></div>
                 <div id="tablaDependencia" class="table-wrapper"></div>
                 <div class="section-actions">
-                    <button type="button" class="btn-export" data-pdf-report="dependencia"><i class="fas fa-file-pdf"></i> Descargar PDF</button>
-                    <button type="button" class="btn-primary-action" data-image-report="dependencia"><i class="fas fa-image"></i> Descargar Gráfico</button>
+                    <button type="button" class="btn-table-superior btn-filter" data-pdf-report="dependencia"><i class="fas fa-file-pdf"></i> Descargar PDF</button>
+                    <button type="button" class="btn-table-superior btn-filter" data-image-report="dependencia"><i class="fas fa-image"></i> Descargar Gráfico</button>
                 </div>
             </div>
         </div>
@@ -238,6 +218,152 @@ ob_start();
         comparacion: { id: 'reporteComparacion', canvas: 'graficoComparacion', tabla: 'tablaComparacion' },
         dependencia: { id: 'reporteDependencia', canvas: 'graficoDependencia', tabla: 'tablaDependencia' }
     };
+    const selectorReporte = document.getElementById('selectReporteProveedor');
+    const selectorGrafica = document.getElementById('tipoGraficaProveedor');
+    const fechaInicioInput = document.getElementById('fechaInicioProv');
+    const fechaFinInput = document.getElementById('fechaFinProv');
+
+    function protegerSelects(selectores) {
+        const validadores = new WeakMap();
+
+        function proteger(selects) {
+            Array.from(selects || []).forEach(function (select) {
+                if (!(select instanceof HTMLSelectElement) || validadores.has(select)) return;
+
+                const opcionesOriginales = Array.from(select.options).map(function (option) {
+                    return option.cloneNode(true);
+                });
+                const valoresPermitidos = new Set(opcionesOriginales.map(function (option) {
+                    return option.value;
+                }));
+                let ultimoValorValido = valoresPermitidos.has(select.value)
+                    ? select.value
+                    : (opcionesOriginales[0] ? opcionesOriginales[0].value : '');
+                let restaurando = false;
+
+                function opcionesIntactas() {
+                    const opcionesActuales = Array.from(select.options);
+                    return opcionesActuales.length === opcionesOriginales.length &&
+                        opcionesActuales.every(function (option, index) {
+                            return option.isEqualNode(opcionesOriginales[index]);
+                        });
+                }
+
+                function restaurarOpciones() {
+                    if (restaurando) return;
+                    restaurando = true;
+                    select.replaceChildren.apply(select, opcionesOriginales.map(function (option) {
+                        return option.cloneNode(true);
+                    }));
+                    select.value = ultimoValorValido;
+                    restaurando = false;
+                }
+
+                function validarSeleccion() {
+                    if (!opcionesIntactas()) {
+                        restaurarOpciones();
+                        return false;
+                    }
+                    if (!valoresPermitidos.has(select.value)) {
+                        select.value = ultimoValorValido;
+                        return false;
+                    }
+                    ultimoValorValido = select.value;
+                    return true;
+                }
+
+                const observer = new MutationObserver(function () {
+                    if (opcionesIntactas()) return;
+                    restaurarOpciones();
+                    console.warn('Se restauraron las opciones alteradas del selector #' + select.id + '.');
+                });
+                observer.observe(select, {
+                    attributes: true,
+                    attributeFilter: ['value', 'label', 'disabled', 'selected'],
+                    childList: true,
+                    characterData: true,
+                    subtree: true
+                });
+                select.addEventListener('change', function (event) {
+                    if (validarSeleccion()) return;
+                    event.stopImmediatePropagation();
+                    console.warn('Se rechazó un valor no permitido en el selector #' + select.id + '.');
+                }, true);
+
+                validadores.set(select, validarSeleccion);
+            });
+        }
+
+        proteger(selectores);
+        return {
+            isValid: function (select) {
+                const validar = validadores.get(select);
+                return Boolean(validar && validar());
+            }
+        };
+    }
+
+    const proteccionSelectores = protegerSelects([selectorReporte, selectorGrafica]);
+
+    function validarSelectoresReporte() {
+        if ([selectorReporte, selectorGrafica].every(function (select) {
+            return proteccionSelectores.isValid(select);
+        })) {
+            return true;
+        }
+
+        document.getElementById('estadoReporteProveedor').textContent =
+            'Se detectó una opción inválida en los filtros. Verifique las selecciones.';
+        return false;
+    }
+
+    function fechaActualLocal() {
+        const ahora = new Date();
+        return ahora.getFullYear() + '-' +
+            String(ahora.getMonth() + 1).padStart(2, '0') + '-' +
+            String(ahora.getDate()).padStart(2, '0');
+    }
+
+    function actualizarLimitesFechas() {
+        const hoy = fechaActualLocal();
+        const fechaFin = fechaFinInput.value;
+        fechaInicioInput.max = fechaFin && fechaFin < hoy ? fechaFin : hoy;
+        fechaFinInput.max = hoy;
+        fechaFinInput.min = fechaInicioInput.value || '';
+    }
+
+    function validarFechas() {
+        actualizarLimitesFechas();
+        const hoy = fechaActualLocal();
+        [fechaInicioInput, fechaFinInput].forEach(function (input) {
+            input.setCustomValidity(input.value && input.value > hoy
+                ? 'No se permiten fechas futuras.'
+                : '');
+        });
+
+        if (fechaInicioInput.value && fechaFinInput.value &&
+            fechaInicioInput.value > fechaFinInput.value) {
+            fechaInicioInput.setCustomValidity('La fecha de inicio no puede ser posterior a la fecha fin.');
+        }
+
+        for (const input of [fechaInicioInput, fechaFinInput]) {
+            if (!input.checkValidity()) {
+                input.reportValidity();
+                input.focus();
+                return false;
+            }
+        }
+        return true;
+    }
+
+    [fechaInicioInput, fechaFinInput].forEach(function (input) {
+        input.addEventListener('change', function () {
+            fechaInicioInput.setCustomValidity('');
+            fechaFinInput.setCustomValidity('');
+            actualizarLimitesFechas();
+        });
+    });
+    actualizarLimitesFechas();
 
     const colores = function (cantidad) {
         return Array.from({length: Math.max(cantidad, 1)}, function (_, indice) {
@@ -386,6 +512,7 @@ ob_start();
     }
 
     function renderReporte(tipo, sinAnimacion) {
+        if (!validarSelectoresReporte()) return;
         const elementos = secciones[tipo];
         const reporte = crearReporte(tipo);
         renderTabla(elementos.tabla, reporte.encabezados, reporte.filas, reporte.totalFila);
@@ -409,7 +536,7 @@ ob_start();
             return;
         }
 
-        const tipoGrafica = document.getElementById('tipoGraficaProveedor').value;
+        const tipoGrafica = selectorGrafica.value;
         const paleta = colores(Math.max(reporte.labels.length, reporte.datasets.length));
         const datasets = reporte.datasets.map(function (dataset, indice) {
             const color = paleta[indice % paleta.length];
@@ -445,7 +572,8 @@ ob_start();
     }
 
     function renderReportesVisibles() {
-        const seleccion = document.getElementById('selectReporteProveedor').value;
+        if (!validarSelectoresReporte()) return;
+        const seleccion = selectorReporte.value;
         Object.keys(secciones).forEach(function (tipo) {
             const visible = seleccion === 'todos' || seleccion === tipo;
             document.getElementById(secciones[tipo].id).style.display = visible ? 'block' : 'none';
@@ -462,27 +590,28 @@ ob_start();
         const totalCompras = ranking.reduce(function (suma, fila) { return suma + numero(fila.total); }, 0);
         const meses = new Set(comparacion.map(function (fila) { return fila.mes; }));
 
-        document.getElementById('totalProveedoresReporte').textContent = ranking.length.toLocaleString();
-        document.getElementById('totalUnidadesReporte').textContent = totalUnidades.toLocaleString();
-        document.getElementById('totalMesesReporte').textContent = meses.size.toLocaleString();
-        document.getElementById('montoTotalReporte').textContent = formatoMonto(totalCompras);
+        [
+            ['totalProveedoresReporte', ranking.length.toLocaleString()],
+            ['totalUnidadesReporte', totalUnidades.toLocaleString()],
+            ['totalMesesReporte', meses.size.toLocaleString()],
+            ['montoTotalReporte', formatoMonto(totalCompras)]
+        ].forEach(function (resumen) {
+            const elemento = document.getElementById(resumen[0]);
+            if (elemento) elemento.textContent = resumen[1];
+        });
     }
 
     async function generarReportes() {
-        const fechaInicio = document.getElementById('fechaInicioProv').value;
-        const fechaFin = document.getElementById('fechaFinProv').value;
         const error = document.getElementById('errorReporteProveedor');
         const estado = document.getElementById('estadoReporteProveedor');
         const carga = document.getElementById('cargandoReporteProveedor');
 
         error.style.display = 'none';
         estado.textContent = '';
-        if (fechaInicio && fechaFin && fechaInicio > fechaFin) {
-            error.textContent = 'La fecha de inicio no puede ser posterior a la fecha fin.';
-            error.style.display = 'block';
-            return;
-        }
+        if (!validarSelectoresReporte() || !validarFechas()) return;
 
+        const fechaInicio = fechaInicioInput.value;
+        const fechaFin = fechaFinInput.value;
         carga.style.display = 'block';
         try {
             const respuesta = await fetch('?pagina=reporteProveedores', {
@@ -655,6 +784,7 @@ ob_start();
     }
 
     async function descargarTodosLosReportesPDF() {
+        if (!validarSelectoresReporte()) return;
         const estado = document.getElementById('estadoReporteProveedor');
         if (!window.jspdf || !window.jspdf.jsPDF) {
             estado.textContent = 'No se pudo cargar la librería para generar PDF.';
@@ -667,7 +797,7 @@ ob_start();
             return;
         }
 
-        const seleccion = document.getElementById('selectReporteProveedor').value;
+        const seleccion = selectorReporte.value;
         try {
             tipos.forEach(function (tipo) {
                 document.getElementById(secciones[tipo].id).style.display = 'block';
@@ -691,15 +821,76 @@ ob_start();
         }
     }
 
+    let ayudaProveedoresCargando = false;
+
+    async function abrirModalAyudaProveedores() {
+        if (ayudaProveedoresCargando) return;
+        ayudaProveedoresCargando = true;
+
+        try {
+            if (!document.querySelector('link[href*="ayuda/css/modal.css"]')) {
+                await new Promise(function (resolve, reject) {
+                    const css = document.createElement('link');
+                    css.rel = 'stylesheet';
+                    css.href = 'assets/public/ayuda/css/modal.css';
+                    css.addEventListener('load', resolve, { once: true });
+                    css.addEventListener('error', reject, { once: true });
+                    document.head.appendChild(css);
+                });
+            }
+
+            if (!document.getElementById('modalAyuda')) {
+                const respuesta = await fetch('assets/public/ayuda/reporteProveedor.php', {
+                    credentials: 'same-origin'
+                });
+                if (!respuesta.ok) throw new Error('No se pudo cargar el contenido de ayuda.');
+                document.body.insertAdjacentHTML('beforeend', await respuesta.text());
+            }
+
+            if (typeof window.inicializarModalAyudaUsuario !== 'function') {
+                if (document.querySelector('script[src*="ayuda/js/modal.js"]')) {
+                    throw new Error('No se pudo inicializar el modal de ayuda.');
+                }
+                await new Promise(function (resolve, reject) {
+                    const script = document.createElement('script');
+                    script.src = 'assets/public/ayuda/js/modal.js';
+                    script.addEventListener('load', resolve, { once: true });
+                    script.addEventListener('error', reject, { once: true });
+                    document.body.appendChild(script);
+                });
+            }
+
+            if (typeof window.inicializarModalAyudaUsuario !== 'function') {
+                throw new Error('No se pudo inicializar el modal de ayuda.');
+            }
+            window.inicializarModalAyudaUsuario().openModal();
+        } catch (exception) {
+            console.error('Error al cargar la ayuda de proveedores:', exception);
+            const mensaje = exception.message || 'No se pudo cargar la ayuda de proveedores.';
+            document.getElementById('estadoReporteProveedor').textContent = mensaje;
+            if (window.Swal) {
+                await window.Swal.fire({ icon: 'error', title: 'Error', text: mensaje });
+            } else {
+                window.alert(mensaje);
+            }
+        } finally {
+            ayudaProveedoresCargando = false;
+        }
+    }
+
     document.getElementById('generarReportesProveedores').addEventListener('click', generarReportes);
     document.getElementById('descargarTodosReportesProveedores').addEventListener('click', descargarTodosLosReportesPDF);
-    document.getElementById('selectReporteProveedor').addEventListener('change', renderReportesVisibles);
-    document.getElementById('tipoGraficaProveedor').addEventListener('change', renderReportesVisibles);
+    selectorReporte.addEventListener('change', renderReportesVisibles);
+    selectorGrafica.addEventListener('change', renderReportesVisibles);
     document.querySelectorAll('[data-pdf-report]').forEach(function (boton) {
         boton.addEventListener('click', function () { descargarPDF(boton.dataset.pdfReport); });
     });
     document.querySelectorAll('[data-image-report]').forEach(function (boton) {
         boton.addEventListener('click', function () { descargarImagen(boton.dataset.imageReport); });
+    });
+    document.getElementById('btn-ayuda-reporteProveedores').addEventListener('click', function (event) {
+        event.preventDefault();
+        abrirModalAyudaProveedores();
     });
 
     actualizarResumen();
