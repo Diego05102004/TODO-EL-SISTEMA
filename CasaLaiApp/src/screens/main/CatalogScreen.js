@@ -23,6 +23,42 @@ import { Ionicons } from '@expo/vector-icons';
 import ComboDetailModal from '../../components/ComboDetailModal';
 import ProductDetailModal from '../../components/ProductDetailModal';
 
+const filterSearchInput = (value) => value
+  .replace(/[^a-zA-Z0-9áéíóúüñÁÉÍÓÚÜÑ ]/g, '')
+  .slice(0, 50);
+
+const filterPriceInput = (value) => {
+  if (/[^0-9,]/.test(value)) return null;
+
+  const [integerPart, ...decimalParts] = value.split(',');
+  const integerDigits = integerPart.slice(0, 9);
+  if (decimalParts.length === 0) return integerDigits;
+
+  return `${integerDigits},${decimalParts.join('').slice(0, 2)}`;
+};
+
+const parsePriceInput = (value) => {
+  if (!value || value === ',') return null;
+
+  const parsedValue = Number(value.replace(',', '.'));
+  return Number.isFinite(parsedValue) ? parsedValue : null;
+};
+
+const adjustPriceRange = (minPrice, maxPrice, changedField, value) => {
+  const nextMinPrice = changedField === 'min' ? value : minPrice;
+  const nextMaxPrice = changedField === 'max' ? value : maxPrice;
+  const min = parsePriceInput(nextMinPrice);
+  const max = parsePriceInput(nextMaxPrice);
+
+  if (min !== null && max !== null && min > max) {
+    return changedField === 'min'
+      ? { minPrice: nextMinPrice, maxPrice: nextMinPrice }
+      : { minPrice: nextMaxPrice, maxPrice: nextMaxPrice };
+  }
+
+  return { minPrice: nextMinPrice, maxPrice: nextMaxPrice };
+};
+
 const CatalogScreen = ({ route }) => {
   const navigation = useNavigation();
   const { colors } = useTheme();
@@ -47,13 +83,31 @@ const CatalogScreen = ({ route }) => {
       refreshCart().catch(() => {});
     }, [refreshCart])
   );
-  const [searchQuery, setSearchQuery] = useState(categoryParam || '');
+  const [searchQuery, setSearchQuery] = useState(filterSearchInput(categoryParam || ''));
   const [minPrice, setMinPrice] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
   const [selectedBrand, setSelectedBrand] = useState('');
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [selectedCombo, setSelectedCombo] = useState(null);
   const [comboModalVisible, setComboModalVisible] = useState(false);
+
+  const handleMinPriceChange = (value) => {
+    const filteredValue = filterPriceInput(value);
+    if (filteredValue !== null) {
+      const nextRange = adjustPriceRange(minPrice, maxPrice, 'min', filteredValue);
+      setMinPrice(nextRange.minPrice);
+      setMaxPrice(nextRange.maxPrice);
+    }
+  };
+
+  const handleMaxPriceChange = (value) => {
+    const filteredValue = filterPriceInput(value);
+    if (filteredValue !== null) {
+      const nextRange = adjustPriceRange(minPrice, maxPrice, 'max', filteredValue);
+      setMinPrice(nextRange.minPrice);
+      setMaxPrice(nextRange.maxPrice);
+    }
+  };
 
   console.log('CatalogScreen render:', { categoryParam, loading, productsCount: Object.keys(products || {}).length });
 
@@ -77,8 +131,8 @@ const CatalogScreen = ({ route }) => {
       description.includes(query) ||
       category.includes(query);
 
-    const min = minPrice ? Number(minPrice) : null;
-    const max = maxPrice ? Number(maxPrice) : null;
+    const min = parsePriceInput(minPrice);
+    const max = parsePriceInput(maxPrice);
     const matchesPrice = (min === null || price >= min) && (max === null || price <= max);
 
     const matchesBrand = !selectedBrand || brand === selectedBrand;
@@ -296,7 +350,8 @@ const CatalogScreen = ({ route }) => {
             placeholder="Buscar productos..."
             placeholderTextColor={colors.textSecondary}
             value={searchQuery}
-            onChangeText={setSearchQuery}
+            onChangeText={(value) => setSearchQuery(filterSearchInput(value))}
+            maxLength={50}
           />
           {searchQuery ? (
             <TouchableOpacity onPress={() => setSearchQuery('')}>
@@ -354,8 +409,9 @@ const CatalogScreen = ({ route }) => {
               placeholder="Min"
               placeholderTextColor={colors.textSecondary}
               value={minPrice}
-              onChangeText={setMinPrice}
+              onChangeText={handleMinPriceChange}
               keyboardType="decimal-pad"
+              maxLength={12}
             />
             <Text style={styles.priceSeparator}>-</Text>
             <TextInput
@@ -363,8 +419,9 @@ const CatalogScreen = ({ route }) => {
               placeholder="Max"
               placeholderTextColor={colors.textSecondary}
               value={maxPrice}
-              onChangeText={setMaxPrice}
+              onChangeText={handleMaxPriceChange}
               keyboardType="decimal-pad"
+              maxLength={12}
             />
           </View>
         </ScrollView>
@@ -430,7 +487,8 @@ const createStyles = (colors) => StyleSheet.create({
     color: colors.textSecondary,
   },
   header: {
-    padding: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
     backgroundColor: colors.card,
     borderBottomWidth: 1,
     borderBottomColor: colors.lightGray,
@@ -446,7 +504,7 @@ const createStyles = (colors) => StyleSheet.create({
     backgroundColor: colors.lightGray,
     borderRadius: 8,
     paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.sm,
+    paddingVertical: theme.spacing.xs,
     marginBottom: theme.spacing.xs,
   },
   searchIcon: {
@@ -460,6 +518,7 @@ const createStyles = (colors) => StyleSheet.create({
   subtitle: {
     ...theme.typography.body,
     color: colors.textSecondary,
+    textAlign: 'center',
   },
   offlineBanner: {
     flexDirection: 'row',
@@ -479,7 +538,7 @@ const createStyles = (colors) => StyleSheet.create({
   },
   filtersContainer: {
     backgroundColor: colors.card,
-    paddingVertical: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
     borderBottomWidth: 1,
     borderBottomColor: colors.lightGray,
   },
@@ -510,7 +569,7 @@ const createStyles = (colors) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: theme.spacing.md,
-    paddingVertical: 4,
+    paddingVertical: 2,
   },
   filterGroupLabel: {
     ...theme.typography.caption,
@@ -523,11 +582,11 @@ const createStyles = (colors) => StyleSheet.create({
     alignItems: 'center',
   },
   priceInput: {
-    width: 76,
-    height: 48,
+    width: 64,
+    height: 34,
     borderWidth: 1,
     borderColor: colors.lightGray,
-    borderRadius: 6,
+    borderRadius: 18,
     paddingHorizontal: 4,
     ...theme.typography.caption,
     color: colors.text,

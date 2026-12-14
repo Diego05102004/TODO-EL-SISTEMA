@@ -63,7 +63,7 @@ const BackToMenuButton = ({ navigation }) => (
 );
 
 const HomeStack = () => {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   return (
     <Stack.Navigator
       screenOptions={{
@@ -73,7 +73,7 @@ const HomeStack = () => {
     >
       <Stack.Screen name="Home">
         {() => (
-          <SafeAreaWrapper backgroundColor={isDark ? colors.background : colors.primary}>
+          <SafeAreaWrapper backgroundColor={colors.primary}>
             <AmazonStyleHomeScreen />
           </SafeAreaWrapper>
         )}
