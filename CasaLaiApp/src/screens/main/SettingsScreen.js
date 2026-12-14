@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, ScrollView, Switch } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSelector } from 'react-redux';
 import { Ionicons } from '@expo/vector-icons';
+import appConfig from '../../../app.json';
 import theme from '../../constants/theme';
 import { useTheme } from '../../context/ThemeContext';
 
@@ -99,7 +100,7 @@ const SettingsScreen = () => {
         {
           id: 'version',
           title: 'Versión de la App',
-          description: '1.0.0',
+          description: appConfig.expo.version,
           type: 'info',
           icon: 'information-circle-outline',
         },
@@ -147,7 +148,7 @@ const SettingsScreen = () => {
 
         <View style={styles.infoSection}>
           <Text style={styles.infoText}>
-            Casa Lai App v1.0.0
+            Casa Lai App v{appConfig.expo.version}
           </Text>
           <Text style={styles.infoSubtext}>
             Desarrollado con React Native y Expo

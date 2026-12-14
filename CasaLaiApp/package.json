@@ -41,6 +41,7 @@
   "scripts": {
     "android": "expo run:android",
     "ios": "expo run:ios",
+    "build:apk": "node scripts/build-apk.js",
     "postinstall": "patch-package"
   },
   "devDependencies": {

@@ -11,6 +11,7 @@
     "preview": {
       "environment": "preview",
       "distribution": "internal",
+      "autoIncrement": true,
       "env": {
         "EXPO_PUBLIC_API_URL": "https://casalai.alwaysdata.net/api",
         "EXPO_PUBLIC_RECAPTCHA_DOMAIN": "https://casalai.alwaysdata.net",
