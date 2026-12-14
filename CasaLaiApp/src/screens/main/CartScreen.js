@@ -660,7 +660,7 @@ const createStyles = (colors) => StyleSheet.create({
     justifyContent: 'center',
   },
   clearCartButtonText: {
-    ...theme.typography.bodyBold,
+    ...theme.typography.button,
     color: colors.white,
   },
   checkoutButton: {

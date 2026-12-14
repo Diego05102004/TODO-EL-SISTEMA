@@ -111,9 +111,9 @@ const getAccountDisplayRows = (method, cuenta) => {
       ].filter(Boolean);
     case 'Transferencia':
       return [
+        cuenta.nombre_banco ? { label: 'Banco', value: cuenta.nombre_banco } : null,
         cuenta.numero_cuenta ? { label: 'Cuenta', value: cuenta.numero_cuenta } : null,
         cuenta.rif_cuenta ? { label: 'RIF / Cédula', value: cuenta.rif_cuenta } : null,
-        cuenta.nombre_banco ? { label: 'Banco', value: cuenta.nombre_banco } : null,
       ].filter(Boolean);
     case 'Zelle':
       return [
@@ -142,16 +142,16 @@ const getPaymentFormFields = (method, cuenta, totalUsd, tasa) => {
   switch (method) {
     case 'Pago Movil':
       return [
-        { key: 'banco_origen', label: 'Banco del pagador', placeholder: 'Seleccione un banco', keyboardType: 'default', maxLength: 50 },
+        { key: 'banco_origen', label: 'Banco emisor', placeholder: 'Seleccione un banco', keyboardType: 'default', maxLength: 50 },
         { key: 'referencia', label: 'Referencia', placeholder: 'Ej. 123456', keyboardType: 'number-pad', maxLength: 20 },
-        { key: 'telefono', label: 'Teléfono del pagador', placeholder: 'Formato: 0400-000-0000', keyboardType: 'phone-pad', maxLength: 15 },
-        { key: 'rif_cedula', label: 'RIF o cédula del pagador', placeholder: 'Ej. V-12345678 o 12345678', keyboardType: 'default', maxLength: 20 },
+        { key: 'telefono', label: 'Teléfono', placeholder: 'Formato: 0400-000-0000', keyboardType: 'phone-pad', maxLength: 15 },
+        { key: 'cedula', label: 'Cédula', placeholder: '1.234.567 o 12.345.678', keyboardType: 'numeric', maxLength: 10 },
         { key: 'monto', label: `Monto a pagar (${currency})`, placeholder: expected, keyboardType: 'decimal-pad' },
       ];
     case 'Transferencia':
       return [
-        { key: 'banco_origen', label: 'Banco del pagador', placeholder: 'Ej. Banesco', keyboardType: 'default', maxLength: 50 },
-        { key: 'rif_cedula', label: 'RIF o cédula del titular', placeholder: 'Ej. V-12345678 o 12345678', keyboardType: 'default', maxLength: 20 },
+        { key: 'banco_origen', label: 'Banco emisor', placeholder: 'Ej. Banesco', keyboardType: 'default', maxLength: 50 },
+        { key: 'cedula', label: 'Cédula', placeholder: '1.234.567 o 12.345.678', keyboardType: 'numeric', maxLength: 10 },
         { key: 'referencia', label: 'Referencia', placeholder: 'Ej. 123456', keyboardType: 'number-pad', maxLength: 30 },
         { key: 'monto', label: `Monto a pagar (${currency})`, placeholder: expected, keyboardType: 'decimal-pad' },
       ];
@@ -189,7 +189,7 @@ const PaymentScreen = () => {
     monto: '',
     telefono: '',
     banco_origen: '',
-    rif_cedula: '',
+    cedula: '',
     remitente: '',
     comprobante: '',
     comprobanteName: '',
@@ -220,7 +220,10 @@ const PaymentScreen = () => {
         setCuentas(data);
 
         if (data.length > 0) {
-          const firstMethod = availableMethods[0] || 'Transferencia';
+          const methodsForAccounts = buildMethodMap(data);
+          const firstMethod = PAYMENT_METHOD_ORDER.find(
+            (method) => methodsForAccounts[method].length > 0
+          ) || 'Transferencia';
           setSelectedMethod(firstMethod);
           setSelectedCuenta(data.find((cuenta) => cuenta.metodos.includes(firstMethod)) || data[0]);
         }
@@ -263,7 +266,7 @@ const PaymentScreen = () => {
       monto: defaultAmount,
       telefono: '',
       banco_origen: '',
-      rif_cedula: '',
+      cedula: '',
       remitente: '',
       comprobante: '',
       comprobanteName: '',
@@ -360,9 +363,9 @@ const PaymentScreen = () => {
 
     let detalleObservaciones = '';
     if (selectedMethod === 'Pago Movil') {
-      detalleObservaciones = `Banco Pagador: ${paymentForm.banco_origen.trim()} | Tel. Pagador: ${paymentForm.telefono.trim()} | RIF/Cédula: ${paymentForm.rif_cedula.trim()}`;
+      detalleObservaciones = `Banco Pagador: ${paymentForm.banco_origen.trim()} | Tel. Pagador: ${paymentForm.telefono.trim()} | Cédula: ${paymentForm.cedula.trim()}`;
     } else if (selectedMethod === 'Transferencia') {
-      detalleObservaciones = `Banco Origen: ${paymentForm.banco_origen.trim()} | RIF/Cédula: ${paymentForm.rif_cedula.trim()}`;
+      detalleObservaciones = `Banco Origen: ${paymentForm.banco_origen.trim()} | Cédula: ${paymentForm.cedula.trim()}`;
     } else if (selectedMethod === 'Zelle') {
       detalleObservaciones = `Titular Zelle: ${paymentForm.remitente.trim()} | Monto USD: ${montoNum.toFixed(2)}`;
     }
@@ -435,7 +438,7 @@ const PaymentScreen = () => {
   return (
     <View style={styles.container}>
       <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
-        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
+        <TouchableOpacity style={styles.backButton} onPress={() => navigation.navigate('Pedidos')}>
           <Ionicons name="arrow-back" size={24} color={colors.white} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Pagos</Text>

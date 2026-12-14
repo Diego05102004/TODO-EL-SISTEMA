@@ -1,4 +1,5 @@
 import { validatePhone } from './profileValidation';
+import { filterKeyPress, validateField } from './authValidation';
 
 export const BANCOS_VENEZUELA = [
   'Banco de Venezuela',
@@ -67,8 +68,8 @@ export const limpiarCampoPago = (campo, texto) => {
     return valor.replace(/[^0-9]/g, '').slice(0, campo === 'telefono' ? 11 : 30);
   }
 
-  if (campo === 'rif_cedula') {
-    return valor.replace(/[^A-Za-z0-9\-]/g, '').toUpperCase().slice(0, 20);
+  if (campo === 'cedula') {
+    return filterKeyPress.cedula(valor);
   }
 
   if (campo === 'cuenta_origen') {
@@ -132,7 +133,7 @@ export const validarFormularioPago = (paymentForm, selectedMethod, pedido, tasaD
   if (selectedMethod === 'Pago Movil') {
     const tel = (paymentForm?.telefono || '').trim();
     if (!tel) {
-      errores.push('• Debe ingresar el número de teléfono del pagador.');
+      errores.push('• Debe ingresar el número de teléfono.');
     } else {
       const errorTelefono = validatePhone(tel);
       if (errorTelefono) {
@@ -140,32 +141,34 @@ export const validarFormularioPago = (paymentForm, selectedMethod, pedido, tasaD
       }
     }
 
-    const rif = (paymentForm?.rif_cedula || '').trim();
-    if (!rif) {
-      errores.push('• Debe ingresar el RIF o cédula del pagador.');
-    } else if (rif.replace(/[^0-9]/g, '').length < 5) {
-      errores.push('• El RIF o cédula debe contener al menos 5 dígitos.');
+    const cedula = (paymentForm?.cedula || '').trim();
+    const errorCedula = validateField('cedula', cedula);
+    if (errorCedula) {
+      errores.push(cedula
+        ? `• Cédula inválida. ${errorCedula.replace(/^\*/, '').replace(/\*$/, '')}`
+        : '• Debe ingresar la cédula.');
     }
 
     const banco = (paymentForm?.banco_origen || '').trim();
     if (!banco) {
-      errores.push('• Debe indicar el banco del pagador.');
+      errores.push('• Debe indicar el banco emisor.');
     } else if (!BANCOS_VENEZUELA.includes(banco)) {
       errores.push('• Seleccione un banco válido de la lista.');
     }
   } else if (selectedMethod === 'Transferencia') {
     const banco = (paymentForm?.banco_origen || '').trim();
     if (!banco) {
-      errores.push('• Debe indicar el banco del pagador.');
+      errores.push('• Debe indicar el banco emisor.');
     } else if (!BANCOS_VENEZUELA.includes(banco)) {
       errores.push('• Seleccione un banco válido de la lista.');
     }
 
-    const rif = (paymentForm?.rif_cedula || '').trim();
-    if (!rif) {
-      errores.push('• Debe ingresar el RIF o cédula del titular.');
-    } else if (rif.replace(/[^0-9]/g, '').length < 5) {
-      errores.push('• El RIF o cédula debe contener al menos 5 dígitos.');
+    const cedula = (paymentForm?.cedula || '').trim();
+    const errorCedula = validateField('cedula', cedula);
+    if (errorCedula) {
+      errores.push(cedula
+        ? `• Cédula inválida. ${errorCedula.replace(/^\*/, '').replace(/\*$/, '')}`
+        : '• Debe ingresar la cédula.');
     }
   } else if (selectedMethod === 'Zelle') {
     const remitente = (paymentForm?.remitente || '').trim();

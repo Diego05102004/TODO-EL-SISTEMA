@@ -15,6 +15,7 @@ const ConfirmModal = ({
   cancelText = 'Cancelar',
   icon = 'help-circle-outline',
   iconColor,
+  confirmDisabled = false,
 }) => {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -43,8 +44,14 @@ const ConfirmModal = ({
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.button, styles.confirmButton, { backgroundColor: resolvedIconColor }]}
+              style={[
+                styles.button,
+                styles.confirmButton,
+                confirmDisabled && styles.disabledButton,
+                { backgroundColor: resolvedIconColor },
+              ]}
               onPress={onConfirm}
+              disabled={confirmDisabled}
             >
               <Text style={styles.confirmButtonText}>{confirmText}</Text>
             </TouchableOpacity>
@@ -122,6 +129,9 @@ const createStyles = (colors) => StyleSheet.create({
   },
   confirmButton: {
     backgroundColor: colors.danger,
+  },
+  disabledButton: {
+    opacity: 0.6,
   },
   confirmButtonText: {
     ...theme.typography.bodyBold,

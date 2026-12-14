@@ -193,6 +193,38 @@ const isFacturaDescargable = (estado = '') => {
     || normalized.includes('pagada');
 };
 
+const ESTADOS_PEDIDO_ORDEN = [
+  'Borrador',
+  'En proceso',
+  'Pago Procesado',
+  'Pagada en Oficina',
+  'Anulado',
+  'Cancelado',
+];
+
+const getEstadoPedidoLabel = (estado) => {
+  const label = String(estado || '').trim().replace(/\s+/g, ' ');
+  const normalized = label.toLowerCase();
+
+  if (!label) return 'Otros';
+  if (normalized.includes('anul')) return 'Anulado';
+  if (normalized.includes('cancel')) return 'Cancelado';
+  if (normalized.includes('pago procesado')) return 'Pago Procesado';
+  if (normalized.includes('pagada')) return 'Pagada en Oficina';
+  if (normalized.includes('en proceso')) return 'En proceso';
+  if (normalized.includes('borrador')) return 'Borrador';
+  return label;
+};
+
+const compareEstadosPedido = (estadoA, estadoB) => {
+  const priorityA = ESTADOS_PEDIDO_ORDEN.indexOf(estadoA);
+  const priorityB = ESTADOS_PEDIDO_ORDEN.indexOf(estadoB);
+  const orderA = priorityA === -1 ? ESTADOS_PEDIDO_ORDEN.length : priorityA;
+  const orderB = priorityB === -1 ? ESTADOS_PEDIDO_ORDEN.length : priorityB;
+
+  return orderA - orderB || estadoA.localeCompare(estadoB, 'es');
+};
+
 const PEDIDOS_PER_PAGE = 20;
 
 const extractPaginationFromResponse = (payload) => (
@@ -261,7 +293,7 @@ const PedidoCard = React.memo(({ pedido, onPress, onDownload, onAnular, onViewPr
       <TouchableOpacity onPress={() => onPress?.(pedido)} activeOpacity={0.85}>
         <View style={styles.headerRow}>
           <View>
-            <Text style={styles.label}>Factura</Text>
+            <Text style={styles.label}>Pedido</Text>
             <Text style={styles.numero}>{pedido.numero}</Text>
           </View>
 
@@ -276,7 +308,7 @@ const PedidoCard = React.memo(({ pedido, onPress, onDownload, onAnular, onViewPr
               </TouchableOpacity>
             )}
             <View style={[styles.statusBadge, { backgroundColor: getStatusColor(pedido.estado) }]}>
-              <Text style={styles.statusText}>{pedido.estado}</Text>
+              <Text style={styles.statusText}>{getEstadoPedidoLabel(pedido.estado)}</Text>
             </View>
           </View>
         </View>
@@ -347,6 +379,8 @@ const PedidosScreen = () => {
   const [pedidoDetalle, setPedidoDetalle] = useState(null);
   const [tasaDolar, setTasaDolar] = useState(null);
   const [anularResult, setAnularResult] = useState(null); // {type:'success'|'error', message}
+  const anulacionEnCursoRef = useRef(false);
+  const anulacionesExitosasRef = useRef(new Set());
 
   const { user, jwtPayload } = useSelector((state) => state.auth);
   const pedidos = useSelector(selectPedidos);
@@ -583,14 +617,14 @@ const PedidosScreen = () => {
   const [estadoFilter, setEstadoFilter] = useState(null);
 
   const estadosDisponibles = useMemo(() => (
-    [...new Set(pedidos.map((item) => item.estado || 'Otros'))]
-      .sort((a, b) => a.localeCompare(b, 'es'))
+    [...new Set(pedidos.map((item) => getEstadoPedidoLabel(item.estado)))]
+      .sort(compareEstadosPedido)
   ), [pedidos]);
 
   const pedidosFiltrados = useMemo(() => (
     estadoFilter === null
       ? pedidos
-      : pedidos.filter((item) => (item.estado || 'Otros') === estadoFilter)
+      : pedidos.filter((item) => getEstadoPedidoLabel(item.estado) === estadoFilter)
   ), [pedidos, estadoFilter]);
 
   useEffect(() => {
@@ -600,14 +634,17 @@ const PedidosScreen = () => {
   }, []);
 
   const pedidosAgrupados = useMemo(() => {
-    return pedidosFiltrados.reduce((accumulator, item) => {
-      const key = item.estado || 'Otros';
+    const groups = pedidosFiltrados.reduce((accumulator, item) => {
+      const key = getEstadoPedidoLabel(item.estado);
       if (!accumulator[key]) {
         accumulator[key] = [];
       }
       accumulator[key].push(item);
       return accumulator;
     }, {});
+    return Object.entries(groups).sort(([estadoA], [estadoB]) => (
+      compareEstadosPedido(estadoA, estadoB)
+    ));
   }, [pedidosFiltrados]);
 
   const handleAnularPedido = useCallback((pedido) => {
@@ -616,8 +653,17 @@ const PedidosScreen = () => {
   }, []);
 
   const confirmarAnulacion = useCallback(async () => {
-    if (!pedidoToAnular) return;
+    if (!pedidoToAnular || anulacionEnCursoRef.current) return;
 
+    const idFactura = pedidoToAnular?.id_factura ?? pedidoToAnular?.id ?? pedidoToAnular?.numero;
+    const idFacturaKey = String(idFactura ?? '');
+    if (idFacturaKey && anulacionesExitosasRef.current.has(idFacturaKey)) {
+      setAnularModalVisible(false);
+      setPedidoToAnular(null);
+      return;
+    }
+
+    anulacionEnCursoRef.current = true;
     setAnulando(true);
     setAnularModalVisible(false);
 
@@ -636,8 +682,6 @@ const PedidosScreen = () => {
         return;
       }
 
-      const idFactura = pedidoToAnular?.id_factura ?? pedidoToAnular?.id ?? pedidoToAnular?.numero;
-
       if (!idFactura) {
         Alert.alert('Error', 'No se pudo identificar el ID de la factura.');
         return;
@@ -649,6 +693,7 @@ const PedidosScreen = () => {
       });
 
       if (response?.status === 'success' || response?.factura_id) {
+        anulacionesExitosasRef.current.add(idFacturaKey);
         setAnularResult({
           type: 'success',
           message: response?.message || 'El pedido ha sido anulado exitosamente.',
@@ -658,12 +703,15 @@ const PedidosScreen = () => {
         throw new Error(response?.message || 'No se pudo anular el pedido.');
       }
     } catch (error) {
+      if (anulacionesExitosasRef.current.has(idFacturaKey)) return;
+
       console.error('[Pedidos] Error al anular pedido:', error);
       setAnularResult({
         type: 'error',
         message: error?.message || 'No se pudo anular el pedido. Por favor, intente nuevamente.',
       });
     } finally {
+      anulacionEnCursoRef.current = false;
       setAnulando(false);
       setPedidoToAnular(null);
     }
@@ -856,7 +904,7 @@ const PedidosScreen = () => {
       )}
 
       <FlatList
-        data={Object.entries(pedidosAgrupados)}
+        data={pedidosAgrupados}
         keyExtractor={([groupKey]) => groupKey}
         renderItem={renderGroup}
         refreshControl={
@@ -899,6 +947,7 @@ const PedidosScreen = () => {
         cancelText="Cancelar"
         icon="trash-outline"
         iconColor={colors.danger}
+        confirmDisabled={anulando}
       />
 
       {/* Resultado de la anulación con estilo SweetAlert */}
@@ -1359,6 +1408,7 @@ const createStyles = (colors) => StyleSheet.create({
     borderRadius: 36,
     alignItems: 'center',
     justifyContent: 'center',
+    alignSelf: 'center',
     marginBottom: 14,
   },
   anularResultTitle: {

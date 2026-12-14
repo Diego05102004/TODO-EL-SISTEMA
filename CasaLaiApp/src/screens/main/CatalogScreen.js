@@ -11,6 +11,7 @@ import {
   ScrollView,
   Alert,
 } from 'react-native';
+import { StatusBar as ExpoStatusBar } from 'expo-status-bar';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { useProducts } from '../../hooks/useProducts';
 import { useCart } from '../../hooks/useCart';
@@ -24,8 +25,15 @@ import ProductDetailModal from '../../components/ProductDetailModal';
 
 const CatalogScreen = ({ route }) => {
   const navigation = useNavigation();
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const statusBar = (
+    <ExpoStatusBar
+      style={isDark ? 'light' : 'dark'}
+      backgroundColor={isDark ? colors.background : colors.white}
+      translucent={false}
+    />
+  );
   const { category: categoryParam } = route.params || {};
   const { products, loading, loadMore, hasMore, loadingMore } = useProducts({ perPage: 24 });
   const { items: cartItems, addItem, updateItemQuantity, isMutating, refreshCart } = useCart();
@@ -262,6 +270,7 @@ const CatalogScreen = ({ route }) => {
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
+        {statusBar}
         <ActivityIndicator size="large" color={colors.primary} />
         <Text style={styles.loadingText}>Cargando productos...</Text>
       </View>
@@ -270,6 +279,7 @@ const CatalogScreen = ({ route }) => {
 
   return (
     <View style={styles.container}>
+      {statusBar}
       <View style={styles.header}>
         {!isOnline && (
           <View style={styles.offlineBanner}>
