@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { createStackNavigator } from '@react-navigation/stack';
+import { StatusBar as ExpoStatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -22,10 +23,15 @@ import { View } from 'react-native';
 const Stack = createStackNavigator();
 
 // Componente para envolver las pantallas con SafeAreaView
-const SafeAreaWrapper = ({ children }) => (
-  <View style={{ flex: 1 }}>
+const SafeAreaWrapper = ({ children, backgroundColor }) => (
+  <View style={{ flex: 1, backgroundColor }}>
+    <ExpoStatusBar
+      style="light"
+      backgroundColor="transparent"
+      translucent
+    />
     <SafeAreaView
-      style={{ flex: 1 }}
+      style={{ flex: 1, backgroundColor }}
       edges={['right', 'left', 'top']}
     >
       {children}
@@ -57,7 +63,7 @@ const BackToMenuButton = ({ navigation }) => (
 );
 
 const HomeStack = () => {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   return (
     <Stack.Navigator
       screenOptions={{
@@ -67,7 +73,7 @@ const HomeStack = () => {
     >
       <Stack.Screen name="Home">
         {() => (
-          <SafeAreaWrapper>
+          <SafeAreaWrapper backgroundColor={isDark ? colors.background : colors.primary}>
             <AmazonStyleHomeScreen />
           </SafeAreaWrapper>
         )}

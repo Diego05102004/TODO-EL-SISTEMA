@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Platform } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StatusBar as ExpoStatusBar } from 'expo-status-bar';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch } from 'react-redux';
 import { useNavigation } from '@react-navigation/native';
 import { logoutUser } from '../../redux/slices/authSlice';
@@ -94,6 +95,7 @@ const MenuScreen = () => {
   const navigation = useNavigation();
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   const handleLogout = () => {
@@ -118,12 +120,19 @@ const MenuScreen = () => {
 
   // Usar SafeAreaView solo si no estamos en web
   const Container = Platform.OS === 'web' ? View : SafeAreaView;
-  const containerProps = Platform.OS === 'web' ? {} : { edges: ['top'] };
+  const containerProps = Platform.OS === 'web' ? {} : { edges: ['left', 'right', 'bottom'] };
 
   return (
     <>
+      <ExpoStatusBar
+        style="light"
+        backgroundColor="transparent"
+        translucent={Platform.OS === 'android'}
+      />
       <Container style={styles.container} {...containerProps}>
-        <View style={styles.header}>
+        <View style={[styles.header, {
+          paddingTop: Platform.OS === 'web' ? theme.spacing.lg : insets.top + theme.spacing.lg,
+        }]}>
           <Text style={styles.title}>Menú</Text>
         </View>
 

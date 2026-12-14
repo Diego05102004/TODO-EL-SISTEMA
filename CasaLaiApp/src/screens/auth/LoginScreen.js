@@ -11,6 +11,7 @@ import {
   Image,
   Modal,
 } from 'react-native';
+import { StatusBar as ExpoStatusBar } from 'expo-status-bar';
 import { useDispatch, useSelector } from 'react-redux';
 import { Ionicons } from '@expo/vector-icons';
 import { loginUser, clearError } from '../../redux/slices/authSlice';
@@ -40,7 +41,7 @@ const LoginScreen = ({ navigation }) => {
   const [roleAlertVisible, setRoleAlertVisible] = useState(false);
   const loginSubmittingRef = useRef(false);
   const dispatch = useDispatch();
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const { loading, error, user } = useSelector((state) => state.auth);
 
@@ -167,6 +168,11 @@ const LoginScreen = ({ navigation }) => {
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
+      <ExpoStatusBar
+        style={isDark ? 'light' : 'dark'}
+        backgroundColor={colors.background}
+        translucent={false}
+      />
       <ScrollView
         contentContainerStyle={styles.scrollContainer}
         keyboardShouldPersistTaps="handled"

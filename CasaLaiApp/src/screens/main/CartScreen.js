@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState, useMemo } from 'react';
 import { View, Text, StyleSheet, FlatList, Image, TouchableOpacity, TextInput, Alert, ActivityIndicator, Modal } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StatusBar as ExpoStatusBar } from 'expo-status-bar';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSelector } from 'react-redux';
 import { useCart } from '../../hooks/useCart';
@@ -92,6 +93,7 @@ const CartScreen = () => {
   const navigation = useNavigation();
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const insets = useSafeAreaInsets();
   const {
     items,
     total,
@@ -105,6 +107,13 @@ const CartScreen = () => {
   } = useCart();
   const { user, jwtPayload } = useSelector(state => state.auth);
   const isLoadingOrderProducts = isLoading || isMutating;
+  const statusBar = (
+    <ExpoStatusBar
+      style="light"
+      backgroundColor="transparent"
+      translucent
+    />
+  );
 
   const [isCreatingOrder, setIsCreatingOrder] = useState(false);
   const [successModalVisible, setSuccessModalVisible] = useState(false);
@@ -365,40 +374,50 @@ const CartScreen = () => {
 
   if (isLoading && items.length === 0) {
     return (
-      <View style={styles.emptyContainer}>
-        <ActivityIndicator size="large" color={colors.primary} />
-        <Text style={styles.emptySubtext}>Cargando tu carrito...</Text>
-      </View>
+      <>
+        {statusBar}
+        <View style={styles.emptyContainer}>
+          <ActivityIndicator size="large" color={colors.primary} />
+          <Text style={styles.emptySubtext}>Cargando tu carrito...</Text>
+        </View>
+      </>
     );
   }
 
   if (error && items.length === 0 && !successModalVisible) {
     return (
-      <View style={styles.emptyContainer}>
-        <Ionicons name="cloud-offline-outline" size={54} color={colors.danger} />
-        <Text style={styles.emptyText}>No se pudo cargar el carrito</Text>
-        <Text style={styles.emptySubtext}>{error}</Text>
-        <TouchableOpacity style={styles.retryButton} onPress={() => refreshCart().catch(() => {})}>
-          <Text style={styles.retryButtonText}>Reintentar</Text>
-        </TouchableOpacity>
-      </View>
+      <>
+        {statusBar}
+        <View style={styles.emptyContainer}>
+          <Ionicons name="cloud-offline-outline" size={54} color={colors.danger} />
+          <Text style={styles.emptyText}>No se pudo cargar el carrito</Text>
+          <Text style={styles.emptySubtext}>{error}</Text>
+          <TouchableOpacity style={styles.retryButton} onPress={() => refreshCart().catch(() => {})}>
+            <Text style={styles.retryButtonText}>Reintentar</Text>
+          </TouchableOpacity>
+        </View>
+      </>
     );
   }
 
   if (items.length === 0 && !successModalVisible) {
     return (
-      <View style={styles.emptyContainer}>
-        <Ionicons name="cart-outline" size={64} color={colors.primary} />
-        <Text style={styles.emptyText}>Tu carrito está vacío</Text>
-        <Text style={styles.emptySubtext}>Añade productos para comenzar a comprar</Text>
-      </View>
+      <>
+        {statusBar}
+        <View style={styles.emptyContainer}>
+          <Ionicons name="cart-outline" size={64} color={colors.primary} />
+          <Text style={styles.emptyText}>Tu carrito está vacío</Text>
+          <Text style={styles.emptySubtext}>Añade productos para comenzar a comprar</Text>
+        </View>
+      </>
     );
   }
 
   return (
     <>
-      <SafeAreaView style={styles.container} edges={['top']}>
-        <View style={styles.header}>
+      {statusBar}
+      <SafeAreaView style={styles.container} edges={['left', 'right']}>
+        <View style={[styles.header, { paddingTop: insets.top + theme.spacing.lg }]}>
           <Text style={styles.title}>Mi Carrito</Text>
         </View>
 

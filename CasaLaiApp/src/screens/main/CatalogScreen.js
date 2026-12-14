@@ -25,12 +25,12 @@ import ProductDetailModal from '../../components/ProductDetailModal';
 
 const CatalogScreen = ({ route }) => {
   const navigation = useNavigation();
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const statusBar = (
     <ExpoStatusBar
-      style={isDark ? 'light' : 'dark'}
-      backgroundColor={isDark ? colors.background : colors.white}
+      style="light"
+      backgroundColor={colors.primary}
       translucent={false}
     />
   );

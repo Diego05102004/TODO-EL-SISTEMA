@@ -449,7 +449,7 @@ const PaymentScreen = () => {
         <View style={styles.orderCard}>
           <Text style={styles.sectionTitle}>Pedido seleccionado</Text>
           <View style={styles.orderRow}>
-            <Text style={styles.orderLabel}>Factura</Text>
+            <Text style={styles.orderLabel}>Pedido</Text>
             <Text style={styles.orderValue}>{pedido?.numero || pedido?.numero_factura || 'Sin número'}</Text>
           </View>
           <View style={styles.orderRow}>
